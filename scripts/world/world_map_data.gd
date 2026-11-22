@@ -3,13 +3,14 @@ extends RefCounted
 ## WorldMapData - Coordinate geometriche reali di Borgo San Carlo, Viale Est, Borgo Valdocco e Officina Bellini.
 ## Allineato alle coordinate di scripts/world/village_builder.gd e scenes/world/game_world.tscn.
 
-const WORLD_BOUNDS := Rect2(Vector2(-76.0, -52.0), Vector2(208.0, 132.0)) # X: -76..132, Z: -52..80
+const WORLD_BOUNDS := Rect2(Vector2(-78.0, -58.0), Vector2(216.0, 206.0)) # X: -78..138, Z: -58..148
 const MINIERA_BOUNDS := Rect2(Vector2(-72.0, -48.0), Vector2(52.0, 62.0)) # X: -72..-20, Z: -48..14
 const SAN_CARLO_BOUNDS := Rect2(Vector2(-25.5, -10.5), Vector2(51.5, 54.0))
 const PARCO_BOUNDS := Rect2(Vector2(-57.5, 10.5), Vector2(36.0, 33.0))
 const VALDOCCO_BOUNDS := Rect2(Vector2(20.0, 10.0), Vector2(79.0, 35.0))
 const MERCATO_BOUNDS := Rect2(Vector2(57.5, -12.0), Vector2(70.5, 32.0)) # X: 57.5..128.0, Z: -12..20 (incl. OGR Tech Hub)
 const BORGOPO_BOUNDS := Rect2(Vector2(-26.0, 39.0), Vector2(84.0, 40.0)) # X: -26..58, Z: 39..79 (incl. Fiume Po & Molo)
+const CAMPUS_BOUNDS := Rect2(Vector2(44.0, 77.0), Vector2(58.0, 46.0)) # Campus Einaudi Oltre-Po
 
 static func get_pois() -> Array[Dictionary]:
 	return [
@@ -227,6 +228,28 @@ static func get_pois() -> Array[Dictionary]:
 			"color": Color(0.32, 0.78, 0.96),
 			"label_dir": "bottom",
 			"desc": "Imbarcadero panoramico in legno sul Fiume Po lungo i Murazzi meridionali."
+		},
+		{
+			"id": "campus_einaudi",
+			"name": "Campus Universitario Einaudi (5 Aule)",
+			"short": "Campus Uni",
+			"district": "Oltre-Po · Università",
+			"pos": Vector3(74.0, 0.0, 100.0),
+			"footprint": Vector2(36.0, 31.0),
+			"color": Color(0.22, 0.88, 1.0),
+			"label_dir": "bottom",
+			"desc": "Polo universitario tra Ponte Po e la Mole: 5 aule con studenti, mostra invenzioni per 🧪 Punti Scienza, sorveglianza esami e networking."
+		},
+		{
+			"id": "galleria_montagna",
+			"name": "Galleria Passo Alpino (Zona 2)",
+			"short": "Galleria",
+			"district": "Strada Statale Nord",
+			"pos": Vector3(51.0, 0.0, -40.0),
+			"footprint": Vector2(9.6, 15.0),
+			"color": Color(0.98, 0.78, 0.34),
+			"label_dir": "top",
+			"desc": "Strada automobilistica e galleria tra Borgo San Carlo e Officina Bellini verso la futura Zona 2 alpina."
 		}
 	]
 
@@ -246,7 +269,8 @@ static func get_roads_and_zones() -> Dictionary:
 			Rect2(Vector2(24.0, 19.0), Vector2(35.0, 18.0)),    # Corridoio Viale Est
 			Rect2(Vector2(59.0, 14.0), Vector2(38.0, 28.0)),    # Borgo Valdocco
 			Rect2(Vector2(59.0, -12.0), Vector2(69.0, 29.0)),   # Piazza del Mercato & OGR Tech Hub
-			Rect2(Vector2(-24.0, 42.0), Vector2(80.0, 24.0))    # Borgo Po / Lungo Po
+			Rect2(Vector2(-24.0, 42.0), Vector2(80.0, 24.0)),   # Borgo Po / Lungo Po
+			Rect2(Vector2(-72.0, 77.5), Vector2(204.0, 68.0))   # Oltre-Po, Campus & Collina Mole
 		],
 		"quarry": [
 			Rect2(Vector2(-67.0, -39.0), Vector2(40.0, 34.0))   # Cava & Piazzale Miniera Alpina
@@ -280,13 +304,16 @@ static func get_roads_and_zones() -> Dictionary:
 			Rect2(Vector2(-17.8, 51.1), Vector2(8.6, 4.2)),     # Sagrato Incubatore
 			Rect2(Vector2(20.2, 51.1), Vector2(7.6, 4.2)),      # Sagrato Lab Droni
 			Rect2(Vector2(37.7, 51.1), Vector2(7.6, 4.2)),      # Sagrato Torrefazione Po
-			Rect2(Vector2(-46.0, 60.7), Vector2(124.0, 5.2))    # Promenade Murazzi Lungo Po
+			Rect2(Vector2(-46.0, 60.7), Vector2(146.0, 5.2)),   # Promenade Murazzi Lungo Po estesa
+			Rect2(Vector2(46.5, 78.5), Vector2(49.0, 41.5))     # Piazzale Campus Universitario Einaudi
 		],
 
 		"asphalt": [
 			Rect2(Vector2(-19.0, 9.1), Vector2(7.6, 5.4)),      # Parcheggio W
 			Rect2(Vector2(11.4, 9.1), Vector2(7.6, 5.4)),       # Parcheggio E
 			Rect2(Vector2(24.0, 25.3), Vector2(38.0, 5.4)),     # Strada Asfaltata Est
+			Rect2(Vector2(47.9, -40.0), Vector2(6.2, 65.3)),    # Strada Statale Alpina -> Galleria
+			Rect2(Vector2(47.8, -55.0), Vector2(6.4, 15.0)),    # Interno Galleria Zona 2
 			Rect2(Vector2(-22.5, 55.3), Vector2(77.0, 5.4))     # Viale Lungo Po
 		],
 		"rivers": [
@@ -311,7 +338,8 @@ static func get_roads_and_zones() -> Dictionary:
 			Rect2(Vector2(-58.8, -16.1), Vector2(4.6, 3.2)),    # Ufficio Geologico Cava (Quarry Cabin)
 			Rect2(Vector2(-36.8, -18.8), Vector2(3.6, 2.5)),    # Raffineria & Frantoio Miniera
 			Rect2(Vector2(-5.6, 45.6), Vector2(6.0, 5.2)),      # Casa Borgo Po Ovest
-			Rect2(Vector2(48.3, 45.6), Vector2(5.8, 5.2))       # Casa Borgo Po Est
+			Rect2(Vector2(48.3, 45.6), Vector2(5.8, 5.2)),      # Casa Borgo Po Est
+			Rect2(Vector2(56.5, 84.8), Vector2(35.0, 30.4))     # Edificio Campus Einaudi (5 Aule)
 		],
 		"water_circles": [
 			{"pos": Vector2(0.0, 21.0), "r": 2.2, "label": "Fontana"},

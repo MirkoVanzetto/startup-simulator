@@ -41,6 +41,10 @@ func _ready() -> void:
 			EventBus.research_credits_changed.connect(func(_r, _d, _rs): refresh_objective())
 		if EventBus.has_signal("incident_changed"):
 			EventBus.incident_changed.connect(func(): refresh_objective())
+		if EventBus.has_signal("science_points_changed"):
+			EventBus.science_points_changed.connect(func(_sp, _d, _rs): refresh_objective())
+		if EventBus.has_signal("campus_updated"):
+			EventBus.campus_updated.connect(func(): refresh_objective())
 
 var _last_needs_hint: String = ""
 
@@ -180,6 +184,10 @@ func _get_story_objective() -> String:
 	if ContractManager.is_ogr_unlocked():
 		return TechOpsManager.get_post_ogr_objective_text()
 
+	if is_instance_valid(TechOpsManager) and comp_tier >= 2 and (TechOpsManager.science_points < 25 or TechOpsManager.uni_connections < 1):
+		if TechOpsManager.is_exam_ready_today():
+			return "Campus Einaudi (oltre Ponte Po): Aula %d pronta per l'Esame! Controlla gli studenti contro le copiature (%d 🧪 SP)." % [TechOpsManager.active_campus_aula, TechOpsManager.science_points]
+		return "Terza Missione Campus Einaudi: tieni lezione in Aula %d mostrando le tue invenzioni per Punti Scienza (%d/25 🧪 SP) & Networking." % [TechOpsManager.active_campus_aula, TechOpsManager.science_points]
 
 	if not fac["accepted"] and not fac["completed"]:
 		return "Accetta incarichi B2B su Freelance Hub (TO-OS) o raggiungi l'Officina Bellini a Borgo Valdocco (Est)!"
@@ -203,6 +211,9 @@ func get_current_category() -> String:
 	if fac["accepted"] and not fac["completed"]:
 		return "Appalto"
 	if ContractManager.is_ogr_unlocked():
+		var st := TechOpsManager.get_post_ogr_stage() if is_instance_valid(TechOpsManager) else ""
+		if st in ["campus_lecture", "campus_exam"]:
+			return "Terza Missione Uni"
 		return "OGR Enterprise"
 	return "Freelance"
 

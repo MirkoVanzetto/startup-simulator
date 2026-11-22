@@ -71,3 +71,7 @@ signal incident_changed()
 signal vehicle_changed(vehicle_id: String)
 signal employee_task_updated()
 signal extraction_progress_changed(active: bool, title: String, progress: float, in_sweet_spot: bool, info: String)
+
+# Campus Einaudi, Punti Scienza, Fotocamera & Terza Missione Universitaria (v2.0)
+signal science_points_changed(current_sp: int, delta: int, reason: String)
+signal campus_updated()

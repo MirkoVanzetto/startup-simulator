@@ -534,4 +534,38 @@ static func _spec_for(key: String) -> Dictionary:
 		"ore_rare":          return {"tint": Color("#b45eff"), "emit": Color("#9436ef"), "emit_e": 0.95, "rough": 0.22, "metal": 0.25, "spec_val": 0.92}
 		"furnace_core":      return {"tint": Color("#ff942e"), "emit": Color("#ff5b0f"), "emit_e": 1.95, "rough": 0.35}
 		"vest_safety":       return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#d45d18"), "rough": 0.75, "spec_val": 0.22}
+
+		# Illuminazione Notturna, Campus Einaudi & Galleria Montagna (v2.0)
+		"lamp_warm":         return {"tint": Color("#ffecb8"), "emit": Color("#ffc85c"), "emit_e": 1.65, "rough": 0.20}
+		"tunnel_amber":      return {"tint": Color("#ffb84d"), "emit": Color("#ff8a18"), "emit_e": 2.15, "rough": 0.22}
+		"campus_white":      return {"tex": "concrete_ogr", "tint": Color("#eef3f7"), "uv": 0.24, "ndepth": 0.62, "rough": 0.48, "spec_val": 0.50, "ao": 0.84, "macro": 0.08}
+		"campus_blue":       return {"tint": Color("#1b5299"), "rough": 0.32, "metal": 0.22, "spec_val": 0.65, "emit": Color("#144280"), "emit_e": 0.16}
+		"campus_window":     return {"tint": Color("#64b0d8"), "rough": 0.10, "metal": 0.12, "spec_val": 0.90, "emit": Color("#48a0d4"), "emit_e": 0.26}
+		"cheat_red":         return {"tint": Color("#ff4738"), "emit": Color("#ff3022"), "emit_e": 1.75, "rough": 0.25}
+		"floor_tile":        return {"tex": "tile_check_gray", "tint": Color("#d8e0e8"), "uv": 0.55, "ndepth": 0.58, "rough": 0.44, "spec_val": 0.48, "ao": 0.78, "grain": 0.0}
+		"wood_oak":          return {"tex": "planks_light", "tint": Color("#ba8248"), "uv": 0.56, "ndepth": 0.76, "rough": 0.56, "spec_val": 0.42, "ao": 0.86, "grain": 0.0}
+		"paper_white":       return {"tint": Color("#f3efe6"), "rough": 0.82, "spec_val": 0.20}
+		"screen_cyan":       return {"tint": Color("#2ee4ff"), "emit": Color("#1ec6eb"), "emit_e": 1.25, "rough": 0.20}
+		"wall_dark":         return {"tint": Color("#1b2622"), "rough": 0.72, "spec_val": 0.25}
+		"rock_mine":         return {"tex": "plaster_rough", "tint": Color("#666d76"), "uv": 0.22, "ndepth": 1.85, "rough": 0.94, "ao": 0.98, "dirt": 0.38, "macro": 0.28}
+		"rock_pale":         return {"tex": "plaster_rough", "tint": Color("#8b949d"), "uv": 0.24, "ndepth": 1.65, "rough": 0.90, "ao": 0.95, "dirt": 0.26, "macro": 0.22}
+		"grass_dark":        return {"tex": "grass", "tint": Color("#456d3d"), "uv": 0.26, "ndepth": 0.75, "rough": 0.94, "ao": 0.88, "macro": 0.22, "grain": 0.0}
+		"concrete_light":    return {"tex": "concrete_ogr", "tint": Color("#ced4dc"), "uv": 0.32, "ndepth": 0.82, "rough": 0.72, "ao": 0.88, "macro": 0.14}
+		"road_asphalt":      return {"tex": "asphalt", "tint": Color("#383e46"), "uv": 0.28, "ndepth": 0.70, "rough": 0.90, "ao": 0.85, "macro": 0.14, "grain": 0.0}
+		"road_stripe":       return {"tint": Color("#e8b926"), "rough": 0.65, "spec_val": 0.35}
 		_:                   return {"tint": Color("#cccccc"), "rough": 0.82}
+
+static func set_night_lighting_state(night_factor: float) -> void:
+	var n := clampf(night_factor, 0.0, 1.0)
+	for pair in [
+		["glass_warm", Color(1.0, 0.80, 0.42), lerpf(0.02, 0.92, n)],
+		["campus_window", Color(0.56, 0.86, 1.0), lerpf(0.24, 0.88, n)],
+		["lamp_glow", Color(1.0, 0.86, 0.52), lerpf(0.35, 2.25, n)],
+		["lamp_warm", Color(1.0, 0.78, 0.36), lerpf(0.45, 2.35, n)],
+		["tunnel_amber", Color(1.0, 0.56, 0.10), lerpf(1.40, 2.65, n)]
+	]:
+		var m := mat(str(pair[0]))
+		if m is ShaderMaterial:
+			var sm := m as ShaderMaterial
+			sm.set_shader_parameter("emission_color", pair[1])
+			sm.set_shader_parameter("emission_energy", float(pair[2]))

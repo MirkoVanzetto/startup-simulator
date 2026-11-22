@@ -127,11 +127,15 @@ func get_recommended_quest_poi_id() -> String:
 					return "miniera_alpina"
 				"unlock_robot_tech", "unlock_drone_tech":
 					return "studio"
+				"campus_lecture", "campus_exam":
+					return "campus_einaudi"
 				"assemble_drone":
 					return "lab_droni"
 				"expand_departments":
 					return "incubatore_i3p"
 		return "coworking_ogr"
+	if company_tier == 2 and is_instance_valid(TechOpsManager) and (TechOpsManager.science_points < 25 or TechOpsManager.uni_connections < 1):
+		return "campus_einaudi"
 	return "studio"
 
 func start_new_game() -> void:
@@ -259,6 +263,20 @@ func can_upgrade_company_tier() -> Dictionary:
 			var req_rep = 120
 			var req_cap = 8000.0
 			var cost = 3500.0
+			var cur_sp: int = TechOpsManager.science_points if is_instance_valid(TechOpsManager) else 0
+			var cur_conn: int = TechOpsManager.uni_connections if is_instance_valid(TechOpsManager) else 0
+			if cur_sp < 25:
+				return {
+					"allowed": false,
+					"can_upgrade": false,
+					"reason": "Terza Missione Universitaria: servono almeno 25 Punti Scienza 🧪 al Campus Einaudi (attuali: %d)." % cur_sp
+				}
+			if cur_conn < 1:
+				return {
+					"allowed": false,
+					"can_upgrade": false,
+					"reason": "Serve almeno 1 Collegamento Universitario (Networking al Campus Einaudi oltre il Ponte del Po)."
+				}
 			if reputation_points < req_rep:
 				return {
 					"allowed": false,
@@ -283,6 +301,20 @@ func can_upgrade_company_tier() -> Dictionary:
 			var req_rep = 250
 			var req_cap = 20000.0
 			var cost = 8000.0
+			var cur_sp: int = TechOpsManager.science_points if is_instance_valid(TechOpsManager) else 0
+			var cur_conn: int = TechOpsManager.uni_connections if is_instance_valid(TechOpsManager) else 0
+			if cur_sp < 60:
+				return {
+					"allowed": false,
+					"can_upgrade": false,
+					"reason": "Servono almeno 60 Punti Scienza 🧪 da lezioni ed esami al Campus Einaudi (attuali: %d)." % cur_sp
+				}
+			if cur_conn < 3:
+				return {
+					"allowed": false,
+					"can_upgrade": false,
+					"reason": "Networking Campus insufficiente: servono almeno 3 Collegamenti Universitari (attuali: %d)." % cur_conn
+				}
 			if reputation_points < req_rep:
 				return {
 					"allowed": false,

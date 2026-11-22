@@ -72,26 +72,26 @@ func apply_hour(hour_f: float) -> void:
 	var exposure := 1.04
 
 	if hour_f >= 20.0 or hour_f < 5.2:
-		# Notte stellata torinese con luna alta
+		# Notte stellata torinese con luna morbida, finestre calde & fari cava
 		var nt := 1.0
 		if hour_f >= 20.0 and hour_f < 21.3:
 			nt = smoothstep(20.0, 21.3, hour_f)
 		elif hour_f >= 4.2 and hour_f < 5.2:
 			nt = 1.0 - smoothstep(4.2, 5.2, hour_f)
-		night_factor = lerpf(0.55, 1.0, nt)
-		sunset_factor = lerpf(0.35, 0.0, nt)
-		sky_top = Color(0.22, 0.48, 0.80).lerp(Color(0.025, 0.045, 0.11), night_factor)
-		sky_mid = Color(0.48, 0.72, 0.93).lerp(Color(0.055, 0.095, 0.21), night_factor)
-		sky_hor = Color(0.84, 0.90, 0.95).lerp(Color(0.11, 0.16, 0.29), night_factor)
-		sun_haze = Color(0.36, 0.48, 0.72)
-		fog_col = Color(0.07, 0.11, 0.20)
-		sun_col = Color(0.48, 0.62, 0.88)
-		sun_energy = lerpf(0.42, 0.28, nt)
-		amb_sky = lerpf(0.40, 0.26, nt)
-		amb_col = Color(0.20, 0.26, 0.40)
-		lamp_energy = lerpf(2.2, 3.2, nt)
-		fog_density = 0.0048
-		exposure = 1.08
+		night_factor = lerpf(0.58, 1.0, nt)
+		sunset_factor = lerpf(0.32, 0.0, nt)
+		sky_top = Color(0.22, 0.48, 0.80).lerp(Color(0.032, 0.058, 0.14), night_factor)
+		sky_mid = Color(0.48, 0.72, 0.93).lerp(Color(0.072, 0.120, 0.25), night_factor)
+		sky_hor = Color(0.84, 0.90, 0.95).lerp(Color(0.15, 0.21, 0.36), night_factor)
+		sun_haze = Color(0.44, 0.56, 0.82)
+		fog_col = Color(0.09, 0.14, 0.25)
+		sun_col = Color(0.62, 0.76, 1.00)
+		sun_energy = lerpf(0.50, 0.38, nt)
+		amb_sky = lerpf(0.44, 0.34, nt)
+		amb_col = Color(0.27, 0.34, 0.54)
+		lamp_energy = lerpf(2.8, 4.4, nt)
+		fog_density = 0.0036
+		exposure = 1.12
 	elif hour_f >= 5.2 and hour_f < 8.5:
 		# Alba rosa-oro sulle Alpi
 		var t := clampf((hour_f - 5.2) / 3.3, 0.0, 1.0)
@@ -104,11 +104,11 @@ func apply_hour(hour_f: float) -> void:
 		sun_haze = Color(1.00, 0.66, 0.38).lerp(Color(1.00, 0.92, 0.78), t)
 		fog_col = Color(0.68, 0.60, 0.64).lerp(Color(0.76, 0.85, 0.94), t)
 		sun_col = Color(1.00, 0.72, 0.48).lerp(Color(1.00, 0.95, 0.87), t)
-		sun_energy = lerpf(0.48, 1.25, smoothstep(0.0, 1.0, t))
-		amb_sky = lerpf(0.34, 0.62, t)
+		sun_energy = lerpf(0.52, 1.25, smoothstep(0.0, 1.0, t))
+		amb_sky = lerpf(0.38, 0.62, t)
 		amb_col = Color(0.46, 0.42, 0.52).lerp(Color(0.74, 0.78, 0.82), t)
-		lamp_energy = lerpf(2.2, 0.05, smoothstep(0.1, 0.75, t))
-		fog_density = lerpf(0.0046, 0.0038, t)
+		lamp_energy = lerpf(2.8, 0.05, smoothstep(0.1, 0.75, t))
+		fog_density = lerpf(0.0040, 0.0038, t)
 	elif hour_f >= 8.5 and hour_f < 16.8:
 		# Giorno limpido torinese (09:00 = esattamente parametro base)
 		var peak := sin(clampf((hour_f - 8.5) / 8.3, 0.0, 1.0) * PI)
@@ -119,18 +119,18 @@ func apply_hour(hour_f: float) -> void:
 		# 16:48 -> 20:00 Tramonto dorato e crepuscolo blu
 		var t := clampf((hour_f - 16.8) / 3.2, 0.0, 1.0)
 		sunset_factor = sin(clampf(t * 1.15, 0.0, 1.0) * PI) * 0.95
-		night_factor = smoothstep(18.6, 20.0, hour_f) * 0.62
+		night_factor = smoothstep(18.5, 20.0, hour_f) * 0.65
 		sky_top = Color(0.22, 0.48, 0.80).lerp(Color(0.11, 0.16, 0.36), smoothstep(0.25, 1.0, t))
 		sky_mid = Color(0.48, 0.72, 0.93).lerp(Color(0.26, 0.28, 0.48), smoothstep(0.35, 1.0, t))
-		sky_hor = Color(0.84, 0.90, 0.95).lerp(Color(0.95, 0.52, 0.32), smoothstep(0.0, 0.65, t)).lerp(Color(0.19, 0.22, 0.36), smoothstep(0.62, 1.0, t))
+		sky_hor = Color(0.84, 0.90, 0.95).lerp(Color(0.95, 0.52, 0.32), smoothstep(0.0, 0.65, t)).lerp(Color(0.20, 0.24, 0.39), smoothstep(0.62, 1.0, t))
 		sun_haze = Color(1.00, 0.60, 0.28).lerp(Color(0.54, 0.38, 0.56), smoothstep(0.65, 1.0, t))
-		fog_col = Color(0.76, 0.85, 0.94).lerp(Color(0.86, 0.58, 0.46), smoothstep(0.0, 0.6, t)).lerp(Color(0.14, 0.18, 0.30), smoothstep(0.60, 1.0, t))
-		sun_col = Color(1.00, 0.95, 0.87).lerp(Color(1.00, 0.62, 0.34), smoothstep(0.0, 0.7, t)).lerp(Color(0.55, 0.64, 0.85), smoothstep(0.72, 1.0, t))
-		sun_energy = lerpf(1.25, 0.42, smoothstep(0.1, 1.0, t))
-		amb_sky = lerpf(0.62, 0.38, smoothstep(0.2, 1.0, t))
-		amb_col = Color(0.74, 0.78, 0.82).lerp(Color(0.68, 0.52, 0.48), smoothstep(0.0, 0.6, t)).lerp(Color(0.26, 0.31, 0.48), smoothstep(0.65, 1.0, t))
-		lamp_energy = lerpf(0.0, 2.35, smoothstep(0.35, 0.95, t))
-		fog_density = lerpf(0.0038, 0.0046, smoothstep(0.4, 1.0, t))
+		fog_col = Color(0.76, 0.85, 0.94).lerp(Color(0.86, 0.58, 0.46), smoothstep(0.0, 0.6, t)).lerp(Color(0.14, 0.19, 0.32), smoothstep(0.60, 1.0, t))
+		sun_col = Color(1.00, 0.95, 0.87).lerp(Color(1.00, 0.62, 0.34), smoothstep(0.0, 0.7, t)).lerp(Color(0.62, 0.72, 0.94), smoothstep(0.72, 1.0, t))
+		sun_energy = lerpf(1.25, 0.48, smoothstep(0.1, 1.0, t))
+		amb_sky = lerpf(0.62, 0.42, smoothstep(0.2, 1.0, t))
+		amb_col = Color(0.74, 0.78, 0.82).lerp(Color(0.68, 0.52, 0.48), smoothstep(0.0, 0.6, t)).lerp(Color(0.28, 0.34, 0.52), smoothstep(0.65, 1.0, t))
+		lamp_energy = lerpf(0.0, 3.0, smoothstep(0.35, 0.95, t))
+		fog_density = lerpf(0.0038, 0.0040, smoothstep(0.4, 1.0, t))
 
 	# Applica inclinazione solare (alle 09:00 ≈ -45° con orientamento originale limpido)
 	var pitch_deg := -45.0
@@ -155,6 +155,8 @@ func apply_hour(hour_f: float) -> void:
 	env.fog_light_color = fog_col
 	env.fog_density = fog_density
 	env.tonemap_exposure = exposure
+	env.glow_intensity = lerpf(0.15, 0.24, night_factor)
+	env.glow_bloom = lerpf(0.06, 0.12, night_factor)
 
 	if _sky_mat:
 		_sky_mat.set_shader_parameter("sky_top", sky_top)
@@ -164,7 +166,19 @@ func apply_hour(hour_f: float) -> void:
 		_sky_mat.set_shader_parameter("night_factor", night_factor)
 		_sky_mat.set_shader_parameter("sunset_factor", sunset_factor)
 
+	VillageMaterials.set_night_lighting_state(night_factor)
+
 	if is_inside_tree():
 		for lamp_node in get_tree().get_nodes_in_group("day_night_lamp"):
-			if lamp_node is OmniLight3D:
+			if lamp_node is Light3D:
 				lamp_node.light_energy = lamp_energy
+		var flood_energy := lerpf(0.0, 8.8, smoothstep(0.15, 0.85, night_factor + sunset_factor * 0.4))
+		for fl_node in get_tree().get_nodes_in_group("quarry_floodlight"):
+			if fl_node is SpotLight3D:
+				fl_node.light_energy = flood_energy
+			elif fl_node is OmniLight3D:
+				fl_node.light_energy = flood_energy * 0.52
+		var tunnel_e := lerpf(1.2, 3.6, night_factor)
+		for tl_node in get_tree().get_nodes_in_group("tunnel_lamp"):
+			if tl_node is Light3D:
+				tl_node.light_energy = tunnel_e

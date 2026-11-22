@@ -15,6 +15,8 @@ extends Interactable3D
 @export var robot_slot: int = 1
 @export var vehicle_id: String = "bike"
 @export var bus_stop_id: String = "bus_sancarlo"
+@export var aula_id: int = 1
+@export var seat_idx: int = 0
 @export var visual_root_path: NodePath = NodePath("VisualRoot")
 @export var ghost_root_path: NodePath = NodePath("GhostRoot")
 @export var beacon_path: NodePath = NodePath("Beacon")
@@ -241,6 +243,39 @@ func get_prompt() -> String:
 				cost_tag = " [€ %.0f]" % peuro
 			return "[E] 🚐 %s%s" % [str(pstep.get("title", "Costruisci Furgone Postale")), cost_tag]
 
+		"campus_lectern":
+			var ainfo: Dictionary = TechOpsManager.CAMPUS_AULE.get(aula_id, {})
+			var ashort := String(ainfo.get("short", "Aula %d" % aula_id))
+			if TechOpsManager.campus_invigilation_active:
+				if TechOpsManager.campus_invigilation_aula == aula_id:
+					return "📝 Esame in corso (%s · %ds rimasti) — Gira tra i banchi e premi [E] su chi copia!" % [ashort, int(ceilf(TechOpsManager.campus_invigilation_time_left))]
+				return "📝 Esame attivo in Aula %d" % TechOpsManager.campus_invigilation_aula
+			if TechOpsManager.active_campus_aula == aula_id:
+				if TechOpsManager.is_exam_ready_today():
+					return "[E] ★ %s · AVVIA ESAME DEL CORSO (+🧪 SP & Connessioni Uni)" % ashort
+				if TechOpsManager.scheduled_exam_day > 0:
+					var cur_d := CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+					var rem_d := maxi(1, TechOpsManager.scheduled_exam_day - cur_d)
+					return "[E] %s · Appello d'esame tra %d giorni (Giorno %d)" % [ashort, rem_d, TechOpsManager.scheduled_exam_day]
+				return "[E] ★ %s · Fai Lezione & Presenta Invenzioni (+🧪 SP)" % ashort
+			return "[E] Cattedra %s (Aula evidenziata: Aula %d)" % [ashort, TechOpsManager.active_campus_aula]
+
+		"exam_student_desk":
+			var dir := get_parent()
+			if dir and dir.has_method("is_seat_cheating") and bool(dir.call("is_seat_cheating", aula_id, seat_idx)):
+				return "[E] 🚨 BECCATO! Ferma subito lo studente che sta copiando al Banco #%d!" % (seat_idx + 1)
+			if TechOpsManager.campus_invigilation_active and TechOpsManager.campus_invigilation_aula == aula_id:
+				return "[E] Controlla Banco #%d (Sorveglianza Esame)" % (seat_idx + 1)
+			return "Banco #%d · Studente di Aula %d" % [seat_idx + 1, aula_id]
+
+		"campus_networking":
+			return "[E] 🤝 Rettorato & Networking Campus (🧪 %d SP · %d Collegamenti · +€ %.0f/g)" % [
+				TechOpsManager.science_points, TechOpsManager.uni_connections, TechOpsManager.get_campus_daily_revenue()
+			]
+
+		"npc_campus_dean":
+			return "[E] Parla con Prof.ssa Giulia Marchetti (Referente Campus Einaudi)"
+
 	return prompt_message
 
 func _format_reqs(reqs: Dictionary) -> String:
@@ -440,6 +475,23 @@ func _on_interact(_player: Node) -> void:
 			TechOpsManager.advance_poste_van_step()
 			_refresh_visuals()
 
+		"campus_lectern":
+			_open_campus_lectern_dialogue()
+
+		"exam_student_desk":
+			var dir := get_parent()
+			if dir and dir.has_method("try_catch_student_desk"):
+				dir.call("try_catch_student_desk", aula_id, seat_idx)
+			_refresh_visuals()
+
+		"campus_networking":
+			_open_campus_networking_dialogue()
+
+		"npc_campus_dean":
+			VillageCharacters.play_interact(self)
+			FameManager.register_talk("giulia_marchetti")
+			_open_campus_dean_dialogue()
+
 func _open_processing_dialogue() -> void:
 	var lines := [
 		"Raffineria & Frantoio Miniera Alpina — Crediti di Ricerca: 🔬 %d RC | Materiali in magazzino: %d unità." % [
@@ -555,7 +607,7 @@ func _open_bus_stop_dialogue() -> void:
 		"Stato titolo di viaggio: %s." % ("Abbonamento GTT Illimitato Attivo ✔" if has_pass else "Biglietto corsa singola € 2,00 (oppure acquista l'Abbonamento a € 90)")
 	]
 	var choices: Array = []
-	for sid in ["bus_sancarlo", "bus_valdocco", "bus_ogr", "bus_borgopo", "bus_miniera"]:
+	for sid in ["bus_sancarlo", "bus_valdocco", "bus_ogr", "bus_borgopo", "bus_miniera", "bus_campus"]:
 		if sid == bus_stop_id:
 			continue
 		var sdef: Dictionary = TechOpsManager.BUS_STOPS[sid]
@@ -618,6 +670,116 @@ func _open_poste_terminal_dialogue() -> void:
 			})
 	choices.append({"text": "Chiudi Terminale", "action": "close"})
 	EventBus.dialogue_started.emit("Terminale Poste Torino Nord", lines, choices)
+
+func _open_campus_lectern_dialogue() -> void:
+	var ainfo: Dictionary = TechOpsManager.CAMPUS_AULE.get(aula_id, {})
+	var aname := String(ainfo.get("name", "Aula %d" % aula_id))
+	var topic := String(ainfo.get("topic", "Terza Missione Tech"))
+	if TechOpsManager.campus_invigilation_active:
+		EventBus.dialogue_started.emit(
+			aname,
+			[
+				"Esame scritto in corso in Aula %d (%ds rimanenti)!" % [TechOpsManager.campus_invigilation_aula, int(ceilf(TechOpsManager.campus_invigilation_time_left))],
+				"Gira tra i banchi degli studenti in questa aula: appena vedi il foglietto rosso o lo studente che sbircia, avvicinati e premi [E]!"
+			],
+			[{"text": "Torna a sorvegliare i banchi!", "action": "close"}]
+		)
+		return
+
+	if TechOpsManager.active_campus_aula != aula_id:
+		var act_info: Dictionary = TechOpsManager.CAMPUS_AULE.get(TechOpsManager.active_campus_aula, {})
+		EventBus.dialogue_started.emit(
+			aname,
+			[
+				"Questa aula (%s — Tema: %s) è attualmente occupata da un altro corso." % [aname, topic],
+				"La tua aula evidenziata per lezione / esame è: ★ %s ★ (cerca il portale illuminato in corridoio)." % String(act_info.get("name", "Aula %d" % TechOpsManager.active_campus_aula))
+			],
+			[{"text": "Raggiungi l'Aula evidenziata", "action": "close"}]
+		)
+		return
+
+	if TechOpsManager.scheduled_exam_day > 0:
+		if TechOpsManager.is_exam_ready_today():
+			EventBus.dialogue_started.emit(
+				aname + " · Appello d'Esame",
+				[
+					"Gli studenti hanno studiato la tua invenzione (%s) e sono pronti in Aula %d!" % [
+						String(TechOpsManager.CAMPUS_INVENTIONS.get(TechOpsManager.active_campus_showcase, {}).get("title", "Prototipo Tech")),
+						aula_id
+					],
+					"Regole Esame (40s): sorveglia le file tra i 6 banchi! Ogni copiatore bloccato con [E] assegna bonus Punti Scienza e +1 Collegamento Uni."
+				],
+				[
+					{"text": "📝 Avvia Esame Ufficiale & Sorveglia Aula %d!" % aula_id, "action": "campus_exam_start_%d" % aula_id},
+					{"text": "Preparati prima (Chiudi)", "action": "close"}
+				]
+			)
+			return
+		var cur_d := CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+		var wait_d := maxi(1, TechOpsManager.scheduled_exam_day - cur_d)
+		EventBus.dialogue_started.emit(
+			aname,
+			[
+				"Hai già tenuto lezione su %s!" % topic,
+				"L'appello d'esame si aprirà tra %d giorni in gioco (Giorno %d). Puoi continuare le attività in città o riposare in casa." % [wait_d, TechOpsManager.scheduled_exam_day]
+			],
+			[{"text": "Inteso, a presto!", "action": "close"}]
+		)
+		return
+
+	var lines := [
+		"%s — Corso: %s | 🧪 Punti Scienza attuali: %d SP." % [aname, topic, TechOpsManager.science_points],
+		"Scegli quale delle tue invenzioni reali proiettare e dimostrare agli studenti in aula (+🧪 Punti Scienza, +🔬 RC e prenotazione esame tra 2 giorni!):"
+	]
+	var choices: Array = []
+	for idef in TechOpsManager.get_available_inventions():
+		var inv_id := String(idef.get("id", "inv_webforge"))
+		choices.append({
+			"text": "🔬 Dimostra %s (+%d 🧪 SP · +%d 🔬 RC · +€ %.0f)" % [
+				String(idef.get("title", inv_id)),
+				int(idef.get("sp", 10)),
+				int(idef.get("rc", 4)),
+				float(idef.get("eur", 120.0))
+			],
+			"action": "campus_lecture_%d_%s" % [aula_id, inv_id]
+		})
+	choices.append({"text": "Rimanda lezione", "action": "close"})
+	EventBus.dialogue_started.emit("Cattedra " + aname, lines, choices)
+
+func _open_campus_networking_dialogue() -> void:
+	var lines := [
+		"Sportello Rettorato & Terza Missione Campus Einaudi — 🧪 %d Punti Scienza | 🤝 %d Connessioni Accademiche." % [TechOpsManager.science_points, TechOpsManager.uni_connections],
+		"Rendita passiva Campus attiva: +€ %.0f / giorno & +%d 🧪 SP / giorno. I Punti Scienza e le Connessioni sbloccano i Tier 3 & 4 di TorinoTech!" % [
+			TechOpsManager.get_campus_daily_revenue(),
+			TechOpsManager.get_campus_daily_sp()
+		]
+	]
+	var choices: Array = []
+	for pid in TechOpsManager.CAMPUS_NETWORKING_ORDER:
+		if pid in TechOpsManager.campus_networking_unlocked:
+			continue
+		var pdef: Dictionary = TechOpsManager.CAMPUS_NETWORKING_PROJECTS[pid]
+		choices.append({
+			"text": "🤝 %s (€ %.0f · Req %d Conn & %d SP)" % [
+				String(pdef.get("title", pid)),
+				float(pdef.get("cost_eur", 350.0)),
+				int(pdef.get("req_conn", 1)),
+				int(pdef.get("req_sp", 15))
+			],
+			"action": "campus_net_" + pid
+		})
+	choices.append({"text": "Chiudi Sportello", "action": "close"})
+	EventBus.dialogue_started.emit("Networking Universitario & Spin-Off", lines, choices)
+
+func _open_campus_dean_dialogue() -> void:
+	var lines := [
+		"Benvenuto al Campus Universitario Einaudi! Sono la Prof.ssa Giulia Marchetti, delegata alla Terza Missione Tech.",
+		"1) Raggiungi l'Aula evidenziata (%s) e mostra dal vivo le tue invenzioni (WebForge, Robot, TO-Drone MK1...) agli studenti per guadagnare 🧪 Punti Scienza." % String(TechOpsManager.CAMPUS_AULE.get(TechOpsManager.active_campus_aula, {}).get("short", "Aula 1")),
+		"2) Dopo 2 giorni torna in Aula per l'Esame: cammina tra i banchi e ferma con [E] gli studenti che sbiricano per ottenere Connessioni Universitarie & attivare gli Spin-Off!"
+	]
+	EventBus.dialogue_started.emit("Prof.ssa Giulia Marchetti (Campus Einaudi)", lines, [
+		{"text": "Ottimo, vado subito verso le Aule!", "action": "close"}
+	])
 
 func _refresh_visuals() -> void:
 	if not is_instance_valid(TechOpsManager):

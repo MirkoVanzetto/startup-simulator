@@ -17,6 +17,7 @@ const OGR_VIALE_SCRIPT = preload("res://scripts/world/ogr_viale_interactable.gd"
 const TECH_OPS_SCRIPT = preload("res://scripts/world/tech_ops_interactable.gd")
 const CITY_LIFE_SCRIPT = preload("res://scripts/world/city_life_manager.gd")
 const MINE_OPS_ANIM_SCRIPT = preload("res://scripts/world/mine_ops_animator.gd")
+const CAMPUS_DIRECTOR_SCRIPT = preload("res://scripts/world/campus_director.gd")
 
 
 # ------------------------------------------------------------------ STUDIO
@@ -152,18 +153,25 @@ static func build_village(street: Node3D) -> void:
 	terrain_sm.box("cobble", Vector3(8.25, -0.05, 29.1), Vector3(4.5, 0.10, 3.2), {"col": true, "surface": "stone"})
 	terrain_sm.box("cobble", Vector3(17.25, -0.05, 28.0), Vector3(13.5, 0.10, 5.4), {"col": true, "surface": "stone"})
 	terrain_sm.box("asphalt", Vector3(43.0, -0.045, 28.0), Vector3(38.0, 0.09, 5.4), {"col": true, "surface": "asphalt"})
-	# Cordoli individuali in pietra/granito smussati lungo entrambi i lati di Viale Est (collisione continua preservata)
-	terrain_sm.add_collider_box(Vector3(43.0, 0.07, 25.05), Vector3(37.6, 0.14, 0.42), 0.0, "stone")
+	# Cordoli individuali in pietra/granito smussati lungo entrambi i lati di Viale Est (varco Nord X=47.2..54.8 per Strada Alpina!)
+	terrain_sm.add_collider_box(Vector3(35.7, 0.07, 25.05), Vector3(23.0, 0.14, 0.42), 0.0, "stone")
+	terrain_sm.add_collider_box(Vector3(58.3, 0.07, 25.05), Vector3(7.0, 0.14, 0.42), 0.0, "stone")
 	terrain_sm.add_collider_box(Vector3(43.0, 0.07, 30.95), Vector3(37.6, 0.14, 0.42), 0.0, "stone")
 	for bi in range(47):
 		var cx := 24.6 + float(bi) * 0.80
 		var curb_k := "stone_trim" if bi % 7 == 2 else "slabs"
-		terrain_sm.beveled_curb_block(curb_k, Vector3(cx, 0.0, 25.05), 0.76, 0.42, 0.14, 0.0)
+		if cx < 47.2 or cx > 54.8:
+			terrain_sm.beveled_curb_block(curb_k, Vector3(cx, 0.0, 25.05), 0.76, 0.42, 0.14, 0.0)
 		var curb_k2 := "stone_trim" if (bi + 3) % 7 == 2 else "slabs"
 		terrain_sm.beveled_curb_block(curb_k2, Vector3(cx, 0.0, 30.95), 0.76, 0.42, 0.14, 0.0)
 	for rx in range(26, 61, 4):
 		terrain_sm.box("road_line", Vector3(float(rx), 0.006, 28.0), Vector3(1.9, 0.012, 0.18))
 	terrain_sm.box("gravel", Vector3(41.5, -0.04, 22.8), Vector3(8.6, 0.08, 3.8), {"col": true, "surface": "stone"})
+
+	# Strada Automobilistica verso le Montagne & Galleria Zona 2 (X=51.0, Z=25.3 -> -40.0)
+	terrain_sm.box("asphalt", Vector3(51.0, -0.043, -7.4), Vector3(6.2, 0.086, 65.4), {"col": true, "surface": "asphalt"})
+	for rz_alp in range(-38, 25, 4):
+		terrain_sm.box("road_line", Vector3(51.0, 0.006, float(rz_alp)), Vector3(0.18, 0.012, 1.95))
 
 	# Piazza di Borgo Valdocco + Connessione Nord & Piazza del Mercato / Coworking OGR
 	terrain_sm.box("cobble", Vector3(71.0, -0.05, 28.0), Vector3(18.0, 0.10, 20.0), {"col": true, "surface": "stone"})
@@ -195,16 +203,17 @@ static func build_village(street: Node3D) -> void:
 	terrain_sm.beveled_curb_block("stone_trim", Vector3(50.2, 0.0, 55.12), 8.4, 0.36, 0.14, 0.0)
 
 	# Promenade pedonale sui Murazzi / Lungo Po + Balustrade + Molo sul Po in legno + Fiume Po
-	terrain_sm.box("slabs", Vector3(16.0, -0.04, 63.25), Vector3(124.0, 0.08, 5.2), {"col": true, "surface": "stone"})
+	terrain_sm.box("slabs", Vector3(27.0, -0.04, 63.25), Vector3(146.0, 0.08, 5.2), {"col": true, "surface": "stone"})
 	terrain_sm.box("ashlar", Vector3(40.0, -0.45, 65.85), Vector3(300.0, 0.85, 0.7), {"col": true, "surface": "stone"})
 	terrain_sm.box("ashlar", Vector3(40.0, -0.45, 77.25), Vector3(300.0, 0.85, 0.85), {"col": true, "surface": "stone"})
 	terrain_sm.box("stone_dark", Vector3(40.0, -0.62, 71.5), Vector3(300.0, 0.36, 12.2), {"col": true, "surface": "stone"})
 	terrain_sm.box("water", Vector3(40.0, -0.32, 71.5), Vector3(300.0, 0.06, 11.4))
-	# Balustrade Murazzi divise ai varchi del Molo sul Po (X=13.8..18.2) e dei Ponti (-32 e +52)
+	# Balustrade Murazzi divise ai varchi del Molo sul Po (X=13.8..18.2) e dei Ponti (-32, +52 e +92)
 	_add_garden_wall(terrain_sm, Vector3(-39.6, 0.50, 65.8), Vector3(8.8, 1.0, 0.42))
 	_add_garden_wall(terrain_sm, Vector3(-7.5, 0.50, 65.8), Vector3(42.6, 1.0, 0.42))
 	_add_garden_wall(terrain_sm, Vector3(33.5, 0.50, 65.8), Vector3(30.6, 1.0, 0.42))
-	_add_garden_wall(terrain_sm, Vector3(65.6, 0.50, 65.8), Vector3(20.8, 1.0, 0.42))
+	_add_garden_wall(terrain_sm, Vector3(72.0, 0.50, 65.8), Vector3(33.2, 1.0, 0.42))
+	_add_garden_wall(terrain_sm, Vector3(106.0, 0.50, 65.8), Vector3(21.0, 1.0, 0.42))
 	# Banchina bassa Murazzi & scaletta panoramica + attracco barche lungo il Po
 	terrain_sm.box("slabs", Vector3(4.5, -0.24, 66.55), Vector3(12.0, 0.24, 1.2), {"col": true, "surface": "stone"})
 	terrain_sm.box("ashlar", Vector3(-1.2, -0.10, 66.45), Vector3(1.8, 0.20, 0.9), {"col": true, "surface": "stone"})
@@ -214,7 +223,7 @@ static func build_village(street: Node3D) -> void:
 		terrain_sm.box("poste_yellow", Vector3(bx_dock, -0.08, 68.1), Vector3(2.5, 0.06, 0.88))
 		terrain_sm.box("wood_dark", Vector3(bx_dock - 1.55, -0.12, 67.3), Vector3(0.14, 0.55, 0.14))
 		terrain_sm.box("wood_dark", Vector3(bx_dock + 1.55, -0.12, 67.3), Vector3(0.14, 0.55, 0.14))
-	for px_po in [-22.0, -10.0, 4.0, 29.0, 42.0, 62.0]:
+	for px_po in [-22.0, -10.0, 4.0, 29.0, 42.0, 62.0, 80.0]:
 		terrain_sm.box("wood", Vector3(px_po, 0.44, 64.9), Vector3(1.8, 0.10, 0.52), {"col": true, "surface": "wood"})
 		terrain_sm.box("metal_dark", Vector3(px_po - 0.72, 0.22, 64.9), Vector3(0.10, 0.44, 0.46))
 		terrain_sm.box("metal_dark", Vector3(px_po + 0.72, 0.22, 64.9), Vector3(0.10, 0.44, 0.46))
@@ -243,10 +252,10 @@ static func build_village(street: Node3D) -> void:
 	_add_garden_wall(terrain_sm, Vector3(24.0, 0.65, 7.9), Vector3(0.5, 1.3, 33.8))
 	_add_garden_wall(terrain_sm, Vector3(24.0, 0.65, 36.6), Vector3(0.5, 1.3, 10.8))
 
-	# Muretti perimetrali Borgo Po / Lungo Po (X: -24..56, Z: 42..66)
+	# Muretti perimetrali Borgo Po / Lungo Po (lascia aperta la promenade Z=60.2..66.0 verso Ponte Po X=52!)
 	_add_garden_wall(terrain_sm, Vector3(40.0, 0.65, 42.0), Vector3(32.0, 1.3, 0.5))
-	_add_garden_wall(terrain_sm, Vector3(-24.0, 0.65, 54.0), Vector3(0.5, 1.3, 24.0))
-	_add_garden_wall(terrain_sm, Vector3(56.0, 0.65, 54.0), Vector3(0.5, 1.3, 24.0))
+	_add_garden_wall(terrain_sm, Vector3(-24.0, 0.65, 51.1), Vector3(0.5, 1.3, 18.2))
+	_add_garden_wall(terrain_sm, Vector3(56.0, 0.65, 51.1), Vector3(0.5, 1.3, 18.2))
 
 	# Muretti Parco Valentino Ovest (X: -56 .. -24, Z: 12 .. 42, muro Nord aperto X=-44.5..-38.5 per Miniera Alpina!)
 	_add_garden_wall(terrain_sm, Vector3(-50.25, 0.65, 12.0), Vector3(11.5, 1.3, 0.5))
@@ -289,7 +298,7 @@ static func build_village(street: Node3D) -> void:
 	VillageProps.add_alpine_backdrop(terrain_sm)
 	for tx in [-52.0, -40.0, -28.0]:
 		VillageProps.add_tree(terrain_sm, Vector3(tx, 0.0, 45.5), int(absf(tx)) + 30, 1.45)
-	for tx_po in [-20.0, -8.0, 4.0, 16.0, 28.0, 40.0, 52.0]:
+	for tx_po in [-20.0, -8.0, 4.0, 16.0, 28.0, 40.0]:
 		VillageProps.add_tree(terrain_sm, Vector3(tx_po, 0.0, 80.2), int(absf(tx_po)) + 150, 1.45)
 	for tx2 in [-16.0, -4.0, 8.0, 20.0]:
 		VillageProps.add_tree(terrain_sm, Vector3(tx2, 0.0, -12.5), int(absf(tx2)) + 60, 1.35)
@@ -304,7 +313,11 @@ static func build_village(street: Node3D) -> void:
 	for vx3 in [68.0, 80.0, 92.0]:
 		VillageProps.add_tree(terrain_sm, Vector3(vx3, 0.0, 45.5), int(vx3) + 44, 1.40)
 
-	VillageProps.spawn_mesh_and_collisions(street, "BorgoTerrain", terrain_sm, "stone")
+	VillageProps.spawn_chunked_mesh_and_collisions(street, "BorgoTerrain", terrain_sm, "stone")
+
+	# Luci serali calde lungo i lampioncini della promenade dei Murazzi sul Po
+	for px_po_l in [-22.0, -10.0, 4.0, 29.0, 42.0, 62.0, 80.0]:
+		_add_omni(street, Vector3(px_po_l + 1.6, 3.38, 65.15), Color(1.0, 0.85, 0.56), 0.0, 12.5, "day_night_lamp")
 
 	_add_sign(street, "➔ BORGO VALDOCCO · OFFICINA BELLINI", Vector3(23.72, 3.52, 28.0), -PI * 0.5, 24, Color(1.0, 0.90, 0.52))
 	_add_sign(street, "BORGO SAN CARLO ➔", Vector3(24.28, 3.52, 28.0), PI * 0.5, 24, Color(1.0, 0.90, 0.52))
@@ -314,8 +327,10 @@ static func build_village(street: Node3D) -> void:
 	_add_sign(street, "▼ PARCO VALENTINO · BORGO SAN CARLO", Vector3(-41.5, 3.52, 11.72), PI, 21, Color(0.74, 0.96, 0.72))
 	_add_sign(street, "▲ MERCATO NORD · POSTE · OGR", Vector3(79.0, 3.52, 14.28), 0.0, 22, Color(0.84, 0.94, 1.0))
 	_add_sign(street, "▼ BORGO VALDOCCO · OFFICINA", Vector3(79.0, 3.52, 13.72), PI, 22, Color(1.0, 0.90, 0.52))
-	_add_sign(street, "▼ BORGO PO · LUNGO PO · INCUBATORE", Vector3(8.2, 3.52, 41.72), PI, 22, Color(0.68, 0.94, 1.0))
+	_add_sign(street, "▼ BORGO PO · PONTE PO · CAMPUS EINAUDI", Vector3(8.2, 3.52, 41.72), PI, 22, Color(0.68, 0.94, 1.0))
 	_add_sign(street, "▲ BORGO SAN CARLO", Vector3(8.2, 3.52, 42.28), 0.0, 22, Color(1.0, 0.90, 0.52))
+	_add_sign(street, "▲ PASSO ALPINO · GALLERIA ZONA 2", Vector3(51.0, 3.55, 24.4), 0.0, 20, Color(0.65, 0.92, 1.0))
+	_add_sign(street, "▼ CAMPUS EINAUDI\nAttraversa Ponte del Po", Vector3(52.0, 2.35, 65.2), 0.0, 18, Color(0.45, 0.92, 1.0))
 	_add_sign(street, "BORGO VALDOCCO ➔\nOfficina Bellini (40m)", Vector3(21.70, 2.05, 24.0), -PI * 0.5, 20, Color(1.0, 0.95, 0.80))
 	_add_sign(street, "★ BORGO VALDOCCO ★\nOfficina Bellini", Vector3(61.40, 2.05, 24.4), -PI * 0.5, 20, Color(1.0, 0.95, 0.72))
 	_add_sign(street, "← PARCO VALENTINO\nLaghetto & Ville", Vector3(-21.10, 2.05, 32.8), PI * 0.5, 20, Color(0.82, 0.98, 0.78))
@@ -908,23 +923,23 @@ static func build_village(street: Node3D) -> void:
 	VillageProps.add_table_set(houses_sm, Vector3(86.2, 0, -0.5), "fabric_blue")
 	VillageProps.add_parasol(houses_sm, Vector3(86.2, 0, -0.5), "fabric_cream")
 
-	# Lampioni torinesi lungo tutti i quartieri (incl. Viale Lungo Po & Murazzi)
+	# Lampioni torinesi lungo tutti i quartieri (incl. Viale Lungo Po, Parco Valentino, Mercato Nord & Ponte Po)
 	for lp in [
 		Vector3(-3.6, 0, 4.8), Vector3(3.6, 0, 4.8),
 		Vector3(-3.6, 0, 11.8), Vector3(3.6, 0, 11.8),
-		Vector3(-8.6, 0, 16.0), Vector3(8.6, 0, 24.4),
-		Vector3(-8.6, 0, 26.0),
+		Vector3(-8.6, 0, 16.0), Vector3(8.6, 0, 16.0), Vector3(-6.2, 0, 21.0), Vector3(6.2, 0, 21.0),
+		Vector3(-8.6, 0, 26.0), Vector3(8.6, 0, 24.4),
 		Vector3(23.0, 0, 24.6), Vector3(32.0, 0, 24.6), Vector3(43.0, 0, 31.4),
-		Vector3(54.0, 0, 24.6), Vector3(63.5, 0, 24.6), Vector3(63.5, 0, 31.4),
+		Vector3(46.8, 0, 24.6), Vector3(55.2, 0, 24.6), Vector3(63.5, 0, 24.6), Vector3(63.5, 0, 31.4),
 		Vector3(77.5, 0, 23.0), Vector3(77.5, 0, 32.5),
-		Vector3(-35.2, 0, 34.2), Vector3(-43.0, 0, 22.8), Vector3(-38.2, 0, 14.2), Vector3(-52.5, 0, 32.8),
-		Vector3(70.5, 0, 12.2), Vector3(85.2, 0, 12.2), Vector3(71.5, 0, -1.5), Vector3(85.5, 0, -1.5),
-		Vector3(2.6, 0, 44.5), Vector3(13.8, 0, 44.5),
+		Vector3(-30.0, 0, 35.0), Vector3(-35.2, 0, 34.2), Vector3(-43.0, 0, 22.8), Vector3(-38.2, 0, 14.2), Vector3(-52.5, 0, 32.8), Vector3(-47.2, 0, 25.0),
+		Vector3(70.5, 0, 12.2), Vector3(85.2, 0, 12.2), Vector3(71.5, 0, -1.5), Vector3(85.5, 0, -1.5), Vector3(59.8, 0, 8.8), Vector3(93.0, 0, 5.5),
+		Vector3(2.6, 0, 44.5), Vector3(13.8, 0, 44.5), Vector3(-11.5, 0, 54.0), Vector3(24.0, 0, 54.0), Vector3(41.5, 0, 54.0),
 		Vector3(-18.0, 0, 60.9), Vector3(-5.0, 0, 60.9), Vector3(5.0, 0, 60.9),
-		Vector3(19.0, 0, 60.9), Vector3(32.0, 0, 60.9), Vector3(46.0, 0, 60.9)
+		Vector3(19.0, 0, 60.9), Vector3(32.0, 0, 60.9), Vector3(46.0, 0, 60.9), Vector3(55.5, 0, 60.9)
 	]:
 		VillageProps.add_lamp(houses_sm, lp)
-		_add_omni(street, lp + Vector3(0, 3.4, 0), Color(1.0, 0.88, 0.62), 0.0, 9.5, "day_night_lamp")
+		_add_omni(street, lp + Vector3(0, 3.4, 0), Color(1.0, 0.86, 0.58), 0.0, 14.5, "day_night_lamp")
 
 	# Alberi e cespugli (San Carlo, Valdocco, Parco Valentino, Mercato Nord, Borgo Po)
 	var trees := [
@@ -939,7 +954,7 @@ static func build_village(street: Node3D) -> void:
 		[Vector3(19.0, 0, 20.5), 19, 1.25],
 		[Vector3(29.0, 0, 22.4), 21, 1.15],
 		[Vector3(37.5, 0, 33.8), 22, 1.20],
-		[Vector3(49.5, 0, 22.4), 23, 1.15],
+		[Vector3(45.5, 0, 22.4), 23, 1.15],
 		[Vector3(56.0, 0, 33.8), 24, 1.25],
 		[Vector3(64.2, 0, 20.0), 25, 1.05],
 		[Vector3(72.6, 0, 19.6), 26, 1.10],
@@ -966,7 +981,7 @@ static func build_village(street: Node3D) -> void:
 		Vector3(-3.4, 0, 14.5), Vector3(3.4, 0, 14.5),
 		Vector3(-5.5, 0, 28.2), Vector3(4.4, 0, 38.8),
 		Vector3(-11.2, 0, 15.6), Vector3(11.2, 0, 15.6),
-		Vector3(27.0, 0, 32.4), Vector3(51.5, 0, 24.0),
+		Vector3(27.0, 0, 32.4), Vector3(46.2, 0, 23.6),
 		Vector3(64.5, 0, 33.5),
 		Vector3(-51.5, 0, 21.5), Vector3(-34.2, 0, 32.8),
 		Vector3(68.2, 0, -1.8), Vector3(87.0, 0, -6.2),
@@ -974,7 +989,7 @@ static func build_village(street: Node3D) -> void:
 	]:
 		VillageProps.add_bush(houses_sm, bp, int(absf(bp.x) * 3), 0.95)
 
-	VillageProps.spawn_mesh_and_collisions(street, "BorgoPropsAndHouses", houses_sm, "stone")
+	VillageProps.spawn_chunked_mesh_and_collisions(street, "BorgoPropsAndHouses", houses_sm, "stone")
 
 	# 6. Auto parcheggiate affiancate nei due slarghi laterali + Furgone Consegne Valdocco + Viale Lungo Po
 	var street_props := Node3D.new()
@@ -1438,24 +1453,39 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 	VillageProps.add_quarry_cabin(ysm, Vector3(-56.5, 0.0, -14.5), 0.35)
 	VillageProps.add_quarry_truck(ysm, Vector3(-34.2, 0.0, -10.5), -0.55)
 
-	# 4 Torri faro industriali da cava (gruppo "day_night_lamp" così si accendono automaticamente la sera)
+	# 4+2 Torri Faro ad alta potenza per Cava Notturna ("quarry_floodlight": SpotLight3D direzionali + fill lamp)
+	var quarry_focus := Vector3(-46.0, 0.5, -24.5)
 	for fl in [
 		[Vector3(-63.5, 0.0, -24.5), 0.55],
 		[Vector3(-51.5, 0.0, -6.6), -0.35],
 		[Vector3(-33.5, 0.0, -34.5), -2.4],
-		[Vector3(-29.2, 0.0, -19.5), -1.5]
+		[Vector3(-29.2, 0.0, -19.5), -1.5],
+		[Vector3(-46.0, 0.0, -33.2), 0.0],
+		[Vector3(-43.8, 0.0, -14.2), PI]
 	]:
 		var fp: Vector3 = fl[0]
 		ysm.box("concrete", fp + Vector3(0, 0.16, 0), Vector3(0.68, 0.32, 0.68), {"col": true})
-		ysm.cyl("safety_yellow", fp + Vector3(0, 0.32, 0), 0.09, 0.07, 4.10, 8)
-		ysm.box("iron_dark", fp + Vector3(0, 4.46, 0), Vector3(0.72, 0.30, 0.24), {"rot": float(fl[1])})
-		ysm.box("lamp_glow", fp + Vector3(0, 4.42, 0), Vector3(0.58, 0.20, 0.28), {"rot": float(fl[1])})
-		_add_omni(yard, fp + Vector3(0, 4.2, 0), Color(1.0, 0.90, 0.68), 0.0, 14.0, "day_night_lamp")
+		ysm.cyl("safety_yellow", fp + Vector3(0, 0.32, 0), 0.09, 0.07, 4.30, 8)
+		ysm.box("iron_dark", fp + Vector3(0, 4.66, 0), Vector3(0.84, 0.34, 0.28), {"rot": float(fl[1])})
+		ysm.box("lamp_warm", fp + Vector3(0, 4.62, 0), Vector3(0.70, 0.24, 0.32), {"rot": float(fl[1])})
+		var spot := SpotLight3D.new()
+		spot.position = fp + Vector3(0, 4.55, 0)
+		spot.look_at_from_position(spot.position, quarry_focus.lerp(fp + Vector3(0, 0.5, 0), 0.28), Vector3.UP)
+		spot.light_color = Color(1.0, 0.94, 0.80)
+		spot.light_energy = 0.0
+		spot.spot_range = 38.0
+		spot.spot_angle = 58.0
+		spot.spot_attenuation = 0.72
+		spot.spot_angle_attenuation = 0.60
+		spot.shadow_enabled = false
+		spot.add_to_group("quarry_floodlight")
+		yard.add_child(spot)
+		_add_omni(yard, fp + Vector3(0, 4.35, 0), Color(1.0, 0.92, 0.72), 0.0, 22.0, "quarry_floodlight")
 
 	# Rastrelliera caschi di sicurezza miniera accanto all'Ufficio Geologico & Ing. Ferrero
 	VillageProps.add_mine_safety_rack(ysm, Vector3(-53.4, 0.0, -12.6), 0.35)
 
-	VillageProps.spawn_mesh_and_collisions(yard, "OGRYardStaticMesh", ysm, "stone")
+	VillageProps.spawn_chunked_mesh_and_collisions(yard, "OGRYardStaticMesh", ysm, "stone")
 
 	# Insegne e luci ambientali della Miniera Alpina (ben staccate e leggibili!)
 	_add_sign(yard, "★ MINIERA ALPINA · VAL DI SUSA ★", Vector3(-46.0, 4.42, -36.91), 0.0, 22, Color(1.0, 0.90, 0.45))
@@ -1850,13 +1880,14 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 
 	# 4b. EV aziendale rimossa temporaneamente da Piazza San Carlo (verrà spostata in concessionaria dedicata)
 
-	# 4c. 5 Fermate GTT Bus (Fast Travel Urbano incl. Miniera Alpina)
+	# 4c. 6 Fermate GTT Bus (Fast Travel Urbano incl. Miniera Alpina & Campus Einaudi)
 	var bus_stops := [
 		{"name": "BusStop_SanCarlo", "id": "bus_sancarlo", "title": "Fermata GTT — Piazza San Carlo", "pos": Vector3(10.8, 0.0, 14.5), "rot": PI},
 		{"name": "BusStop_Valdocco", "id": "bus_valdocco", "title": "Fermata GTT — Borgo Valdocco", "pos": Vector3(38.0, 0.0, 24.3), "rot": 0.0},
 		{"name": "BusStop_OGR", "id": "bus_ogr", "title": "Fermata GTT — OGR & Mercato Est", "pos": Vector3(82.5, 0.0, 14.5), "rot": PI},
 		{"name": "BusStop_BorgoPo", "id": "bus_borgopo", "title": "Fermata GTT — Lungo Po & Incubatore", "pos": Vector3(13.5, 0.0, 55.2), "rot": 0.0},
-		{"name": "BusStop_Miniera", "id": "bus_miniera", "title": "Fermata GTT — Miniera Alpina", "pos": Vector3(-45.2, 0.0, 6.2), "rot": PI * 0.5}
+		{"name": "BusStop_Miniera", "id": "bus_miniera", "title": "Fermata GTT — Miniera Alpina", "pos": Vector3(-45.2, 0.0, 6.2), "rot": PI * 0.5},
+		{"name": "BusStop_Campus", "id": "bus_campus", "title": "Fermata GTT — Campus Einaudi", "pos": Vector3(50.0, 0.0, 86.5), "rot": PI * 0.5}
 	]
 	var bus_sm := StyleMesh.new()
 	for bs in bus_stops:
@@ -1877,7 +1908,10 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 	var scenic := StyleMesh.new()
 	# Ponti monumentali ad arco sul Fiume Po a (-68, -32, 52, 92, 138) + Oltre-Po verde collinare
 	for bx in [-68.0, -32.0, 52.0, 92.0, 138.0]:
-		VillageProps.add_extended_river_bridge(scenic, bx, bx in [-32.0, 52.0])
+		VillageProps.add_extended_river_bridge(scenic, bx, bx in [-32.0, 52.0, 92.0])
+	for bridge_lx in [-32.0, 52.0, 92.0]:
+		for bridge_lz in [66.0, 71.5, 77.0]:
+			_add_omni(street, Vector3(bridge_lx, 3.35, bridge_lz), Color(1.0, 0.88, 0.62), 0.0, 13.0, "day_night_lamp")
 	VillageProps.add_oltrepo_horizon(scenic)
 	# Seconda barca ormeggiata sul Po (X=-8.0, Z=68.8)
 	scenic.box("wood_dark", Vector3(-8.0, -0.50, 68.8), Vector3(3.4, 0.32, 1.25))
@@ -1888,7 +1922,11 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 		scenic.box("grass", fp + Vector3(0, 0.54, 0), Vector3(1.02, 0.08, 0.52))
 		scenic.ellipsoid("flower_red", fp + Vector3(-0.25, 0.65, 0), Vector3(0.18, 0.16, 0.18), 6, 8)
 		scenic.ellipsoid("flower_yellow", fp + Vector3(0.25, 0.65, 0), Vector3(0.18, 0.16, 0.18), 6, 8)
-	VillageProps.spawn_mesh_and_collisions(street, "BorgoAndRiverEnhancements", scenic, "stone")
+	VillageProps.spawn_chunked_mesh_and_collisions(street, "BorgoAndRiverEnhancements", scenic, "stone")
+
+	# 5b. CAMPUS UNIVERSITARIO EINAUDI (Oltre-Po tra Ponte Po & Mole) + STRADA ALPINA & GALLERIA ZONA 2
+	_build_campus_einaudi_world(street)
+	_build_mountain_tunnel_world(street)
 
 	# 6. CITY LIFE MANAGER (NPC negozi reattivi, passanti, auto in movimento)
 	var city_life := Node3D.new()
@@ -2016,5 +2054,203 @@ static func _build_complete_drone_mesh() -> Node3D:
 		if ch is Node3D:
 			ch.visible = true
 	return root
+
+
+static func _build_campus_einaudi_world(street: Node3D) -> void:
+	var campus_root := Node3D.new()
+	campus_root.name = "CampusEinaudiRoot"
+	campus_root.set_script(CAMPUS_DIRECTOR_SCRIPT)
+	street.add_child(campus_root)
+
+	var campus_sm := StyleMesh.new()
+	VillageProps.add_campus_einaudi(campus_sm, Vector3(74.0, 0.0, 100.0))
+
+	# Lampioni lungo il Piazzale Campus Einaudi
+	for clp in [
+		Vector3(50.5, 0.0, 84.5), Vector3(50.5, 0.0, 95.0),
+		Vector3(50.5, 0.0, 105.0), Vector3(50.5, 0.0, 115.5),
+		Vector3(64.0, 0.0, 81.5), Vector3(84.0, 0.0, 81.5)
+	]:
+		VillageProps.add_lamp(campus_sm, clp)
+		_add_omni(campus_root, clp + Vector3(0, 3.4, 0), Color(1.0, 0.88, 0.62), 0.0, 15.0, "day_night_lamp")
+
+	VillageProps.spawn_chunked_mesh_and_collisions(campus_root, "CampusEinaudiMesh", campus_sm, "stone")
+
+	# Illuminazione architettonica interna luminosa (atrio + 5 aule) sia di giorno che di notte
+	for c_lx in [62.0, 74.0, 86.0]:
+		_add_omni(campus_root, Vector3(c_lx, 3.85, 100.0), Color(0.95, 0.98, 1.0), 0.85, 15.0, "day_night_lamp")
+	for room_l in [
+		Vector3(62.8, 3.65, 91.0), Vector3(74.0, 3.65, 91.0), Vector3(85.2, 3.65, 91.0),
+		Vector3(65.5, 3.65, 109.0), Vector3(82.5, 3.65, 109.0)
+	]:
+		_add_omni(campus_root, room_l, Color(1.0, 0.96, 0.88), 0.72, 13.5, "day_night_lamp")
+
+	# Insegne principali Campus Einaudi
+	_add_sign(campus_root, "🎓 CAMPUS UNIVERSITARIO EINAUDI\n5 Aule · Terza Missione & Punti Scienza", Vector3(56.20, 3.45, 100.0), -PI * 0.5, 22, Color(0.75, 0.94, 1.0))
+	_add_sign(campus_root, "TORINOTECH × UNITO\nIngegneria, AI & Impresa", Vector3(53.18, 2.35, 95.0), -PI * 0.5, 16, Color(1.0, 0.96, 0.82))
+	_add_sign(campus_root, "🤝 NETWORKING & SPIN-OFF ACCADEMICI\n[E] Sportello Rettorato", Vector3(76.2, 2.02, 100.0), 0.0, 16, Color(0.65, 0.95, 1.0))
+
+	# Rettrice / Referente UniTO Prof.ssa Giulia Marchetti all'ingresso dell'atrio
+	_spawn_npc(campus_root, "CampusDeanNPC", Vector3(54.8, 0.0, 98.4), -PI * 0.5, TECH_OPS_SCRIPT, {
+		"shirt": "suit_navy", "pants": "pants_charcoal", "shoes": "shoe_black",
+		"skin": "skin", "hair": "hair_brown", "hair_style": "bob", "iris": "iris_blue",
+		"glasses": true, "height": 1.70
+	}, "Prof.ssa Giulia Marchetti\n[E] Referente Campus Einaudi", Color(0.55, 0.90, 1.0), {
+		"station_type": "npc_campus_dean",
+		"station_title": "Prof.ssa Giulia Marchetti (Campus Einaudi)"
+	})
+
+	# Sportello Networking & Spin-Off al banco dell'atrio
+	_spawn_tech_ops_interactable(campus_root, "CampusNetworkingStation", Vector3(76.2, 0.95, 100.0), {
+		"station_type": "campus_networking",
+		"station_title": "Sportello Networking Universitario & Spin-Off"
+	}, Vector3(2.4, 1.5, 1.1), true)
+
+	# 5 Aule con evidenziazione attiva, cattedra interattiva, ologramma invenzioni e 6 studenti seduti per aula (30 totali!)
+	var aule_dict := TechOpsManager.CAMPUS_AULE
+	var student_shirts := ["shirt_sky", "shirt_olive_sage", "shirt_flannel_blue", "sweater_terracotta", "sweater_mustard", "shirt_plum", "shirt_stripe_mint"]
+	var student_pants := ["denim", "pants_charcoal", "pants_chino", "pants_khaki", "pants_navy"]
+	var student_hairs := ["hair_brown", "hair_dark", "hair_blonde", "hair_auburn"]
+
+	for aid in range(1, 6):
+		var ainfo: Dictionary = aule_dict.get(aid, {})
+		var lpos: Vector3 = ainfo.get("lectern_pos", Vector3(74.0, 0.0, 87.8))
+		var is_north: bool = (aid <= 3)
+		var door_z := 96.4 if is_north else 103.6
+
+		# Segnaletica evidenziazione porta Aula attiva (pilastri luminosi + testo dinamico)
+		var hl := Node3D.new()
+		hl.name = "AulaHighlight_%d" % aid
+		hl.position = Vector3(lpos.x, 0.0, door_z)
+		var hl_sm := StyleMesh.new()
+		var span_half := 1.85 if is_north else 2.05
+		hl_sm.box("screen_cyan", Vector3(-span_half, 1.35, 0.0), Vector3(0.14, 2.7, 0.34))
+		hl_sm.box("screen_cyan", Vector3(span_half, 1.35, 0.0), Vector3(0.14, 2.7, 0.34))
+		hl_sm.box("safety_yellow", Vector3(0.0, 2.68, 0.0), Vector3(span_half * 2.0 + 0.14, 0.14, 0.36))
+		var hl_mi := MeshInstance3D.new()
+		hl_mi.mesh = hl_sm.to_mesh(Callable(VillageMaterials, "mat"))
+		hl_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hl.add_child(hl_mi)
+		campus_root.add_child(hl)
+
+		var hl_lbl := Label3D.new()
+		hl_lbl.name = "AulaDoorLabel_%d" % aid
+		hl_lbl.position = Vector3(lpos.x, 3.05, door_z)
+		hl_lbl.text = String(ainfo.get("short", "Aula %d" % aid))
+		hl_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		hl_lbl.font_size = 24
+		hl_lbl.outline_size = 6
+		hl_lbl.pixel_size = 0.0085
+		hl_lbl.modulate = Color(0.84, 0.90, 0.96, 0.92)
+		campus_root.add_child(hl_lbl)
+
+		# Lavagna testo dell'aula (chiaramente distanziata davanti alla lavagna scura!)
+		var board_z := 85.42 if is_north else 114.58
+		var board_rot := 0.0 if is_north else PI
+		_add_sign(campus_root, "%s\n%s" % [String(ainfo.get("short", "Aula")), String(ainfo.get("topic", ""))], Vector3(lpos.x, 1.88, board_z), board_rot, 17, Color(0.86, 0.98, 1.0))
+
+		# Cattedra interattiva
+		_spawn_tech_ops_interactable(campus_root, "CampusAulaLectern_%d" % aid, lpos + Vector3(0.0, 0.90, 0.0), {
+			"station_type": "campus_lectern",
+			"aula_id": aid,
+			"station_title": String(ainfo.get("name", "Cattedra Aula %d" % aid))
+		}, Vector3(2.0, 1.6, 1.15), false)
+
+		# Pedana ologramma invenzione sopra la cattedra
+		var holo_anchor := Node3D.new()
+		holo_anchor.name = "ShowcaseHologram_%d" % aid
+		holo_anchor.position = lpos + Vector3(0.0, 1.48, 0.0)
+		for inv_id in TechOpsManager.CAMPUS_INVENTIONS_ORDER:
+			var hnode := VillageProps.build_campus_invention_hologram(inv_id)
+			hnode.visible = false
+			holo_anchor.add_child(hnode)
+		campus_root.add_child(holo_anchor)
+
+		campus_root.call("register_aula_visuals", aid, hl, hl_lbl, holo_anchor)
+
+		# 6 Banchi e Studenti seduti in questa Aula (sorveglianza anti-copiatura!)
+		var desks := VillageProps.get_aula_desk_layout(aid)
+		for dk in desks:
+			var sidx := int(dk["seat_idx"])
+			var dpos: Vector3 = dk["desk_pos"]
+			var spos: Vector3 = dk["seat_pos"]
+			var syaw: float = float(dk["facing_yaw"])
+
+			var stu_holder := Node3D.new()
+			stu_holder.name = "Student_%d_%d" % [aid, sidx]
+			stu_holder.position = spos
+			stu_holder.rotation.y = syaw
+			campus_root.add_child(stu_holder)
+			var pick := aid * 7 + sidx
+			VillageCharacters.build(stu_holder, {
+				"shirt": student_shirts[pick % student_shirts.size()],
+				"pants": student_pants[(pick + 1) % student_pants.size()],
+				"shoes": "shoe_black",
+				"skin": "skin" if pick % 2 == 0 else "skin_warm",
+				"hair": student_hairs[(pick + 2) % student_hairs.size()],
+				"hair_style": "bob" if pick % 3 == 0 else "short",
+				"iris": "iris_brown",
+				"glasses": (pick % 4 == 0),
+				"height": 1.66 + 0.03 * float(pick % 4),
+				"seated": true,
+				"typing": true
+			})
+
+			# Foglietto rosso luminoso anti-copiatura + cartello ⚠ sul banco (nascosto finché non copia)
+			var cue_sm := StyleMesh.new()
+			cue_sm.box("cheat_red", Vector3(0.0, 0.0, 0.0), Vector3(0.28, 0.04, 0.22), {"rot": 0.25})
+			cue_sm.ellipsoid("cheat_red", Vector3(0.0, 0.14, 0.0), Vector3(0.08, 0.08, 0.08), 5, 8)
+			var cue_mi := MeshInstance3D.new()
+			cue_mi.name = "CheatCue_%d_%d" % [aid, sidx]
+			cue_mi.position = dpos + Vector3(0.22, 0.79, 0.0)
+			cue_mi.mesh = cue_sm.to_mesh(Callable(VillageMaterials, "mat"))
+			cue_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cue_mi.visible = false
+			campus_root.add_child(cue_mi)
+
+			var alert_lbl := Label3D.new()
+			alert_lbl.name = "CheatAlert_%d_%d" % [aid, sidx]
+			alert_lbl.position = dpos + Vector3(0.0, 1.62, 0.0)
+			alert_lbl.text = "⚠ STA COPIANDO! [E]"
+			alert_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			alert_lbl.font_size = 22
+			alert_lbl.outline_size = 5
+			alert_lbl.pixel_size = 0.0085
+			alert_lbl.modulate = Color(1.0, 0.28, 0.24, 1.0)
+			alert_lbl.visible = false
+			campus_root.add_child(alert_lbl)
+
+			var desk_sb := _spawn_tech_ops_interactable(campus_root, "ExamStudentDesk_%d_%d" % [aid, sidx], dpos + Vector3(0.0, 0.85, 0.0), {
+				"station_type": "exam_student_desk",
+				"aula_id": aid,
+				"seat_idx": sidx,
+				"station_title": "Banco Studente #%d · Aula %d" % [sidx + 1, aid]
+			}, Vector3(1.18, 0.90, 0.72), false)
+
+			campus_root.call("register_aula_desk", aid, sidx, stu_holder, cue_mi, alert_lbl, desk_sb)
+
+
+static func _build_mountain_tunnel_world(street: Node3D) -> void:
+	var tun_root := Node3D.new()
+	tun_root.name = "MountainTunnelRoot"
+	street.add_child(tun_root)
+
+	var tsm := StyleMesh.new()
+	VillageProps.add_mountain_highway_tunnel(tsm, 51.0)
+	# Lampioni stradali lungo la salita alpina tra Viale Est e la Galleria
+	for z_lamp in [15.0, 3.0, -9.0, -21.0, -33.0]:
+		VillageProps.add_lamp(tsm, Vector3(47.2, 0.0, float(z_lamp)))
+		_add_omni(tun_root, Vector3(47.2, 3.5, float(z_lamp)), Color(1.0, 0.86, 0.58), 0.0, 14.5, "day_night_lamp")
+	VillageProps.spawn_chunked_mesh_and_collisions(tun_root, "MountainTunnelMesh", tsm, "stone")
+
+	# Cartelli stradali ben centrati verso la Zona 2 / Galleria Alpina
+	_add_sign(tun_root, "▲ PASSO ALPINO · ZONA 2\nStrada Statale delle Alpi", Vector3(51.0, 4.65, -31.74), 0.0, 17, Color(0.92, 0.98, 1.0))
+	_add_sign(tun_root, "GALLERIA DEL MONCENISIO · ZONA 2", Vector3(51.0, 5.05, -38.76), 0.0, 17, Color(1.0, 0.94, 0.74))
+	_add_sign(tun_root, "🚧 VARCO FUTURA ZONA 2\nCompletamento Lavori Prossimamente", Vector3(51.0, 1.95, -54.68), 0.0, 18, Color(1.0, 0.78, 0.35))
+
+	# Luci ambra sempre visibili in galleria (intensificate di notte da DayNightController)
+	for lz in [-41.8, -46.0, -50.2, -53.6]:
+		_add_omni(tun_root, Vector3(51.0, 4.18, float(lz)), Color(1.0, 0.78, 0.38), 1.85, 11.5, "tunnel_lamp")
+
 
 

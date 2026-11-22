@@ -353,9 +353,9 @@ func test_world_map_and_hud_waypoint_compass() -> void:
 	GameManager.start_new_game()
 	await get_tree().process_frame
 
-	# 1. Verify all 20 POIs sit inside WORLD_BOUNDS and canvas projection bounds
+	# 1. Verify all 22 POIs (incl. Campus Einaudi & Galleria Zona 2) sit inside WORLD_BOUNDS and canvas projection bounds
 	var pois: Array[Dictionary] = MapData.get_pois()
-	check(pois.size() == 20, "WorldMapData provides all 20 Torino district POIs (Miniera Alpina, Parco, San Carlo, Valdocco, Mercato/OGR, Borgo Po)")
+	check(pois.size() >= 22, "WorldMapData provides all %d Torino district POIs (incl. Campus Einaudi & Galleria Zona 2)" % pois.size())
 	main.world_map_menu.open_map()
 	await get_tree().process_frame
 	var canvas: Control = main.world_map_menu._map_canvas

@@ -46,6 +46,203 @@ static func spawn_mesh_and_collisions(parent: Node3D, node_name: String, sm: Sty
 		body.add_child(cs)
 	return holder
 
+static func _compute_tangents_for_chunk(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, indices: PackedInt32Array) -> PackedFloat32Array:
+	var count := v.size()
+	var tan1 := PackedVector3Array()
+	var tan2 := PackedVector3Array()
+	tan1.resize(count)
+	tan2.resize(count)
+	for ti in range(0, indices.size(), 3):
+		var i0 := indices[ti]
+		var i1 := indices[ti + 1]
+		var i2 := indices[ti + 2]
+		var v0 := v[i0]
+		var v1 := v[i1]
+		var v2 := v[i2]
+		var w0 := uv[i0]
+		var w1 := uv[i1]
+		var w2 := uv[i2]
+		var e1 := v1 - v0
+		var e2 := v2 - v0
+		var x1 := w1.x - w0.x
+		var x2 := w2.x - w0.x
+		var y1 := w1.y - w0.y
+		var y2 := w2.y - w0.y
+		var det := x1 * y2 - x2 * y1
+		if absf(det) < 1e-9:
+			continue
+		var r := 1.0 / det
+		var sdir := (e1 * y2 - e2 * y1) * r
+		var tdir := (e2 * x1 - e1 * x2) * r
+		tan1[i0] += sdir
+		tan1[i1] += sdir
+		tan1[i2] += sdir
+		tan2[i0] += tdir
+		tan2[i1] += tdir
+		tan2[i2] += tdir
+	var tangents := PackedFloat32Array()
+	tangents.resize(count * 4)
+	for vi in range(count):
+		var nn := n[vi].normalized()
+		var t := tan1[vi]
+		t = t - nn * nn.dot(t)
+		if t.length_squared() < 1e-9:
+			var fallback := Vector3.RIGHT if absf(nn.dot(Vector3.UP)) > 0.9 else Vector3.UP
+			t = fallback.cross(nn)
+		t = t.normalized()
+		var handedness := -1.0 if nn.cross(t).dot(tan2[vi]) < 0.0 else 1.0
+		var o := vi * 4
+		tangents[o] = t.x
+		tangents[o + 1] = t.y
+		tangents[o + 2] = t.z
+		tangents[o + 3] = handedness
+	return tangents
+
+static func spawn_chunked_mesh_and_collisions(parent: Node3D, node_name: String, sm: StyleMesh, default_surface: String = "stone", chunk_size: float = 32.0) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = node_name
+	parent.add_child(holder)
+
+	if not sm.is_empty():
+		var max_edge := maxf(14.0, chunk_size * 0.56)
+		var chunks: Dictionary = {} # Vector2i -> {key -> {v,n,uv,i}}
+		for mat_key in sm._surf.keys():
+			var s: Dictionary = sm._surf[mat_key]
+			var vs: PackedVector3Array = s["v"]
+			var ns: PackedVector3Array = s["n"]
+			var uvs: PackedVector2Array = s["uv"]
+			var idxs: PackedInt32Array = s["i"]
+			if idxs.is_empty():
+				continue
+			# Suddivisione adattiva triangoli estesi lungo XZ (es. prati, strade, lungofiume)
+			var stack: Array = []
+			for ti in range(0, idxs.size(), 3):
+				var i0 := idxs[ti]
+				var i1 := idxs[ti + 1]
+				var i2 := idxs[ti + 2]
+				stack.append([
+					vs[i0], ns[i0], uvs[i0],
+					vs[i1], ns[i1], uvs[i1],
+					vs[i2], ns[i2], uvs[i2],
+					0
+				])
+			while not stack.is_empty():
+				var tri: Array = stack.pop_back()
+				var p0: Vector3 = tri[0]
+				var p1: Vector3 = tri[3]
+				var p2: Vector3 = tri[6]
+				var depth: int = int(tri[9])
+				var d01 := Vector2(p1.x - p0.x, p1.z - p0.z).length()
+				var d12 := Vector2(p2.x - p1.x, p2.z - p1.z).length()
+				var d20 := Vector2(p0.x - p2.x, p0.z - p2.z).length()
+				var longest := maxf(d01, maxf(d12, d20))
+				if depth < 5 and longest > max_edge:
+					var n0: Vector3 = tri[1]
+					var n1: Vector3 = tri[4]
+					var n2: Vector3 = tri[7]
+					var u0: Vector2 = tri[2]
+					var u1: Vector2 = tri[5]
+					var u2: Vector2 = tri[8]
+					if d01 >= d12 and d01 >= d20:
+						var pm := (p0 + p1) * 0.5
+						var nm := (n0 + n1).normalized()
+						var um := (u0 + u1) * 0.5
+						stack.append([p0, n0, u0, pm, nm, um, p2, n2, u2, depth + 1])
+						stack.append([pm, nm, um, p1, n1, u1, p2, n2, u2, depth + 1])
+					elif d12 >= d01 and d12 >= d20:
+						var pm := (p1 + p2) * 0.5
+						var nm := (n1 + n2).normalized()
+						var um := (u1 + u2) * 0.5
+						stack.append([p0, n0, u0, p1, n1, u1, pm, nm, um, depth + 1])
+						stack.append([p0, n0, u0, pm, nm, um, p2, n2, u2, depth + 1])
+					else:
+						var pm := (p2 + p0) * 0.5
+						var nm := (n2 + n0).normalized()
+						var um := (u2 + u0) * 0.5
+						stack.append([p0, n0, u0, p1, n1, u1, pm, nm, um, depth + 1])
+						stack.append([pm, nm, um, p1, n1, u1, p2, n2, u2, depth + 1])
+					continue
+
+				var cx := (p0.x + p1.x + p2.x) / 3.0
+				var cz := (p0.z + p1.z + p2.z) / 3.0
+				var cid := Vector2i(int(floor(cx / chunk_size)), int(floor(cz / chunk_size)))
+				var chunk_origin := Vector3((float(cid.x) + 0.5) * chunk_size, 0.0, (float(cid.y) + 0.5) * chunk_size)
+				if not chunks.has(cid):
+					chunks[cid] = {}
+				var cmap: Dictionary = chunks[cid]
+				if not cmap.has(mat_key):
+					cmap[mat_key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
+				var cs_dict: Dictionary = cmap[mat_key]
+				var base: int = cs_dict["v"].size()
+				cs_dict["v"].append(p0 - chunk_origin)
+				cs_dict["v"].append(p1 - chunk_origin)
+				cs_dict["v"].append(p2 - chunk_origin)
+				cs_dict["n"].append(tri[1])
+				cs_dict["n"].append(tri[4])
+				cs_dict["n"].append(tri[7])
+				cs_dict["uv"].append(tri[2])
+				cs_dict["uv"].append(tri[5])
+				cs_dict["uv"].append(tri[8])
+				cs_dict["i"].append_array([base, base + 1, base + 2])
+
+		for cid_var in chunks.keys():
+			var cid: Vector2i = cid_var
+			var cmap: Dictionary = chunks[cid]
+			var chunk_mesh := ArrayMesh.new()
+			for mat_key in cmap.keys():
+				var cs_dict: Dictionary = cmap[mat_key]
+				var idx_arr: PackedInt32Array = cs_dict["i"]
+				if idx_arr.is_empty():
+					continue
+				var arrays := []
+				arrays.resize(Mesh.ARRAY_MAX)
+				arrays[Mesh.ARRAY_VERTEX] = cs_dict["v"]
+				arrays[Mesh.ARRAY_NORMAL] = cs_dict["n"]
+				arrays[Mesh.ARRAY_TEX_UV] = cs_dict["uv"]
+				arrays[Mesh.ARRAY_INDEX] = idx_arr
+				arrays[Mesh.ARRAY_TANGENT] = _compute_tangents_for_chunk(cs_dict["v"], cs_dict["n"], cs_dict["uv"], idx_arr)
+				chunk_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				chunk_mesh.surface_set_material(chunk_mesh.get_surface_count() - 1, VillageMaterials.mat(String(mat_key)))
+				chunk_mesh.surface_set_name(chunk_mesh.get_surface_count() - 1, String(mat_key))
+			if chunk_mesh.get_surface_count() > 0:
+				var mi := MeshInstance3D.new()
+				mi.name = "%sMesh_%d_%d" % [node_name, cid.x, cid.y]
+				mi.position = Vector3((float(cid.x) + 0.5) * chunk_size, 0.0, (float(cid.y) + 0.5) * chunk_size)
+				mi.mesh = chunk_mesh
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				holder.add_child(mi)
+
+	# Raggruppa i collider per surface meta così il PlayerController riconosce i passi
+	var bodies: Dictionary = {}
+	for c in sm.colliders:
+		var surf: String = str(c.get("surface", ""))
+		if surf == "":
+			surf = default_surface
+		if not bodies.has(surf):
+			var sb := StaticBody3D.new()
+			sb.name = "Col_" + surf
+			sb.collision_layer = 1
+			sb.collision_mask = 0
+			sb.set_meta("surface", surf)
+			holder.add_child(sb)
+			bodies[surf] = sb
+		var body: StaticBody3D = bodies[surf]
+		var cs := CollisionShape3D.new()
+		var pos: Vector3 = c["pos"]
+		var rot: float = float(c.get("rot", 0.0))
+		cs.transform = Transform3D(Basis(Vector3.UP, rot), pos)
+		if c["type"] == "box":
+			var box_shape := BoxShape3D.new()
+			box_shape.size = c["size"]
+			cs.shape = box_shape
+		elif c["type"] == "cyl":
+			var cyl_shape := CylinderShape3D.new()
+			cyl_shape.radius = float(c["r"])
+			cyl_shape.height = float(c["h"])
+			cs.shape = cyl_shape
+		body.add_child(cs)
+	return holder
+
 # ------------------------------------------------------------------ Helper tenda inclinata con mantovana
 static func _add_sloped_awning(m: StyleMesh, key: String, cx: float, top_y: float, z_wall: float, w: float, proj: float, drop: float = 0.28) -> void:
 	var p_front_y := top_y - drop
@@ -1902,6 +2099,23 @@ static func add_first_person_phone_rig(camera: Node3D) -> Node3D:
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	rig.add_child(vp)
 
+	# SubViewport dedicato all'obiettivo live della Fotocamera dello smartphone (attivo solo in app Fotocamera)
+	var cam_vp := SubViewport.new()
+	cam_vp.name = "PhoneCameraViewport"
+	cam_vp.size = Vector2i(280, 190)
+	cam_vp.transparent_bg = false
+	cam_vp.own_world_3d = false
+	cam_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	rig.add_child(cam_vp)
+
+	var lens_cam := Camera3D.new()
+	lens_cam.name = "PhoneLensCam"
+	lens_cam.fov = 58.0
+	lens_cam.near = 0.08
+	lens_cam.far = 260.0
+	lens_cam.current = true
+	cam_vp.add_child(lens_cam)
+
 	var pivot := Node3D.new()
 	pivot.name = "PhonePivot"
 	pivot.position = Vector3(0.24, -0.34, -0.35)
@@ -1910,21 +2124,21 @@ static func add_first_person_phone_rig(camera: Node3D) -> Node3D:
 
 	# Mano e polso che reggono il telefono in prima persona (palmo sul retro Z<= -0.007 e dita sui bordi laterali)
 	var hand_sm := StyleMesh.new()
-	hand_sm.capsule_seg("shirt_sky", Vector3(0.08, -0.26, 0.22), Vector3(0.032, -0.138, 0.065), 0.044, 0.036, 10)
-	hand_sm.capsule_seg("skin_warm", Vector3(0.032, -0.138, 0.065), Vector3(0.012, -0.074, -0.024), 0.032, 0.026, 10)
+	hand_sm.capsule_seg("shirt_sky", Vector3(0.085, -0.27, 0.22), Vector3(0.036, -0.145, 0.065), 0.044, 0.036, 10)
+	hand_sm.capsule_seg("skin_warm", Vector3(0.036, -0.145, 0.065), Vector3(0.014, -0.082, -0.024), 0.032, 0.026, 10)
 	# Palmo sul retro del telefono (max Z = -0.007, mai davanti allo schermo!)
-	hand_sm.box("skin_warm", Vector3(0.008, -0.015, -0.018), Vector3(0.072, 0.082, 0.022))
-	# Pollice laterale lungo il bordo destro della scocca
-	hand_sm.capsule_seg("skin_warm", Vector3(0.049, -0.018, -0.008), Vector3(0.052, 0.030, 0.002), 0.011, 0.009, 6)
+	hand_sm.box("skin_warm", Vector3(0.008, -0.016, -0.019), Vector3(0.080, 0.090, 0.022))
+	# Pollice laterale lungo il bordo destro della scocca (dietro al display Z<= -0.002)
+	hand_sm.capsule_seg("skin_warm", Vector3(0.059, -0.022, -0.010), Vector3(0.062, 0.032, -0.002), 0.010, 0.0085, 6)
 	# Dita laterali che avvolgono il bordo sinistro senza coprire il display
 	for fi in range(3):
-		var fy := 0.005 + float(fi) * 0.022
-		hand_sm.capsule_seg("skin_warm", Vector3(-0.040, fy, -0.014), Vector3(-0.051, fy, 0.001), 0.009, 0.008, 6)
-	# Telaio metallico smartphone arrotondato + tasti laterali + isola fotocamera posteriore
-	hand_sm.box("phone_chassis", Vector3(0.0, 0.022, 0.0), Vector3(0.094, 0.172, 0.010))
-	hand_sm.box("steel", Vector3(0.049, 0.045, 0.0), Vector3(0.003, 0.024, 0.004))
-	hand_sm.box("steel", Vector3(-0.049, 0.052, 0.0), Vector3(0.003, 0.034, 0.004))
-	hand_sm.box("phone_glass", Vector3(0.0, 0.022, 0.0048), Vector3(0.088, 0.164, 0.002))
+		var fy := 0.004 + float(fi) * 0.024
+		hand_sm.capsule_seg("skin_warm", Vector3(-0.052, fy, -0.014), Vector3(-0.063, fy, -0.003), 0.0085, 0.0075, 6)
+	# Telaio metallico smartphone più ampio & nitido + tasti laterali + cornice
+	hand_sm.box("phone_chassis", Vector3(0.0, 0.022, 0.0), Vector3(0.112, 0.198, 0.011))
+	hand_sm.box("steel", Vector3(0.058, 0.046, 0.0), Vector3(0.003, 0.026, 0.004))
+	hand_sm.box("steel", Vector3(-0.058, 0.054, 0.0), Vector3(0.003, 0.036, 0.004))
+	hand_sm.box("phone_glass", Vector3(0.0, 0.022, 0.0052), Vector3(0.106, 0.190, 0.002))
 	var chassis_mi := MeshInstance3D.new()
 	chassis_mi.name = "PhoneHandMesh"
 	chassis_mi.mesh = hand_sm.to_mesh(Callable(VillageMaterials, "mat"))
@@ -1934,10 +2148,10 @@ static func add_first_person_phone_rig(camera: Node3D) -> Node3D:
 	# Schermo attivo collegato in tempo reale alla SubViewport dello smartphone
 	var screen_mi := MeshInstance3D.new()
 	screen_mi.name = "ScreenMesh"
-	screen_mi.position = Vector3(0.0, 0.022, 0.0066)
+	screen_mi.position = Vector3(0.0, 0.022, 0.0068)
 	screen_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.084, 0.154)
+	qm.size = Vector2(0.102, 0.184)
 	var smat := StandardMaterial3D.new()
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smat.albedo_texture = vp.get_texture()
@@ -2569,27 +2783,35 @@ static func add_extended_river_bridge(sm: StyleMesh, bx: float, playable: bool =
 		m.cyl("stone_dark", Vector3(bx + 1.8, -0.55, pz), 1.0, 1.15, 1.15, 10)
 		m.cyl("iron", Vector3(bx - 3.15, 1.55, pz), 0.055, 0.04, 1.55, 6)
 		m.cyl("iron", Vector3(bx + 3.15, 1.55, pz), 0.055, 0.04, 1.55, 6)
-		m.ellipsoid("lamp_glow", Vector3(bx - 3.15, 3.20, pz), Vector3(0.18, 0.22, 0.18), 5, 8)
-		m.ellipsoid("lamp_glow", Vector3(bx + 3.15, 3.20, pz), Vector3(0.18, 0.22, 0.18), 5, 8)
+		m.ellipsoid("lamp_warm", Vector3(bx - 3.15, 3.20, pz), Vector3(0.19, 0.23, 0.19), 5, 8)
+		m.ellipsoid("lamp_warm", Vector3(bx + 3.15, 3.20, pz), Vector3(0.19, 0.23, 0.19), 5, 8)
 	_merge_transformed(sm, m, Vector3.ZERO, 0.0)
 
 static func add_oltrepo_horizon(sm: StyleMesh) -> void:
-	# Lungo Po meridionale / Oltrepò Torinese & Collina (Z = 78 .. 178, lascia libera la visuale verso Mole (44, 0, 140))
-	# Viale & muretto lungo sponda sud del Po (Z = 77.5 .. 82.0)
+	# Lungo Po meridionale / Oltrepò Torinese & Collina (Z = 78 .. 178, lascia libera la visuale verso Mole (44, 0, 140) & il lotto Campus (50..94, 80..118))
+	# Viale & muretto lungo sponda sud del Po (Z = 77.5 .. 82.0), aperti ai ponti X=-32, X=52 e X=92
 	sm.box("slabs", Vector3(40.0, -0.02, 79.2), Vector3(230.0, 0.08, 3.8), {"col": true, "surface": "stone"})
-	sm.box("wall_garden", Vector3(40.0, 0.48, 77.3), Vector3(230.0, 0.96, 0.42), {"col": true, "surface": "stone"})
+	# Piazzale lastricato di collegamento dal Ponte del Po (X=52) al Campus Universitario Einaudi
+	sm.box("slabs", Vector3(71.0, -0.025, 100.0), Vector3(49.0, 0.07, 41.5), {"col": true, "surface": "stone"})
+	for seg in [
+		[Vector3(-55.25, 0.48, 77.3), 39.5],
+		[Vector3(10.0, 0.48, 77.3), 77.0],
+		[Vector3(72.0, 0.48, 77.3), 33.0],
+		[Vector3(125.25, 0.48, 77.3), 59.5],
+	]:
+		sm.box("wall_garden", seg[0], Vector3(float(seg[1]), 0.96, 0.42), {"col": true, "surface": "stone"})
 
 	# Colline verdi della Collina Torinese ai lati e sullo sfondo oltre la Mole (niente ostruzioni davanti a (44, 140))
 	for hm in [
 		[Vector3(-56.0, -0.5, 134.0), Vector3(38.0, 14.0, 32.0)],
 		[Vector3(-12.0, -0.5, 166.0), Vector3(44.0, 19.0, 30.0)],
-		[Vector3(106.0, -0.5, 132.0), Vector3(42.0, 16.0, 34.0)],
+		[Vector3(112.0, -0.5, 134.0), Vector3(42.0, 16.0, 34.0)],
 		[Vector3(145.0, -0.5, 154.0), Vector3(46.0, 22.0, 36.0)],
 		[Vector3(46.0, -0.5, 184.0), Vector3(68.0, 24.0, 28.0)],
 	]:
 		sm.ellipsoid("hill_green", hm[0], hm[1], 8, 14)
 
-	# Fila panoramica di palazzetti piemontesi & ville d'epoca sull'Oltrepò (Z = 85 .. 138, fuori dal cono visivo mole)
+	# Fila panoramica di palazzetti piemontesi & ville d'epoca sull'Oltrepò (lasciano spazio al Campus tra X=46 e X=98)
 	var houses_op := [
 		[Vector3(-68.0, 0.0, 88.0), 10.0, 7.5, 3, "plaster_cream", "roof_terracotta", 0.05],
 		[Vector3(-54.0, 0.0, 90.0), 11.0, 7.0, 3, "plaster_ochre", "roof_slate", -0.04],
@@ -2597,14 +2819,12 @@ static func add_oltrepo_horizon(sm: StyleMesh) -> void:
 		[Vector3(-22.0, 0.0, 91.0), 12.0, 8.0, 3, "plaster_cream", "roof_slate", 0.0],
 		[Vector3(-4.0, 0.0, 89.0), 9.6, 7.0, 2, "plaster_sage", "roof_terracotta", -0.06],
 		[Vector3(24.0, 0.0, 88.0), 8.2, 6.2, 2, "plaster_ochre", "roof_terracotta", 0.14],
-		[Vector3(64.0, 0.0, 89.5), 9.4, 7.0, 2, "plaster_cream", "roof_slate", -0.10],
-		[Vector3(82.0, 0.0, 87.0), 11.2, 7.4, 3, "plaster_rose", "roof_terracotta", 0.04],
-		[Vector3(98.0, 0.0, 91.0), 10.4, 7.2, 3, "plaster_ochre", "roof_slate", -0.08],
-		[Vector3(118.0, 0.0, 88.5), 9.8, 6.8, 2, "plaster_cream", "roof_terracotta", 0.02],
+		[Vector3(106.0, 0.0, 90.0), 10.4, 7.2, 3, "plaster_ochre", "roof_slate", -0.08],
+		[Vector3(124.0, 0.0, 88.5), 9.8, 6.8, 2, "plaster_cream", "roof_terracotta", 0.02],
 		[Vector3(-42.0, 0.0, 114.0), 11.0, 8.0, 3, "plaster_terracotta", "roof_terracotta", 0.22],
 		[Vector3(-12.0, 0.0, 122.0), 10.5, 7.5, 2, "plaster_cream", "roof_slate", -0.15],
-		[Vector3(78.0, 0.0, 116.0), 11.0, 8.0, 3, "plaster_ochre", "roof_terracotta", -0.18],
-		[Vector3(108.0, 0.0, 124.0), 10.2, 7.6, 2, "plaster_sage", "roof_slate", 0.12],
+		[Vector3(110.0, 0.0, 122.0), 11.0, 8.0, 3, "plaster_rose", "roof_terracotta", -0.18],
+		[Vector3(128.0, 0.0, 114.0), 10.2, 7.6, 2, "plaster_sage", "roof_slate", 0.12],
 	]
 	for h in houses_op:
 		add_house(sm, h[0], float(h[1]), float(h[2]), int(h[3]), {"wall": h[4], "roof": h[5], "rot": float(h[6])})
@@ -2621,8 +2841,10 @@ static func add_oltrepo_horizon(sm: StyleMesh) -> void:
 	for tx_i in range(-86, 152, 9):
 		var fx := float(tx_i)
 		var seed_t := absf(fx) * 3.0
+		if fx > 43.0 and fx < 99.0:
+			# Piazzale libero tra Ponte del Po (52), Campus Einaudi (54..94) e Ponte Est (92)
+			continue
 		if fx > 8.0 and fx < 38.0:
-			# Lascia ampia prospettiva visiva su ponte e Mole tra i tronchi
 			if int(tx_i) % 18 == 0:
 				add_cypress_tree(sm, Vector3(fx, 0.0, 82.8), 7.8)
 			continue
@@ -2631,9 +2853,9 @@ static func add_oltrepo_horizon(sm: StyleMesh) -> void:
 			add_cypress_tree(sm, Vector3(fx + 4.2, 0.0, 96.5), 8.2)
 	for ct in [
 		Vector3(-60.0, 0.0, 106.0), Vector3(-48.0, 0.0, 108.0), Vector3(-28.0, 0.0, 105.0),
-		Vector3(-6.0, 0.0, 108.0), Vector3(68.0, 0.0, 106.0), Vector3(88.0, 0.0, 104.0),
-		Vector3(114.0, 0.0, 108.0), Vector3(132.0, 0.0, 104.0),
-		Vector3(12.0, 0.0, 134.0), Vector3(66.0, 0.0, 138.0), Vector3(82.0, 0.0, 142.0),
+		Vector3(-6.0, 0.0, 108.0), Vector3(104.0, 0.0, 105.0), Vector3(122.0, 0.0, 104.0),
+		Vector3(134.0, 0.0, 108.0),
+		Vector3(12.0, 0.0, 134.0), Vector3(68.0, 0.0, 136.0), Vector3(84.0, 0.0, 140.0),
 	]:
 		add_tree(sm, ct, int(absf(ct.x) + ct.z), 1.38)
 		add_cypress_tree(sm, ct + Vector3(3.2, 0.0, 2.4), 8.6)
@@ -2659,4 +2881,264 @@ static func add_mine_safety_rack(sm: StyleMesh, pos: Vector3, rot: float = 0.0) 
 		m.box("hat_lamp", ho + Vector3(0.0, 0.075, 0.148), Vector3(0.024, 0.020, 0.012))
 
 	_merge_transformed(sm, m, pos, rot)
+
+# ------------------------------------------------------------------ CAMPUS EINAUDI (5 Aule + Banchi Studenti + Ologrammi)
+static func get_aula_desk_layout(aula_id: int) -> Array[Dictionary]:
+	# Coordinate coerenti al centimetro tra architettura banchi e NPC studenti / triggers anti-copiatura
+	var out: Array[Dictionary] = []
+	var north_wing := (aula_id <= 3)
+	var lx := 62.8
+	match aula_id:
+		1: lx = 62.8
+		2: lx = 74.0
+		3: lx = 85.2
+		4: lx = 65.5
+		5: lx = 82.5
+	var x_offs := [-3.0, 0.0, 3.0] if north_wing else [-3.4, 0.0, 3.4]
+	var z_rows := [91.3, 93.8] if north_wing else [108.7, 106.2]
+	var seat_dz := 0.52 if north_wing else -0.52
+	# I personaggi Kenney guardano lungo +Z a yaw=0 -> Ala Nord guarda verso cattedra (-Z => PI), Ala Sud (+Z => 0)
+	var facing_yaw := PI if north_wing else 0.0
+	var sidx := 0
+	for rz in z_rows:
+		for xo in x_offs:
+			var dpos := Vector3(lx + float(xo), 0.0, float(rz))
+			var spos := Vector3(lx + float(xo), 0.0, float(rz) + seat_dz)
+			out.append({
+				"seat_idx": sidx,
+				"desk_pos": dpos,
+				"seat_pos": spos,
+				"facing_yaw": facing_yaw
+			})
+			sidx += 1
+	return out
+
+static func _add_campus_wall_with_door(sm: StyleMesh, p_from_x: float, p_to_x: float, z: float, h: float, door_cx: float, door_w: float, mat_key: String = "campus_white") -> void:
+	var half_d := door_w * 0.5
+	var left_w := (door_cx - half_d) - p_from_x
+	if left_w > 0.15:
+		sm.box(mat_key, Vector3(p_from_x + left_w * 0.5, h * 0.5, z), Vector3(left_w, h, 0.24), {"col": true, "surface": "stone"})
+	var right_w := p_to_x - (door_cx + half_d)
+	if right_w > 0.15:
+		sm.box(mat_key, Vector3((door_cx + half_d) + right_w * 0.5, h * 0.5, z), Vector3(right_w, h, 0.24), {"col": true, "surface": "stone"})
+	# Architrave superiore porta
+	if h > 2.75:
+		var lintel_h := h - 2.65
+		sm.box("campus_blue", Vector3(door_cx, 2.65 + lintel_h * 0.5, z), Vector3(door_w + 0.16, lintel_h, 0.28))
+
+static func add_campus_einaudi(sm: StyleMesh, center: Vector3 = Vector3(74.0, 0.0, 100.0)) -> void:
+	# Campus Universitario Einaudi (stile Foster: tetto avvolgente bianco, vetro, colonne inclinate, 5 aule)
+	var m := StyleMesh.new()
+	var x0 := center.x - 17.5 # 56.5
+	var x1 := center.x + 17.5 # 91.5
+	var z0 := center.z - 15.2 # 84.8
+	var z1 := center.z + 15.2 # 115.2
+	var wall_h := 3.9
+
+	# Basamento terrazzo interno lucido accessibile a filo piazzale (Y = 0.0)
+	m.box("floor_tile", Vector3(center.x, -0.02, center.z), Vector3(36.0, 0.08, 31.2), {"col": true, "surface": "tile"})
+	m.box("campus_white", Vector3(center.x, 0.02, center.z), Vector3(34.8, 0.03, 7.0))
+
+	# Grande tettoia a sbalzo Campus Einaudi con costoloni bianchi, fascia blu UniTO e lucernari vetrati centrali
+	for rib_x in [53.8, 59.5, 65.5, 71.5, 77.5, 83.5, 89.5, 94.6]:
+		m.box("campus_white", Vector3(float(rib_x), 4.25, center.z), Vector3(0.55, 0.42, 35.6))
+		# Colonne inclinate ad Y esterne caratteristiche del Campus Einaudi
+		for ez in [z0 - 1.8, z1 + 1.8]:
+			if float(rib_x) < 55.0 or float(rib_x) > 93.0 or int(round(rib_x)) % 12 == 0:
+				m.capsule_seg("steel", Vector3(float(rib_x), 0.0, ez), Vector3(float(rib_x) + 0.35, 4.15, ez - signf(ez - center.z) * 0.75), 0.13, 0.11, 8)
+	# Pensilina su ala nord & ala sud (lascia banda lucernario centrale 97.2..102.8 aperta alla luce!)
+	m.box("campus_white", Vector3(center.x, 4.46, 90.4), Vector3(42.2, 0.24, 13.8))
+	m.box("campus_white", Vector3(center.x, 4.46, 109.6), Vector3(42.2, 0.24, 13.8))
+	m.box("campus_window", Vector3(center.x, 4.46, center.z), Vector3(40.8, 0.08, 6.2))
+	# Fascia azzurra perimetrale coronamento tettoia
+	m.box("campus_blue", Vector3(center.x, 4.54, 83.4), Vector3(42.5, 0.18, 0.22))
+	m.box("campus_blue", Vector3(center.x, 4.54, 116.6), Vector3(42.5, 0.18, 0.22))
+	m.box("campus_blue", Vector3(52.9, 4.54, center.z), Vector3(0.22, 0.18, 33.4))
+	m.box("campus_blue", Vector3(95.1, 4.54, center.z), Vector3(0.22, 0.18, 33.4))
+
+	# Facciate vetrate esterne Nord & Sud (vetro panoramico con zoccolatura bianca e infissi acciaio)
+	for gz in [z0, z1]:
+		m.box("campus_white", Vector3(center.x, 0.36, gz), Vector3(35.0, 0.72, 0.24), {"col": true, "surface": "stone"})
+		m.box("campus_window", Vector3(center.x, 2.25, gz), Vector3(34.6, 3.05, 0.14), {"col": true, "surface": "glass"})
+		m.box("campus_white", Vector3(center.x, 3.92, gz), Vector3(35.2, 0.32, 0.28))
+		for mx_step in range(0, 8):
+			var mx := x0 + float(mx_step) * 5.0
+			m.box("steel", Vector3(mx, 2.0, gz), Vector3(0.14, 3.9, 0.26))
+
+	# Facciata vetrata Ovest (ingresso principale lato Ponte Po X=56.5 con ampio portale aperto Z=96.6..103.4)
+	for side_z in [[84.8, 96.6, 90.7, 11.8], [103.4, 115.2, 109.3, 11.8]]:
+		m.box("campus_white", Vector3(x0, 0.36, float(side_z[2])), Vector3(0.24, 0.72, float(side_z[3])), {"col": true, "surface": "stone"})
+		m.box("campus_window", Vector3(x0, 2.25, float(side_z[2])), Vector3(0.14, 3.05, float(side_z[3])), {"col": true, "surface": "glass"})
+		m.box("campus_white", Vector3(x0, 3.92, float(side_z[2])), Vector3(0.28, 0.32, float(side_z[3])))
+	# Portale Vetro Ingresso Principale + Insegna Campus Einaudi
+	m.box("campus_blue", Vector3(x0 - 0.15, 3.45, center.z), Vector3(0.45, 0.75, 7.4))
+	m.box("campus_window", Vector3(x0 - 0.18, 3.45, center.z), Vector3(0.12, 0.62, 6.9))
+
+	# Facciata Est X=91.5 con uscita giardino aperto Z=97.2..102.8
+	for side_ze in [[84.8, 97.2, 91.0, 12.4], [102.8, 115.2, 109.0, 12.4]]:
+		m.box("campus_white", Vector3(x1, 0.36, float(side_ze[2])), Vector3(0.24, 0.72, float(side_ze[3])), {"col": true, "surface": "stone"})
+		m.box("campus_window", Vector3(x1, 2.25, float(side_ze[2])), Vector3(0.14, 3.05, float(side_ze[3])), {"col": true, "surface": "glass"})
+		m.box("campus_white", Vector3(x1, 3.92, float(side_ze[2])), Vector3(0.28, 0.32, float(side_ze[3])))
+	m.box("campus_blue", Vector3(x1, 3.45, center.z), Vector3(0.32, 0.75, 6.2))
+
+	# Pareti divisorie interne con ampie porte per ogni Aula (corridoio centrale Z=96.4..103.6)
+	# Ala Nord (Aule 1, 2, 3) -> porte su Z=96.4 alle cattedre X=62.8, 74.0, 85.2
+	_add_campus_wall_with_door(m, 56.5, 68.4, 96.4, wall_h, 62.8, 3.6)
+	_add_campus_wall_with_door(m, 68.4, 79.6, 96.4, wall_h, 74.0, 3.6)
+	_add_campus_wall_with_door(m, 79.6, 91.5, 96.4, wall_h, 85.2, 3.6)
+	for div_x in [68.4, 79.6]:
+		m.box("campus_white", Vector3(float(div_x), 1.95, 90.6), Vector3(0.22, wall_h, 11.4), {"col": true, "surface": "stone"})
+
+	# Ala Sud (Aule 4, 5) -> porte su Z=103.6 alle cattedre X=65.5, 82.5
+	_add_campus_wall_with_door(m, 56.5, 74.0, 103.6, wall_h, 65.5, 4.0)
+	_add_campus_wall_with_door(m, 74.0, 91.5, 103.6, wall_h, 82.5, 4.0)
+	m.box("campus_white", Vector3(74.0, 1.95, 109.4), Vector3(0.22, wall_h, 11.4), {"col": true, "surface": "stone"})
+
+	# Isolotto centrale Atrio: Sportello Rettorato & Networking Universitario (X=76.2, Z=100.0)
+	m.box("campus_white", Vector3(76.2, 0.52, 100.0), Vector3(2.3, 1.04, 0.92), {"col": true, "surface": "stone"})
+	m.box("campus_blue", Vector3(76.2, 1.06, 100.0), Vector3(2.42, 0.08, 1.02))
+	m.box("steel", Vector3(76.2, 1.38, 100.0), Vector3(0.85, 0.56, 0.08))
+	m.box("screen_cyan", Vector3(76.2, 1.38, 99.95), Vector3(0.76, 0.46, 0.03))
+	# Totem ingresso piazzale Ovest
+	m.box("campus_blue", Vector3(53.5, 1.45, 95.0), Vector3(0.55, 2.9, 0.95), {"col": true, "surface": "stone"})
+	m.box("campus_white", Vector3(53.5, 2.35, 95.0), Vector3(0.60, 0.85, 0.82))
+
+	# Arredamento completo di tutte e 5 le Aule: Lavagna luminosa + Cattedra + 6 Banchi studenti con sedie
+	var aule_meta := {
+		1: Vector3(62.8, 0.0, 87.8),
+		2: Vector3(74.0, 0.0, 87.8),
+		3: Vector3(85.2, 0.0, 87.8),
+		4: Vector3(65.5, 0.0, 112.2),
+		5: Vector3(82.5, 0.0, 112.2)
+	}
+	for aid in range(1, 6):
+		var lpos: Vector3 = aule_meta[aid]
+		var is_north: bool = (aid <= 3)
+		var board_z := 85.24 if is_north else 114.76
+		var board_face_dz := 0.06 if is_north else -0.06
+		# Lavagna multimediale aula (cornice acciaio + lavagna scura leggibile)
+		m.box("steel", Vector3(lpos.x, 1.85, board_z), Vector3(3.6, 1.45, 0.08))
+		m.box("wall_dark", Vector3(lpos.x, 1.85, board_z + board_face_dz), Vector3(3.38, 1.24, 0.04))
+		# Cattedra docente con fascia blu Campus e pedana ologramma
+		m.box("wood_oak", Vector3(lpos.x, 0.44, lpos.z), Vector3(1.85, 0.88, 0.82), {"col": true, "surface": "wood"})
+		m.box("campus_blue", Vector3(lpos.x, 0.44, lpos.z + (0.42 if is_north else -0.42)), Vector3(1.75, 0.72, 0.04))
+		m.cyl("screen_cyan", Vector3(lpos.x, 0.91, lpos.z), 0.24, 0.20, 0.06, 12)
+
+		# 6 Banchi e sedie studenti in file ordinate (spazio libero dietro lo studente!)
+		var desks := get_aula_desk_layout(aid)
+		var chair_dz := 0.62 if is_north else -0.62
+		for dk in desks:
+			var dp: Vector3 = dk["desk_pos"]
+			m.box("wood_oak", Vector3(dp.x, 0.72, dp.z), Vector3(1.16, 0.07, 0.56), {"col": true, "surface": "wood"})
+			m.box("iron_dark", Vector3(dp.x - 0.50, 0.36, dp.z), Vector3(0.06, 0.72, 0.44))
+			m.box("iron_dark", Vector3(dp.x + 0.50, 0.36, dp.z), Vector3(0.06, 0.72, 0.44))
+			# Quaderno aperto sul banco
+			m.box("paper_white", Vector3(dp.x - 0.14, 0.765, dp.z), Vector3(0.24, 0.02, 0.30))
+			# Sedia studente arretrata così lo studente non tocca mai lo schienale
+			var cp := Vector3(dp.x, 0.0, dp.z + chair_dz)
+			m.box("campus_blue", Vector3(cp.x, 0.44, cp.z), Vector3(0.46, 0.06, 0.44))
+			m.box("campus_blue", Vector3(cp.x, 0.74, cp.z + (0.24 if is_north else -0.24)), Vector3(0.46, 0.54, 0.06))
+			m.box("iron_dark", Vector3(cp.x, 0.22, cp.z), Vector3(0.10, 0.44, 0.10))
+
+	_merge_transformed(sm, m, Vector3.ZERO, 0.0)
+
+static func add_mountain_highway_tunnel(sm: StyleMesh, x_center: float = 51.0) -> void:
+	# Strada Statale Nord -> Passo Alpino & Galleria per futura Zona 2 (X=51, Z=25..-55)
+	var m := StyleMesh.new()
+	# Massiccio montuoso boscoso & roccioso dietro e sopra il portale galleria (Z=-41 .. -64)
+	for hill in [
+		[Vector3(x_center - 14.5, 4.8, -50.0), Vector3(13.5, 11.5, 12.5), "rock_mine"],
+		[Vector3(x_center + 14.5, 4.8, -50.0), Vector3(13.5, 11.5, 12.5), "rock_mine"],
+		[Vector3(x_center, 11.6, -54.0), Vector3(24.0, 12.8, 13.0), "grass_dark"],
+		[Vector3(x_center - 22.0, 6.2, -55.0), Vector3(16.0, 13.5, 14.0), "grass_dark"],
+		[Vector3(x_center + 22.0, 6.2, -55.0), Vector3(16.0, 13.5, 14.0), "grass_dark"],
+		[Vector3(x_center, 15.5, -62.0), Vector3(36.0, 16.5, 12.0), "rock_pale"],
+	]:
+		m.ellipsoid(String(hill[2]), hill[0], hill[1], 8, 12)
+
+	# Guardia / barriere laterali strada alpina tra Z = 20 e Z = -39
+	for gx in [x_center - 3.35, x_center + 3.35]:
+		m.box("steel", Vector3(float(gx), 0.58, -9.5), Vector3(0.12, 0.24, 59.0), {"col": true, "surface": "metal"})
+		for gz_post in range(-38, 22, 6):
+			m.box("iron_dark", Vector3(float(gx), 0.36, float(gz_post)), Vector3(0.14, 0.72, 0.14))
+
+	# Portale monumentale in cemento armato della Galleria (Z = -40.0)
+	m.box("concrete_light", Vector3(x_center - 3.9, 2.7, -40.2), Vector3(1.6, 5.4, 2.4), {"col": true, "surface": "stone"})
+	m.box("concrete_light", Vector3(x_center + 3.9, 2.7, -40.2), Vector3(1.6, 5.4, 2.4), {"col": true, "surface": "stone"})
+	m.box("concrete_light", Vector3(x_center, 5.05, -40.2), Vector3(9.6, 1.5, 2.6))
+	m.box("iron_dark", Vector3(x_center, 4.45, -39.0), Vector3(6.6, 0.35, 0.28))
+	m.box("campus_blue", Vector3(x_center, 5.05, -38.88), Vector3(5.6, 0.72, 0.12))
+
+	# Interno percorribile della Galleria (Z = -40.0 .. -55.0)
+	m.box("road_asphalt", Vector3(x_center, -0.04, -47.5), Vector3(6.4, 0.14, 15.8), {"col": true, "surface": "asphalt"})
+	m.box("concrete_light", Vector3(x_center - 3.55, 2.45, -47.5), Vector3(0.7, 4.9, 15.2), {"col": true, "surface": "stone"})
+	m.box("concrete_light", Vector3(x_center + 3.55, 2.45, -47.5), Vector3(0.7, 4.9, 15.2), {"col": true, "surface": "stone"})
+	m.box("concrete_light", Vector3(x_center, 4.85, -47.5), Vector3(7.8, 0.7, 15.2))
+	# Fondo galleria sbarrato (collegamento futuro Zona 2)
+	m.box("rock_mine", Vector3(x_center, 2.45, -55.4), Vector3(6.8, 4.9, 1.0), {"col": true, "surface": "stone"})
+	m.box("road_stripe", Vector3(x_center, 1.20, -54.85), Vector3(5.2, 0.32, 0.12))
+	m.box("iron_dark", Vector3(x_center, 1.25, -54.65), Vector3(5.6, 0.18, 0.18), {"col": true, "surface": "metal"})
+	for lz in [-41.8, -46.0, -50.2, -53.6]:
+		m.box("tunnel_amber", Vector3(x_center, 4.42, float(lz)), Vector3(1.15, 0.12, 0.32))
+
+	# Portale segnaletico sopraelevato stradale ancorato a terra prima della galleria (Z = -32.0)
+	m.cyl("steel", Vector3(x_center - 3.6, 0.0, -32.0), 0.12, 0.10, 4.8, 8)
+	m.cyl("steel", Vector3(x_center + 3.6, 0.0, -32.0), 0.12, 0.10, 4.8, 8)
+	m.box("steel", Vector3(x_center, 4.65, -32.0), Vector3(7.6, 0.20, 0.20))
+	m.box("campus_blue", Vector3(x_center, 4.65, -31.86), Vector3(4.6, 1.15, 0.10))
+
+	# Pini e cipressi alpini attorno al versante montano
+	for pt in [
+		Vector3(x_center - 10.5, 0.0, -42.5),
+		Vector3(x_center + 10.5, 0.0, -42.5),
+		Vector3(x_center - 16.5, 0.8, -44.5),
+		Vector3(x_center + 16.5, 0.8, -44.5),
+		Vector3(x_center - 22.0, 1.5, -47.0),
+		Vector3(x_center + 22.0, 1.5, -47.0),
+	]:
+		add_cypress_tree(sm, pt, 8.8)
+
+	_merge_transformed(sm, m, Vector3.ZERO, 0.0)
+
+static func build_campus_invention_hologram(inv_id: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Holo_" + inv_id
+	var sm := StyleMesh.new()
+	match inv_id:
+		"inv_webforge":
+			sm.box("screen_cyan", Vector3(0.0, 0.0, 0.0), Vector3(0.46, 0.32, 0.05))
+			sm.box("campus_blue", Vector3(0.0, -0.22, 0.0), Vector3(0.18, 0.06, 0.24))
+			sm.box("lamp_warm", Vector3(0.0, 0.02, 0.03), Vector3(0.32, 0.18, 0.02))
+		"inv_server":
+			sm.box("steel", Vector3(0.0, 0.0, 0.0), Vector3(0.30, 0.56, 0.30))
+			for sy in [-0.16, 0.0, 0.16]:
+				sm.box("screen_cyan", Vector3(0.0, sy, 0.155), Vector3(0.24, 0.08, 0.02))
+		"inv_robot":
+			sm.box("crate_blue", Vector3(0.0, -0.10, 0.0), Vector3(0.36, 0.20, 0.36))
+			sm.box("tire", Vector3(-0.20, -0.16, 0.0), Vector3(0.06, 0.12, 0.42))
+			sm.box("tire", Vector3(0.20, -0.16, 0.0), Vector3(0.06, 0.12, 0.42))
+			sm.cyl("steel", Vector3(0.0, 0.08, 0.0), 0.08, 0.08, 0.22, 10)
+			sm.box("screen_cyan", Vector3(0.0, 0.22, 0.08), Vector3(0.24, 0.12, 0.18))
+		"inv_drone":
+			sm.box("campus_blue", Vector3(0.0, 0.0, 0.0), Vector3(0.24, 0.08, 0.24))
+			sm.box("steel", Vector3(0.0, 0.0, 0.0), Vector3(0.62, 0.04, 0.05), {"rot": 0.785})
+			sm.box("steel", Vector3(0.0, 0.0, 0.0), Vector3(0.62, 0.04, 0.05), {"rot": -0.785})
+			for rx in [-0.21, 0.21]:
+				for rz in [-0.21, 0.21]:
+					sm.cyl("screen_cyan", Vector3(rx, 0.05, rz), 0.12, 0.12, 0.02, 12)
+		"inv_poste_van":
+			sm.box("poste_yellow", Vector3(0.0, -0.02, 0.0), Vector3(0.32, 0.24, 0.54))
+			sm.box("poste_blue", Vector3(0.0, -0.08, 0.0), Vector3(0.33, 0.06, 0.55))
+			for wz in [-0.16, 0.16]:
+				sm.cyl("tire", Vector3(-0.17, -0.15, wz), 0.07, 0.07, 0.06, 10)
+				sm.cyl("tire", Vector3(0.17, -0.15, wz), 0.07, 0.07, 0.06, 10)
+		_:
+			sm.box("screen_cyan", Vector3.ZERO, Vector3(0.28, 0.28, 0.28))
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm.to_mesh(Callable(VillageMaterials, "mat"))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	return root
+
 

@@ -48,6 +48,7 @@ func _ready() -> void:
 	await _test_suite_8_toos_and_inventory_ui(main_inst)
 	await _test_suite_9_miniera_alpina_and_animations(main_inst)
 	await _test_suite_10_v19_poste_phone_conveyor_activities(main_inst)
+	await _test_suite_11_v20_night_campus_phone_tunnel(main_inst)
 
 	print("======================================================================")
 	print("  ✔ PASSED: %d" % passed)
@@ -752,3 +753,161 @@ func _test_suite_10_v19_poste_phone_conveyor_activities(main_inst: Node) -> void
 	TechOpsManager.deserialize(saved_v19)
 	_assert(TechOpsManager.poste_van_built and TechOpsManager.is_poste_project_done("proj_rfid_sorting") and TechOpsManager.photo_album.has("fontana_sancarlo") and TechOpsManager.conveyor_total_collected >= 3 and TechOpsManager.bike_sprint_best_sec > 0.0,
 		"Save/Load serialize/deserialize preserves v1.9 Conveyor, Poste EV Van/Projects, TorinoGram, and Bike Sprint state")
+
+
+func _test_suite_11_v20_night_campus_phone_tunnel(main_inst: Node) -> void:
+	print("\n[Suite 11] v2.0 Night Ambiance & Floodlights, Campus Einaudi (5 Aule/SP/Exams), Phone Live Camera & Mountain Tunnel")
+	var map_data := preload("res://scripts/world/world_map_data.gd")
+	var player := main_inst.find_child("PlayerCharacter", true, false) as CharacterBody3D
+	var space := player.get_world_3d().direct_space_state if (player and player.get_world_3d()) else null
+
+	# 1. Spatial Chunking & Night Lighting + Quarry Floodlights
+	var borgo_terrain := main_inst.find_child("BorgoTerrain", true, false)
+	var terrain_chunks := 0
+	if borgo_terrain:
+		for ch in borgo_terrain.get_children():
+			if ch is MeshInstance3D:
+				terrain_chunks += 1
+	_assert(terrain_chunks >= 8, "BorgoTerrain split into spatial XZ chunks for local lighting (chunks=%d)" % terrain_chunks)
+
+	var quarry_lights := get_tree().get_nodes_in_group("quarry_floodlight")
+	var tunnel_lights := get_tree().get_nodes_in_group("tunnel_lamp")
+	_assert(quarry_lights.size() >= 8 and tunnel_lights.size() >= 4, "Quarry floodlights (%d) and Alpine Tunnel lamps (%d) spawned" % [quarry_lights.size(), tunnel_lights.size()])
+
+	var dnc := main_inst.find_child("DayNightController", true, false)
+	_assert(dnc != null and dnc.has_method("set_debug_hour"), "DayNightController active in GameWorld")
+	if dnc:
+		dnc.call("set_debug_hour", 23.0)
+		await get_tree().process_frame
+		var spot_max := 0.0
+		for ql in quarry_lights:
+			if ql is SpotLight3D:
+				spot_max = maxf(spot_max, (ql as SpotLight3D).light_energy)
+		var lamp_max := 0.0
+		for dl in get_tree().get_nodes_in_group("day_night_lamp"):
+			if dl is OmniLight3D:
+				lamp_max = maxf(lamp_max, (dl as OmniLight3D).light_energy)
+		var lw_mat := VillageMaterials.mat("lamp_warm") as ShaderMaterial
+		var lw_emit := float(lw_mat.get_shader_parameter("emission_energy")) if lw_mat else 0.0
+		_assert(spot_max > 4.0 and lamp_max > 0.8 and lw_emit > 1.5,
+			"Night lighting (23:00) drives Quarry Floodlights (spot=%.1f), Street Lamps (omni=%.1f) & Emissive Bulbs (emit=%.1f)" % [spot_max, lamp_max, lw_emit])
+		dnc.call("clear_debug_hour")
+		await get_tree().process_frame
+
+	# 2. Campus Einaudi Architecture, Bridge Access & 30 Seated Students across 5 Aule
+	var campus_poi: Dictionary = map_data.get_poi("campus_einaudi")
+	var tunnel_poi: Dictionary = map_data.get_poi("galleria_montagna")
+	_assert(not campus_poi.is_empty() and not tunnel_poi.is_empty(), "WorldMapData exposes campus_einaudi & galleria_montagna POIs")
+
+	var campus_root := main_inst.find_child("CampusEinaudiRoot", true, false)
+	_assert(campus_root != null, "CampusEinaudiRoot spawned in Oltre-Po world")
+	if campus_root:
+		var lecterns := 0
+		var students := 0
+		var desks := 0
+		for aid in range(1, 6):
+			if campus_root.get_node_or_null("CampusAulaLectern_%d" % aid) != null:
+				lecterns += 1
+			for si in range(6):
+				if campus_root.get_node_or_null("Student_%d_%d" % [aid, si]) != null:
+					students += 1
+				if campus_root.get_node_or_null("ExamStudentDesk_%d_%d" % [aid, si]) != null:
+					desks += 1
+		_assert(lecterns == 5 and students == 30 and desks == 30 and campus_root.get_node_or_null("CampusDeanNPC") != null,
+			"Campus Einaudi has 5 Aule lecterns (%d), 30 seated students (%d), 30 exam desks (%d) & Dean NPC" % [lecterns, students, desks])
+
+	if space:
+		# Verifica ponti Po -> Piazzale Campus -> Corridoio & Corsie delle Aule liberi senza muri bloccanti
+		var hit_bridge := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(52.0, 1.0, 62.0), Vector3(52.0, 1.0, 82.0), 1))
+		var hit_atrium := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(52.0, 1.0, 98.0), Vector3(88.0, 1.0, 98.0), 1))
+		var hit_aula1 := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(61.3, 1.0, 98.0), Vector3(61.3, 1.0, 89.2), 1))
+		var hit_aula4 := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(63.8, 1.0, 102.0), Vector3(63.8, 1.0, 110.5), 1))
+		var hit_aula5 := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(80.8, 1.0, 102.0), Vector3(80.8, 1.0, 110.5), 1))
+		_assert(hit_bridge.is_empty() and hit_atrium.is_empty() and hit_aula1.is_empty() and hit_aula4.is_empty() and hit_aula5.is_empty(),
+			"Walkable physics paths open: Ponte del Po -> Campus Atrium -> Aula doorways & aisles")
+
+		# Verifica Strada Alpina & Galleria Zona 2 libera e percorribile fino al varco chiuso (-55)
+		var hit_mtn_road := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(51.0, 1.0, 26.0), Vector3(51.0, 1.0, -52.0), 1))
+		var hit_mtn_gate := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(51.0, 1.0, -50.0), Vector3(51.0, 1.0, -58.0), 1))
+		_assert(hit_mtn_road.is_empty() and not hit_mtn_gate.is_empty(),
+			"Mountain Auto Road open into lit Galleria Tunnel interior and sealed cleanly at Zone 2 barrier")
+
+	# 3. Campus Lecture -> Science Points -> Scheduled Exam (+2d) -> Anti-Cheat -> Uni Networking & Tier Gating
+	TechOpsManager.reset()
+	EconomyManager.balance = 80000.0
+	GameManager.reputation_points = 500
+	GameManager.company_tier = 2
+	_assert(not bool(GameManager.can_upgrade_company_tier().get("can_upgrade", true)), "Company Tier 3 requires Campus 🧪 SP & Uni Connections")
+
+	TechOpsManager.drone_built = true
+	var lec := TechOpsManager.hold_campus_lecture(1, "inv_drone")
+	await get_tree().process_frame
+	var holo_drone := main_inst.find_child("ShowcaseHologram_1", true, false).get_node_or_null("Holo_inv_drone") as Node3D if main_inst.find_child("ShowcaseHologram_1", true, false) else null
+	_assert(bool(lec.get("ok", false)) and TechOpsManager.science_points >= 24 and TechOpsManager.active_campus_showcase == "inv_drone" and holo_drone != null and holo_drone.visible,
+		"Lecture in Aula 1 showcases TO-Drone MK1 3D hologram and awards 🧪 SP (%d)" % TechOpsManager.science_points)
+	_assert(not TechOpsManager.is_exam_ready_today(), "Exam is scheduled +2 days later and locked on lecture day")
+
+	TechOpsManager._sync_campus_exam_day(TechOpsManager.scheduled_exam_day)
+	_assert(TechOpsManager.is_exam_ready_today(), "Exam unlocks after 2 game days pass")
+
+	var ex_started := TechOpsManager.start_campus_exam(1)
+	_assert(ex_started and TechOpsManager.campus_invigilation_active, "Campus Exam invigilation starts cleanly in Aula 1")
+	if campus_root and campus_root.has_method("_try_spawn_cheater"):
+		campus_root.call("_try_spawn_cheater", 1)
+		var cheaters: Dictionary = campus_root.get("_active_cheaters")
+		_assert(not cheaters.is_empty(), "Exam invigilation spawns visible cheater cue on student desk")
+		var c_seat := int(cheaters.keys()[0])
+		var caught_ok := bool(campus_root.call("try_catch_student_desk", 1, c_seat))
+		_assert(caught_ok and TechOpsManager.campus_invigilation_caught == 1, "Interacting with cheating student desk blocks cheat & awards bonus SP")
+
+	var sp_before_ex := TechOpsManager.science_points
+	var fin := TechOpsManager.finish_campus_exam()
+	_assert(bool(fin.get("ok", false)) and TechOpsManager.science_points > sp_before_ex and TechOpsManager.uni_connections >= 1 and TechOpsManager.active_campus_aula == 2,
+		"Completing Exam awards 🧪 SP, boosts Uni Connections (%d) & advances highlighted Aula (%d)" % [TechOpsManager.uni_connections, TechOpsManager.active_campus_aula])
+	_assert(TechOpsManager.unlock_campus_networking("net_borsisti") and TechOpsManager.get_campus_daily_revenue() == 140.0 and TechOpsManager.get_campus_daily_sp() == 3,
+		"Campus Networking 'Programma Borsisti' grants passive € 140/g & +3 🧪 SP/g")
+	_assert(bool(GameManager.can_upgrade_company_tier().get("can_upgrade", false)), "Company Tier 3 unlocks once SP (%d) and Uni Connections (%d) qualify" % [TechOpsManager.science_points, TechOpsManager.uni_connections])
+
+	# 4. Phone Without Cursor + Arrow Navigation + Live Camera & Auto-Mission Acquisition
+	if player:
+		player.call("set_phone_open", true)
+		await get_tree().process_frame
+		_assert(bool(player.call("is_phone_open")), "Phone opens cleanly for cursorless navigation test")
+		var phone_ui := main_inst.find_child("PhoneUI", true, false) as PhoneUI
+		var cam_vp := main_inst.find_child("PhoneCameraViewport", true, false) as SubViewport
+		_assert(phone_ui != null and cam_vp != null, "PhoneUI & live PhoneCameraViewport mounted on FirstPersonPhoneRig")
+		if phone_ui:
+			phone_ui.open_page("home")
+			phone_ui.home_cursor = 0
+			phone_ui.nav_dir(1, 0) # grid tile index 1 = "camera"
+			phone_ui.activate_selected()
+			await get_tree().process_frame
+			var p_cam := player.find_child("Camera3D", true, false) as Camera3D
+			player.global_position = Vector3(48.0, 0.2, 100.0)
+			if p_cam:
+				p_cam.look_at(Vector3(74.0, 4.0, 100.0), Vector3.UP)
+			player.call("_update_phone_pose", 0.25)
+			await get_tree().process_frame
+			_assert(phone_ui.current_page == "camera" and cam_vp.render_target_update_mode == SubViewport.UPDATE_ALWAYS,
+				"Arrow nav opens Camera app and activates live PhoneCameraViewport")
+			var sp_before_cam := TechOpsManager.science_points
+			phone_ui.activate_selected() # snap photo button
+			await get_tree().process_frame
+			_assert(TechOpsManager.photo_album.has("campus_einaudi") and ("campus_einaudi" in TechOpsManager.photo_missions_done) and TechOpsManager.science_points > sp_before_cam,
+				"Live Camera snap auto-acquires mission 'Report Terza Missione Campus Einaudi' & awards 🧪 SP!")
+		player.call("set_phone_open", false)
+		await get_tree().process_frame
+
+	# 5. Bus Stop Campus Fast Travel + Save/Load v2.0 State
+	var bus_ok := TechOpsManager.fast_travel_to_bus_stop("bus_campus")
+	_assert(bus_ok and player.global_position.distance_to(TechOpsManager.BUS_STOPS["bus_campus"]["pos"]) < 3.5,
+		"GTT 6th Bus Stop 'bus_campus' fast-travels player to Campus Einaudi")
+
+	var saved_v20 := TechOpsManager.serialize()
+	TechOpsManager.reset()
+	_assert(TechOpsManager.science_points == 0 and TechOpsManager.uni_connections == 0 and TechOpsManager.campus_networking_unlocked.is_empty(),
+		"TechOpsManager.reset() clears v2.0 Campus/SP/PhotoMission state")
+	TechOpsManager.deserialize(saved_v20)
+	_assert(TechOpsManager.science_points > 0 and TechOpsManager.uni_connections >= 1 and ("net_borsisti" in TechOpsManager.campus_networking_unlocked) and ("campus_einaudi" in TechOpsManager.photo_missions_done),
+		"Save/Load round-trip preserves v2.0 Science Points, Uni Connections, Campus Networking & Auto Photo Missions")
+

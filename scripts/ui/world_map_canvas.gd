@@ -273,6 +273,14 @@ func _draw() -> void:
 		var a_s := world_to_canvas(Vector2(float(rx_s), 58.0))
 		var b_s := world_to_canvas(Vector2(float(rx_s) + 1.9, 58.0))
 		draw_line(a_s, b_s, Color(0.95, 0.88, 0.55, 0.65), maxf(1.5, 0.22 * sc))
+	for rz_a in range(-38, 24, 4):
+		var a_m := world_to_canvas(Vector2(51.0, float(rz_a)))
+		var b_m := world_to_canvas(Vector2(51.0, float(rz_a) + 1.95))
+		draw_line(a_m, b_m, Color(0.95, 0.88, 0.55, 0.68), maxf(1.5, 0.22 * sc))
+	for br_x in [-32.0, 52.0, 92.0]:
+		var brect_p := world_rect_to_canvas(Rect2(Vector2(br_x - 3.3, 64.6), Vector2(6.6, 13.8)))
+		draw_rect(brect_p, Color(0.42, 0.40, 0.36, 0.96), true)
+		draw_rect(brect_p, Color(0.76, 0.72, 0.64, 0.90), false, 1.3)
 
 	# 3b. Mine Cart Rail Track (Galleria 01)
 	if geo.has("rails"):
@@ -323,6 +331,7 @@ func _draw() -> void:
 
 	# 7. District Watermarks
 	_draw_label_centered(font, world_to_canvas(Vector2(-47.0, -43.5)), "MINIERA ALPINA · VAL DI SUSA", 11, Color(1.0, 0.84, 0.45, 0.88))
+	_draw_label_centered(font, world_to_canvas(Vector2(51.0, -49.5)), "GALLERIA ALPINA → ZONA 2", 10, Color(0.74, 0.92, 1.0, 0.88))
 	_draw_label_centered(font, world_to_canvas(Vector2(-40.0, 44.0)), "PARCO VALENTINO", 11, Color(0.55, 0.90, 0.65, 0.75))
 	_draw_label_centered(font, world_to_canvas(Vector2(-1.0, -11.4)), "BORGO SAN CARLO", 12, Color(0.65, 0.78, 0.88, 0.72))
 	_draw_label_centered(font, world_to_canvas(Vector2(43.0, 20.8)), "VIALE EST", 11, Color(0.75, 0.78, 0.84, 0.6))
@@ -330,6 +339,8 @@ func _draw() -> void:
 	_draw_label_centered(font, world_to_canvas(Vector2(92.0, -12.0)), "MERCATO NORD · OGR TECH HUB", 11, Color(0.62, 0.92, 1.0, 0.82))
 	_draw_label_centered(font, world_to_canvas(Vector2(36.0, 62.8)), "BORGO PO · LUNGO PO", 11, Color(0.60, 0.92, 1.0, 0.80))
 	_draw_label_centered(font, world_to_canvas(Vector2(-6.0, 71.5)), "FIUME PO", 12, Color(0.72, 0.92, 1.0, 0.88))
+	_draw_label_centered(font, world_to_canvas(Vector2(74.0, 121.0)), "CAMPUS EINAUDI (5 AULE)", 11, Color(0.55, 0.94, 1.0, 0.90))
+	_draw_label_centered(font, world_to_canvas(Vector2(44.0, 140.0)), "MOLE ANTONELLIANA", 10, Color(0.92, 0.88, 0.72, 0.85))
 
 	# 8. Waypoint path from player
 	var wp := GameManager.active_waypoint

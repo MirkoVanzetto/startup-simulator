@@ -226,6 +226,10 @@ func _on_choice_clicked(action: String) -> void:
 			_close_dialogue()
 			if is_instance_valid(TechOpsManager):
 				TechOpsManager.fast_travel_to_bus_stop("bus_miniera")
+		"bus_travel_bus_campus":
+			_close_dialogue()
+			if is_instance_valid(TechOpsManager):
+				TechOpsManager.fast_travel_to_bus_stop("bus_campus")
 		"poste_van_advance":
 			_close_dialogue()
 			if is_instance_valid(TechOpsManager):
@@ -240,6 +244,18 @@ func _on_choice_clicked(action: String) -> void:
 				TechOpsManager.start_poste_route(act_s.substr("poste_route_".length()))
 			elif act_s.begins_with("poste_proj_") and is_instance_valid(TechOpsManager):
 				TechOpsManager.complete_poste_project(act_s.substr("poste_proj_".length()))
+			elif act_s.begins_with("campus_lecture_") and is_instance_valid(TechOpsManager):
+				var payload := act_s.substr("campus_lecture_".length())
+				var us := payload.find("_")
+				if us > 0:
+					var aid := int(payload.substr(0, us))
+					var iid := payload.substr(us + 1)
+					TechOpsManager.hold_campus_lecture(aid, iid)
+			elif act_s.begins_with("campus_exam_start_") and is_instance_valid(TechOpsManager):
+				var aid := int(act_s.substr("campus_exam_start_".length()))
+				TechOpsManager.start_campus_exam(aid)
+			elif act_s.begins_with("campus_net_") and is_instance_valid(TechOpsManager):
+				TechOpsManager.unlock_campus_networking(act_s.substr("campus_net_".length()))
 			_close_dialogue()
 
 

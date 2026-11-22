@@ -46,8 +46,8 @@ func _ready() -> void:
 
 const PhoneUIScript := preload("res://scripts/ui/phone_ui.gd")
 const RESPAWN_PLAZA_POS := Vector3(0.0, 0.25, 16.0)
-const PHONE_HOLD_POS := Vector3(0.16, -0.075, -0.28)
-const PHONE_HOLD_ROT := Vector3(-0.04, -0.18, 0.02)
+const PHONE_HOLD_POS := Vector3(0.15, -0.055, -0.255)
+const PHONE_HOLD_ROT := Vector3(-0.03, -0.16, 0.015)
 const PHONE_HOLSTER_POS := Vector3(0.24, -0.46, -0.32)
 const PHONE_HOLSTER_ROT := Vector3(0.65, -0.35, 0.20)
 
@@ -55,9 +55,12 @@ var _phone_rig: Node3D = null
 var _phone_pivot: Node3D = null
 var _phone_screen_mesh: MeshInstance3D = null
 var _phone_viewport: SubViewport = null
+var _phone_cam_vp: SubViewport = null
+var _phone_lens_cam: Camera3D = null
 var _phone_ui: PhoneUI = null
 var _phone_open: bool = false
 var _phone_anim: float = 0.0
+var _phone_preview_accum: float = 0.0
 var _rescue_cooldown: float = 0.0
 var _sprint_course_cache: Node3D = null
 var _sprint_pulse_t: float = 0.0
@@ -94,6 +97,8 @@ func _ensure_phone_rig() -> void:
 			_phone_pivot = _phone_rig.get_node_or_null("PhonePivot") as Node3D
 			_phone_screen_mesh = _phone_rig.get_node_or_null("PhonePivot/ScreenMesh") as MeshInstance3D
 			_phone_viewport = _phone_rig.get_node_or_null("PhoneViewport") as SubViewport
+			_phone_cam_vp = _phone_rig.get_node_or_null("PhoneCameraViewport") as SubViewport
+			_phone_lens_cam = _phone_rig.get_node_or_null("PhoneCameraViewport/PhoneLensCam") as Camera3D
 	if _phone_viewport and is_instance_valid(_phone_viewport):
 		_phone_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_phone_ui = _phone_viewport.get_node_or_null("PhoneUI") as PhoneUI
@@ -103,6 +108,8 @@ func _ensure_phone_rig() -> void:
 			_phone_viewport.add_child(_phone_ui)
 			_phone_ui.close_requested.connect(func(): set_phone_open(false))
 			_phone_ui.photo_snap_requested.connect(_on_phone_photo_snap)
+		if _phone_cam_vp and is_instance_valid(_phone_cam_vp) and _phone_ui.has_method("set_camera_preview_texture"):
+			_phone_ui.call("set_camera_preview_texture", _phone_cam_vp.get_texture())
 		if _phone_screen_mesh and _phone_screen_mesh.material_override is StandardMaterial3D:
 			var smat := _phone_screen_mesh.material_override as StandardMaterial3D
 			if smat.albedo_texture == null:
@@ -126,23 +133,31 @@ func set_phone_open(open: bool) -> bool:
 			_phone_rig.visible = true
 		if _phone_ui:
 			_phone_ui.refresh_all()
+		# Nessun cursore libero: WASD+Mouse restano sempre attivi sul mondo, le frecce guidano il telefono!
 		if GameManager.current_state == GameManager.GameState.FIRST_PERSON:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if is_instance_valid(SoundManager):
 			SoundManager.play_ui_click()
 	else:
+		if _phone_cam_vp and is_instance_valid(_phone_cam_vp):
+			_phone_cam_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		if GameManager.current_state == GameManager.GameState.FIRST_PERSON:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if is_instance_valid(SoundManager):
 			SoundManager.play_ui_click()
 	_sync_tool_rig_visibility()
+	if is_instance_valid(EventBus) and EventBus.has_signal("tech_ops_updated"):
+		EventBus.tech_ops_updated.emit()
 	return _phone_open
 
 func _on_phone_photo_snap() -> void:
 	if is_instance_valid(TechOpsManager) and is_instance_valid(camera):
-		TechOpsManager.try_capture_torinogram_photo(camera, global_position)
+		var res := TechOpsManager.try_capture_torinogram_photo(camera, global_position)
 		if _phone_ui:
-			_phone_ui.refresh_all()
+			if _phone_ui.has_method("on_photo_captured_feedback"):
+				_phone_ui.call("on_photo_captured_feedback", res)
+			else:
+				_phone_ui.refresh_all()
 
 func _project_mouse_to_phone_viewport(mouse_pos: Vector2) -> Vector2:
 	if not _phone_open or not is_instance_valid(camera) or not is_instance_valid(_phone_screen_mesh):
@@ -197,6 +212,19 @@ func _update_phone_pose(delta: float) -> void:
 		var bob_y := sin(_pickaxe_bob_t) * 0.003 * clampf(horiz / walk_speed, 0.0, 1.2)
 		_phone_pivot.position = PHONE_HOLSTER_POS.lerp(PHONE_HOLD_POS + Vector3(0.0, bob_y, 0.0), s)
 		_phone_pivot.rotation = PHONE_HOLSTER_ROT.lerp(PHONE_HOLD_ROT, s)
+
+	var cam_app_active := _phone_open and _phone_ui != null and _phone_ui.current_page == "camera" and is_instance_valid(camera)
+	if _phone_cam_vp and is_instance_valid(_phone_cam_vp):
+		_phone_cam_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if cam_app_active else SubViewport.UPDATE_DISABLED
+	if cam_app_active:
+		if _phone_lens_cam and is_instance_valid(_phone_lens_cam):
+			var fwd := -camera.global_transform.basis.z.normalized()
+			_phone_lens_cam.global_transform = Transform3D(camera.global_transform.basis, camera.global_position + fwd * 0.48)
+		_phone_preview_accum += delta
+		if _phone_preview_accum >= 0.18:
+			_phone_preview_accum = 0.0
+			if is_instance_valid(TechOpsManager) and _phone_ui.has_method("update_framed_target_preview"):
+				_phone_ui.call("update_framed_target_preview", TechOpsManager.preview_framed_landmark(camera, global_position))
 
 func check_void_or_river_rescue() -> String:
 	if _rescue_cooldown > 0.0:
@@ -515,7 +543,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not _phone_open:
 				set_phone_open(true)
 			elif _phone_ui and _phone_ui.current_page == "home":
-				set_phone_open(false)
+				if _phone_ui.home_cursor < 2:
+					set_phone_open(false)
+				else:
+					_phone_ui.nav_dir(0, -1)
 			elif _phone_ui:
 				_phone_ui.nav_dir(0, -1)
 			return
@@ -547,32 +578,27 @@ func _unhandled_input(event: InputEvent) -> void:
 				_sync_tool_rig_visibility()
 				return
 
-	if _phone_open:
-		if event is InputEventMouseMotion:
-			if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-				rotate_y(-event.relative.x * mouse_sensitivity)
-				neck.rotate_x(-event.relative.y * mouse_sensitivity)
-				neck.rotation.x = clamp(neck.rotation.x, deg_to_rad(-85), deg_to_rad(85))
-			else:
-				var h_pos := _project_mouse_to_phone_viewport((event as InputEventMouseMotion).position)
-				if h_pos.x >= 0.0:
-					_forward_phone_pointer(h_pos, false, false)
-			return
-		elif event is InputEventMouseButton:
-			var mb := event as InputEventMouseButton
-			if mb.button_index == MOUSE_BUTTON_LEFT:
-				var c_pos := _project_mouse_to_phone_viewport(mb.position)
-				if c_pos.x >= 0.0:
-					_forward_phone_pointer(c_pos, mb.pressed, true)
-					return
-
+	# Mouse sempre libero per guardare in giro anche con telefono in mano; Click Sx conferma/scatta, Click Dx torna indietro
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		neck.rotate_x(-event.relative.y * mouse_sensitivity)
 		neck.rotation.x = clamp(neck.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+		return
 
-	if not _phone_open and event.is_action_pressed("interact"):
-		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+	if _phone_open and _phone_ui and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				_phone_ui.activate_selected()
+				return
+			elif mb.button_index == MOUSE_BUTTON_RIGHT:
+				_phone_ui.go_back()
+				return
+
+	if event.is_action_pressed("interact"):
+		if _phone_open and (event is InputEventMouseButton):
+			return
+		if not _phone_open and event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			if is_instance_valid(TechOpsManager) and TechOpsManager.is_pickaxe_equipped():
 				var st_val = current_target.get("station_type") if current_target != null else null
 				if current_target == null or str(st_val) == "extraction_node":

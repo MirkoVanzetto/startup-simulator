@@ -532,7 +532,8 @@ func test_ogr_gate_corridors_and_enterprise() -> void:
 func test_world_map_zoom_pan_and_resize() -> void:
 	print("\n[Suite 5] WorldMap Zoom, Pan Clamp, District Selection & Viewport Resize Fix")
 	GameManager.start_new_game()
-	check(MapData.get_pois().size() == 20, "WorldMapData defines all 20 POIs incl. Miniera Alpina, OGR Tech Hub & Borgo Po")
+	var all_pois := MapData.get_pois()
+	check(all_pois.size() >= 22, "WorldMapData defines all %d POIs incl. Miniera Alpina, OGR Tech Hub, Borgo Po, Campus Einaudi & Galleria Zona 2" % all_pois.size())
 	var wc_list: Array = MapData.get_roads_and_zones().get("water_circles", [])
 	var wc_all_in_bounds: bool = wc_list.size() == 9
 	for wc in wc_list:

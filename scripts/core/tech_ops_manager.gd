@@ -389,6 +389,12 @@ const BUS_STOPS: Dictionary = {
 		"name": "Fermata GTT · Miniera Alpina Val di Susa",
 		"pos": Vector3(-42.8, 0.2, 6.2),
 		"poi_id": "miniera_alpina"
+	},
+	"bus_campus": {
+		"id": "bus_campus",
+		"name": "Fermata GTT · Campus Einaudi (Oltre-Po)",
+		"pos": Vector3(50.0, 0.2, 86.5),
+		"poi_id": "campus_einaudi"
 	}
 }
 
@@ -581,25 +587,66 @@ const POSTE_EXPRESS_TARGETS: Array[Dictionary] = [
 	{"id": "incubatore_i3p", "title": "Incubatore Startup Torino", "pos": Vector3(-13.5, 0.0, 50.0)}
 ]
 
-# --- TorinoGram Photo Landmark Hunt ---
+# --- TorinoGram Photo Landmark Hunt & Auto-Acquisizione Missioni ---
 const PHOTO_LANDMARK_ORDER: Array[String] = [
 	"mole_antonelliana",
+	"campus_einaudi",
 	"fiume_po",
 	"fontana_sancarlo",
 	"touret_torino",
 	"ufficio_postale",
 	"miniera_alpina",
+	"galleria_montagna",
 	"ogr_hub"
 ]
 
 const PHOTO_LANDMARKS: Dictionary = {
-	"mole_antonelliana": {"id": "mole_antonelliana", "title": "Mole Antonelliana Oltre-Po", "pos": Vector3(44.0, 32.0, 140.0), "max_dist": 215.0, "min_dot": 0.56, "eur": 240.0, "rep": 12, "rc": 8},
-	"fiume_po": {"id": "fiume_po", "title": "Murazzi & Ponti sul Po", "pos": Vector3(16.0, 0.5, 70.0), "max_dist": 85.0, "min_dot": 0.55, "eur": 150.0, "rep": 8, "rc": 5},
-	"fontana_sancarlo": {"id": "fontana_sancarlo", "title": "Fontana Piazza San Carlo", "pos": Vector3(0.0, 1.5, 21.0), "max_dist": 55.0, "min_dot": 0.62, "eur": 120.0, "rep": 6, "rc": 4},
-	"touret_torino": {"id": "touret_torino", "title": "Toret Storico di Torino", "pos": Vector3(-6.8, 0.9, 16.8), "max_dist": 45.0, "min_dot": 0.60, "eur": 110.0, "rep": 5, "rc": 4},
-	"ufficio_postale": {"id": "ufficio_postale", "title": "Ufficio Postale Torino Nord", "pos": Vector3(64.8, 2.2, 6.2), "max_dist": 55.0, "min_dot": 0.60, "eur": 140.0, "rep": 7, "rc": 5},
-	"miniera_alpina": {"id": "miniera_alpina", "title": "Miniera Alpina Val di Susa", "pos": Vector3(-46.0, 2.5, -24.0), "max_dist": 65.0, "min_dot": 0.58, "eur": 180.0, "rep": 9, "rc": 6},
-	"ogr_hub": {"id": "ogr_hub", "title": "OGR Tech Hub Torino", "pos": Vector3(106.0, 3.0, 2.5), "max_dist": 65.0, "min_dot": 0.58, "eur": 190.0, "rep": 10, "rc": 6}
+	"mole_antonelliana": {"id": "mole_antonelliana", "title": "Mole Antonelliana Oltre-Po", "pos": Vector3(44.0, 32.0, 140.0), "max_dist": 215.0, "min_dot": 0.56, "eur": 240.0, "rep": 12, "rc": 8, "mission": "Sopralluogo Urbano Comune di Torino", "sp": 8},
+	"campus_einaudi": {"id": "campus_einaudi", "title": "Campus Universitario Einaudi", "pos": Vector3(74.0, 4.0, 100.0), "max_dist": 85.0, "min_dot": 0.54, "eur": 200.0, "rep": 10, "rc": 6, "mission": "Report Terza Missione Campus Einaudi", "sp": 10},
+	"fiume_po": {"id": "fiume_po", "title": "Murazzi & Ponti sul Po", "pos": Vector3(16.0, 0.5, 70.0), "max_dist": 85.0, "min_dot": 0.55, "eur": 150.0, "rep": 8, "rc": 5, "mission": "Monitoraggio Fluviale Murazzi Po", "sp": 6},
+	"fontana_sancarlo": {"id": "fontana_sancarlo", "title": "Fontana Piazza San Carlo", "pos": Vector3(0.0, 1.5, 21.0), "max_dist": 55.0, "min_dot": 0.62, "eur": 120.0, "rep": 6, "rc": 4, "mission": "Archivio Storico Borgo San Carlo", "sp": 5},
+	"touret_torino": {"id": "touret_torino", "title": "Toret Storico di Torino", "pos": Vector3(-6.8, 0.9, 16.8), "max_dist": 45.0, "min_dot": 0.60, "eur": 110.0, "rep": 5, "rc": 4, "mission": "", "sp": 0},
+	"ufficio_postale": {"id": "ufficio_postale", "title": "Ufficio Postale Torino Nord", "pos": Vector3(64.8, 2.2, 6.2), "max_dist": 55.0, "min_dot": 0.60, "eur": 140.0, "rep": 7, "rc": 5, "mission": "Verifica Hub Logistica Poste Nord", "sp": 5},
+	"miniera_alpina": {"id": "miniera_alpina", "title": "Miniera Alpina Val di Susa", "pos": Vector3(-46.0, 2.5, -24.0), "max_dist": 65.0, "min_dot": 0.58, "eur": 180.0, "rep": 9, "rc": 6, "mission": "Perizia Geologica Polo Estrattivo", "sp": 8},
+	"galleria_montagna": {"id": "galleria_montagna", "title": "Galleria Passo Alpino (Zona 2)", "pos": Vector3(51.0, 2.6, -40.0), "max_dist": 75.0, "min_dot": 0.56, "eur": 190.0, "rep": 9, "rc": 6, "mission": "Rilievo Strada Statale & Galleria Zona 2", "sp": 10},
+	"ogr_hub": {"id": "ogr_hub", "title": "OGR Tech Hub Torino", "pos": Vector3(106.0, 3.0, 2.5), "max_dist": 65.0, "min_dot": 0.58, "eur": 190.0, "rep": 10, "rc": 6, "mission": "Audit Industriale OGR Tech Hub", "sp": 8}
+}
+
+# --- Campus Universitario Einaudi (5 Aule, Punti Scienza, Invenzioni, Esami & Networking) ---
+const CAMPUS_AULE: Dictionary = {
+	1: {"id": 1, "name": "Aula 1 · Ingegneria & Robotica", "short": "Aula 1 (Robotica)", "lectern_pos": Vector3(62.8, 0.0, 87.8), "topic": "Sistemi Meccatronici & Droni"},
+	2: {"id": 2, "name": "Aula 2 · Informatica & AI", "short": "Aula 2 (AI/Cloud)", "lectern_pos": Vector3(74.0, 0.0, 87.8), "topic": "Algoritmi Cloud & WebForge"},
+	3: {"id": 3, "name": "Aula 3 · Startup & Impresa", "short": "Aula 3 (Startup)", "lectern_pos": Vector3(85.2, 0.0, 87.8), "topic": "Business Tech & Terza Missione"},
+	4: {"id": 4, "name": "Aula 4 · Cyber & Reti", "short": "Aula 4 (Cyber)", "lectern_pos": Vector3(65.5, 0.0, 112.2), "topic": "Sicurezza NetShield & Infrastrutture"},
+	5: {"id": 5, "name": "Aula 5 · Scienze & Energia", "short": "Aula 5 (Scienze)", "lectern_pos": Vector3(82.5, 0.0, 112.2), "topic": "Materiali Critici & Mobilità EV"}
+}
+
+const CAMPUS_INVENTIONS_ORDER: Array[String] = [
+	"inv_webforge",
+	"inv_server",
+	"inv_robot",
+	"inv_drone",
+	"inv_poste_van"
+]
+
+const CAMPUS_INVENTIONS: Dictionary = {
+	"inv_webforge": {"id": "inv_webforge", "title": "Suite WebForge IDE & SaaS", "sp": 10, "rc": 4, "eur": 120.0, "desc": "Mostra dal vivo il motore di sviluppo siti e portali B2B."},
+	"inv_server": {"id": "inv_server", "title": "Architettura Server Rack TO-OS", "sp": 14, "rc": 6, "eur": 180.0, "desc": "Spiega orchestrazione container e hosting ad alta disponibilità."},
+	"inv_robot": {"id": "inv_robot", "title": "Prototipo Mining Robot MK1", "sp": 18, "rc": 8, "eur": 240.0, "desc": "Dimostra estrazione autonoma e raffinazione dalla Miniera Alpina."},
+	"inv_drone": {"id": "inv_drone", "title": "Quadricottero TO-Drone MK1 LiDAR", "sp": 24, "rc": 12, "eur": 320.0, "desc": "Volo dimostrativo olografico del drone di ispezione Torino."},
+	"inv_poste_van": {"id": "inv_poste_van", "title": "Furgone Elettrico TO-Posta EV", "sp": 26, "rc": 12, "eur": 360.0, "desc": "Case study su mobilità postale EV, RFID e smistamento AI."}
+}
+
+const CAMPUS_NETWORKING_ORDER: Array[String] = [
+	"net_borsisti",
+	"net_spinoff",
+	"net_pnrr"
+]
+
+const CAMPUS_NETWORKING_PROJECTS: Dictionary = {
+	"net_borsisti": {"id": "net_borsisti", "title": "Programma Borsisti & Ricerca", "req_conn": 1, "req_sp": 15, "cost_eur": 350.0, "daily_eur": 140.0, "daily_sp": 3, "desc": "Assumi tesisti Campus: +€ 140/g & +3 🧪 SP/g automatici."},
+	"net_spinoff": {"id": "net_spinoff", "title": "Spin-Off Accademico Torino", "req_conn": 2, "req_sp": 35, "cost_eur": 750.0, "daily_eur": 220.0, "daily_sp": 4, "desc": "+€ 220/g e +20% compensi su bandi OGR / Enterprise."},
+	"net_pnrr": {"id": "net_pnrr", "title": "Consorzio Nazionale Tech & PNRR", "req_conn": 3, "req_sp": 55, "cost_eur": 1200.0, "daily_eur": 340.0, "daily_sp": 6, "desc": "+€ 340/g, +6 🧪 SP/g & massimo prestigio accademico."}
 }
 
 # --- Torino Tech Bike Sprint (5 Varchi) ---
@@ -645,10 +692,28 @@ var active_poste_express: Dictionary = {} # {"id": String, "title": String, "pos
 var poste_express_completed_count: int = 0
 
 var photo_album: Dictionary = {} # landmark_id -> {"day": int, "hour": int}
+var photo_missions_done: Array[String] = []
 var bike_sprint_active: bool = false
 var bike_sprint_gate_idx: int = 0
 var bike_sprint_elapsed_sec: float = 0.0
 var bike_sprint_best_sec: float = 0.0
+
+var science_points: int = 0
+var total_science_earned: int = 0
+var campus_stage: String = "lecture_pending" # "lecture_pending" -> "waiting_exam" -> "exam_ready"
+var active_campus_aula: int = 1
+var scheduled_exam_day: int = 0
+var campus_lectures_completed: int = 0
+var campus_exams_completed: int = 0
+var campus_invigilation_active: bool = false
+var campus_invigilation_time_left: float = 0.0
+var campus_invigilation_caught: int = 0
+var campus_invigilation_escaped: int = 0
+var campus_invigilation_aula: int = 1
+var uni_connections: int = 0
+var shown_inventions: Array[String] = []
+var active_campus_showcase: String = ""
+var campus_networking_unlocked: Array[String] = []
 
 var unlocked_departments: Array[String] = []
 var active_incidents: Dictionary = {} # inc_id -> Dictionary
@@ -783,10 +848,14 @@ func get_post_ogr_stage() -> String:
 		return "unlock_robot_tech"
 	if not is_robot_built(1):
 		return "build_robot_mk1"
+	if campus_lectures_completed == 0 and science_points < 10:
+		return "campus_lecture"
 	if not drone_built:
 		if get_tech_rank("tech_drone_avionics") < 1 and drone_assembly_step == 0:
 			return "unlock_drone_tech"
 		return "assemble_drone"
+	if campus_exams_completed == 0 and is_exam_ready_today():
+		return "campus_exam"
 	if unlocked_departments.is_empty():
 		return "expand_departments"
 	return "tech_giant"
@@ -805,15 +874,19 @@ func get_post_ogr_objective_text() -> String:
 			return "Apri 'Conoscenza R&D' su TO-OS e sblocca 'Automazione & Robotica Lv.1' (12 🔬 RC, attuali: %d RC)." % research_credits
 		"build_robot_mk1":
 			return "Miniera Alpina: assembla fisicamente il 'Mining Robot MK1' sulla Piazzola Robot 1 (4 Rame, 3 Silicio, 2 Circuiti, € 450)."
+		"campus_lecture":
+			return "Terza Missione Campus Einaudi (oltre Ponte Po): entra in Aula %d evidenziata e mostra una tua invenzione agli studenti per 🧪 Punti Scienza!" % active_campus_aula
 		"unlock_drone_tech":
 			return "Raccogli risorse dal Mining Robot MK1 e sblocca 'Hardware & Avionica Droni Lv.1' (15 🔬 RC, attuali: %d RC) su TO-OS." % research_credits
 		"assemble_drone":
 			var step_info := get_current_drone_step_info()
 			return "Lab Droni Torino (Borgo Po): completa '%s' sul Banco Assemblaggio 3D (%d/7 fasi)." % [str(step_info.get("title", "Assemblaggio Drone")), drone_assembly_step]
+		"campus_exam":
+			return "Appello d'Esame al Campus Einaudi: entra in Aula %d evidenziata e controlla che gli studenti non copino (+🧪 Scienza & Networking)!" % active_campus_aula
 		"expand_departments":
-			return "TO-Drone MK1 operativo! Lancia missioni di volo dalla Piazzola H o fonda il primo Dipartimento Aziendale all'Incubatore Startup Torino (Borgo Po)."
+			return "TO-Drone MK1 operativo! Lancia missioni di volo dalla Piazzola H, potenzia Poste Nord EV o fonda i Dipartimenti all'Incubatore (Borgo Po)."
 		"tech_giant":
-			return "Fase 4 Tech Giant attiva (%d/3 Dipartimenti): gestisci Droni, Robot MK2 e Bandi Enterprise Tier IV!" % unlocked_departments.size()
+			return "Fase 4 Tech Giant attiva (%d/3 Dipartimenti · %d 🧪 SP): gestisci Droni, Poste EV, Campus Einaudi e Bandi Tier IV!" % [unlocked_departments.size(), science_points]
 		_:
 			return ""
 
@@ -2009,20 +2082,28 @@ func _on_day_passed(new_day: int) -> void:
 	var dept_rc := calculate_departments_daily_rc()
 	var poste_eur := get_poste_daily_revenue()
 	var poste_rc := get_poste_daily_rc()
-	var tot_eur := dept_eur + poste_eur
+	var camp_eur := get_campus_daily_revenue()
+	var camp_sp := get_campus_daily_sp()
+	var tot_eur := dept_eur + poste_eur + camp_eur
 	var tot_rc := dept_rc + poste_rc
 	if dept_eur > 0.0:
 		EconomyManager.earn(dept_eur, "Rendita Operativa Dipartimenti Aziendali (Giorno %d)" % new_day)
 	if poste_eur > 0.0:
 		EconomyManager.earn(poste_eur, "Flotta EV & Hub Poste Torino Nord (Giorno %d)" % new_day)
+	if camp_eur > 0.0:
+		EconomyManager.earn(camp_eur, "Networking & Spin-Off Campus Einaudi (Giorno %d)" % new_day)
 	if tot_rc > 0:
 		add_research_credits(tot_rc, "Ricerca Quotidiana Dipartimenti & Poste (Giorno %d)" % new_day)
-	if tot_eur > 0.0 or tot_rc > 0:
+	if camp_sp > 0:
+		add_science_points(camp_sp, "Ricerca Quotidiana Borsisti Campus Einaudi (Giorno %d)" % new_day)
+	if tot_eur > 0.0 or tot_rc > 0 or camp_sp > 0:
 		EventBus.notification_posted.emit(
-			"Report Giornaliero Azienda & Poste",
-			"Rendita odierna: +€ %0.2f e +%d 🔬 Crediti di Ricerca!" % [tot_eur, tot_rc],
+			"Report Giornaliero Azienda, Poste & Campus",
+			"Rendita odierna: +€ %0.2f · +%d 🔬 RC · +%d 🧪 SP!" % [tot_eur, tot_rc, camp_sp],
 			"success"
 		)
+
+	_sync_campus_exam_day(new_day)
 
 	# Valuta un imprevisto dinamico post-OGR (se non ce ne sono già troppi attivi)
 	if is_post_ogr_unlocked() and active_incidents.size() < 2 and new_day > 2:
@@ -2043,6 +2124,8 @@ func simulate_sleep_hours(hours: float) -> Dictionary:
 	_tick_drone_mission(mins)
 	tick_poste_route_minutes(mins)
 	var conv_res := tick_conveyor_realtime(float(mins) * 0.45)
+	if is_instance_valid(CalendarSystem):
+		_sync_campus_exam_day(CalendarSystem.current_day)
 	var units := int(rob_res.get("units", 0))
 	return {
 		"robot_units": units,
@@ -2059,6 +2142,7 @@ func _process(delta: float) -> void:
 		return
 	tick_conveyor_realtime(delta)
 	_tick_poste_express(delta)
+	_tick_campus_exam_invigilation(delta)
 	if bike_sprint_active:
 		bike_sprint_elapsed_sec += delta
 
@@ -2380,19 +2464,17 @@ func complete_poste_express() -> Dictionary:
 	return {"ok": true, "eur": eur, "rc": 6}
 
 # ==============================================================================
-# TORINOGRAM PHOTO LANDMARK HUNT & BIKE SPRINT
+# TORINOGRAM PHOTO LANDMARK HUNT, AUTO-MISSION PHOTO & BIKE SPRINT
 # ==============================================================================
 
-func try_capture_torinogram_photo(cam: Camera3D, player_pos: Vector3) -> Dictionary:
-	if is_instance_valid(SoundManager) and SoundManager.has_method("play_camera_shutter"):
-		SoundManager.play_camera_shutter()
+func _find_framed_landmark(cam: Camera3D, player_pos: Vector3) -> String:
 	if cam == null:
-		return {"ok": false, "reason": "no_camera"}
+		return ""
 	var fwd := (-cam.global_transform.basis.z).normalized()
 	var origin := cam.global_position
 	var best_id := ""
 	var best_dot := -1.0
-	var touret_spots := [
+	var touret_spots: Array[Vector3] = [
 		Vector3(-6.8, 0.9, 16.8),
 		Vector3(-42.8, 0.9, 24.5),
 		Vector3(-51.8, 0.9, -9.2),
@@ -2404,48 +2486,370 @@ func try_capture_torinogram_photo(cam: Camera3D, player_pos: Vector3) -> Diction
 		var def: Dictionary = PHOTO_LANDMARKS[lid]
 		var target_pos: Vector3 = def["pos"]
 		if lid == "touret_torino":
-			var near_t := target_pos
-			var near_d := 1e9
+			var near_t: Vector3 = target_pos
+			var near_d: float = 1e9
 			for tp in touret_spots:
-				var d := player_pos.distance_to(tp)
+				var d: float = player_pos.distance_to(tp)
 				if d < near_d:
 					near_d = d
 					near_t = tp
 			target_pos = near_t
-		var dist := origin.distance_to(target_pos)
+		var dist: float = origin.distance_to(target_pos)
 		if dist > float(def["max_dist"]) or dist < 0.8:
 			continue
-		var dir := (target_pos - origin).normalized()
-		var dot := fwd.dot(dir)
+		var dir: Vector3 = (target_pos - origin).normalized()
+		var dot: float = fwd.dot(dir)
 		if dot >= float(def["min_dot"]) and dot > best_dot:
 			best_dot = dot
 			best_id = lid
+	return best_id
+
+func preview_framed_landmark(cam: Camera3D, player_pos: Vector3) -> Dictionary:
+	var lid := _find_framed_landmark(cam, player_pos)
+	if lid == "":
+		return {}
+	var ldef: Dictionary = PHOTO_LANDMARKS[lid]
+	return {
+		"id": lid,
+		"title": str(ldef.get("title", lid)),
+		"mission": str(ldef.get("mission", "")),
+		"album_done": photo_album.has(lid),
+		"mission_done": lid in photo_missions_done
+	}
+
+func try_capture_torinogram_photo(cam: Camera3D, player_pos: Vector3) -> Dictionary:
+	if is_instance_valid(SoundManager) and SoundManager.has_method("play_camera_shutter"):
+		SoundManager.play_camera_shutter()
+	if cam == null:
+		return {"ok": false, "reason": "no_camera"}
+	var best_id := _find_framed_landmark(cam, player_pos)
 	if best_id == "":
 		if is_instance_valid(EventBus):
-			EventBus.notification_posted.emit("Inquadra un Monumento", "Centra Mole, Po, Toret, Fontana, Poste, Miniera o OGR nell'obiettivo.", "info")
+			EventBus.notification_posted.emit("Foto Salvata", "Inquadra Mole, Campus Einaudi, Po, Galleria Zona 2, Poste, Miniera o OGR per acquisizione missioni.", "info")
 		return {"ok": false, "reason": "no_landmark_framed"}
 	var ldef: Dictionary = PHOTO_LANDMARKS[best_id]
 	var is_new := not photo_album.has(best_id)
+	var eur_total: float = 0.0
+	var rc_total: int = 0
+	var sp_total: int = 0
+	var mission_acquired := false
+	var mission_title := str(ldef.get("mission", ""))
+
 	if is_new:
 		photo_album[best_id] = {"day": CalendarSystem.current_day, "hour": CalendarSystem.current_hour}
 		var eur := float(ldef["eur"])
 		var rc := int(ldef["rc"])
 		var rep := int(ldef["rep"])
+		eur_total += eur
+		rc_total += rc
 		EconomyManager.earn(eur, "TorinoGram Foto: " + str(ldef["title"]))
 		add_research_credits(rc, "Fotografia Civica TorinoGram")
 		GameManager.reputation_points += rep
+
+	# Acquisizione automatica foto per le missioni / perizie / Terza Missione Campus!
+	if mission_title != "" and not (best_id in photo_missions_done):
+		photo_missions_done.append(best_id)
+		mission_acquired = true
+		var sp_gain := int(ldef.get("sp", 6))
+		var eur_m := 90.0 + float(sp_gain) * 8.0
+		eur_total += eur_m
+		sp_total += sp_gain
+		EconomyManager.earn(eur_m, "Rilievo Fotografico Missione: " + mission_title)
+		if sp_gain > 0:
+			add_science_points(sp_gain, "Documentazione Scientifica: " + str(ldef["title"]))
+		GameManager.reputation_points += 5
+
+	if is_new or mission_acquired:
 		if is_instance_valid(EventBus):
 			EventBus.tech_ops_updated.emit()
+			var m_suffix := (" · ✔ Missione: %s (+%d 🧪 SP)" % [mission_title, sp_total]) if mission_acquired else ""
 			EventBus.notification_posted.emit(
-				"Scatto TorinoGram! (%d/%d)" % [photo_album.size(), PHOTO_LANDMARK_ORDER.size()],
-				"%s catturato: +€ %0.0f · +%d 🔬 RC · +%d Rep!" % [str(ldef["title"]), eur, rc, rep],
+				"Foto Acquisita! (%d/%d)" % [photo_album.size(), PHOTO_LANDMARK_ORDER.size()],
+				"%s: +€ %0.0f · +%d 🔬 RC%s" % [str(ldef["title"]), eur_total, rc_total, m_suffix],
 				"success"
 			)
 		SaveManager.request_auto_save()
-		return {"ok": true, "new": true, "id": best_id, "title": str(ldef["title"]), "eur": eur, "rc": rc}
+		return {
+			"ok": true,
+			"new": is_new,
+			"mission_acquired": mission_acquired,
+			"mission_title": mission_title,
+			"id": best_id,
+			"title": str(ldef["title"]),
+			"eur": eur_total,
+			"rc": rc_total,
+			"sp": sp_total
+		}
 	if is_instance_valid(EventBus):
-		EventBus.notification_posted.emit("Foto Salvata in Galleria", "%s già fotografato (%d/%d)." % [str(ldef["title"]), photo_album.size(), PHOTO_LANDMARK_ORDER.size()], "info")
-	return {"ok": true, "new": false, "id": best_id, "title": str(ldef["title"])}
+		EventBus.notification_posted.emit("Foto Salvata in Galleria", "%s già acquisito in galleria e missioni (%d/%d)." % [str(ldef["title"]), photo_album.size(), PHOTO_LANDMARK_ORDER.size()], "info")
+	return {"ok": true, "new": false, "mission_acquired": false, "id": best_id, "title": str(ldef["title"])}
+
+# ==============================================================================
+# CAMPUS UNIVERSITARIO EINAUDI — PUNTI SCIENZA, LEZIONI, ESAMI & NETWORKING
+# ==============================================================================
+
+func add_science_points(amount: int, reason: String = "") -> void:
+	if amount <= 0:
+		return
+	science_points += amount
+	total_science_earned += amount
+	if is_instance_valid(EventBus):
+		EventBus.science_points_changed.emit(science_points, amount, reason)
+		EventBus.campus_updated.emit()
+		EventBus.tech_ops_updated.emit()
+
+func get_available_inventions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for iid in CAMPUS_INVENTIONS_ORDER:
+		var def: Dictionary = CAMPUS_INVENTIONS[iid]
+		var unlocked := false
+		match iid:
+			"inv_webforge":
+				unlocked = true
+			"inv_server":
+				unlocked = (is_instance_valid(ServerRackManager) and ServerRackManager.is_rack_unlocked) or GameManager.company_tier >= 2
+			"inv_robot":
+				unlocked = is_robot_built(1)
+			"inv_drone":
+				unlocked = drone_built
+			"inv_poste_van":
+				unlocked = poste_van_built
+		if unlocked:
+			var item := def.duplicate(true)
+			item["already_shown"] = (iid in shown_inventions)
+			out.append(item)
+	return out
+
+func get_active_aula_info() -> Dictionary:
+	return CAMPUS_AULE.get(active_campus_aula, CAMPUS_AULE[1])
+
+func _sync_campus_exam_day(cur_day: int) -> void:
+	if campus_stage == "waiting_exam" and scheduled_exam_day > 0 and cur_day >= scheduled_exam_day:
+		campus_stage = "exam_ready"
+		if is_instance_valid(EventBus):
+			EventBus.campus_updated.emit()
+			EventBus.tech_ops_updated.emit()
+			EventBus.notification_posted.emit(
+				"🎓 Appello d'Esame Oggi (Giorno %d)!" % cur_day,
+				"Corri al Campus Einaudi in Aula %d evidenziata: controlla gli studenti durante l'esame!",
+				"contract"
+			)
+
+func is_exam_ready_today() -> bool:
+	if campus_stage == "exam_ready":
+		return true
+	if campus_stage == "waiting_exam" and scheduled_exam_day > 0 and is_instance_valid(CalendarSystem):
+		if CalendarSystem.current_day >= scheduled_exam_day:
+			campus_stage = "exam_ready"
+			return true
+	return false
+
+func hold_campus_lecture(aula_id: int, invention_id: String = "inv_webforge") -> Dictionary:
+	if not CAMPUS_AULE.has(aula_id):
+		return {"ok": false, "reason": "invalid_aula"}
+	if not CAMPUS_INVENTIONS.has(invention_id):
+		invention_id = "inv_webforge"
+	var inv: Dictionary = CAMPUS_INVENTIONS[invention_id]
+	var first_show := not (invention_id in shown_inventions)
+	if first_show:
+		shown_inventions.append(invention_id)
+	active_campus_showcase = invention_id
+
+	var sp_gain := int(inv.get("sp", 10))
+	if first_show:
+		sp_gain += maxi(4, sp_gain / 2)
+	var rc_gain := int(inv.get("rc", 4))
+	var eur_gain := float(inv.get("eur", 120.0))
+
+	campus_lectures_completed += 1
+	add_science_points(sp_gain, "Lezione Campus Einaudi: " + str(inv["title"]))
+	add_research_credits(rc_gain, "Docenza Campus Einaudi")
+	EconomyManager.earn(eur_gain, "Docenza & Dimostrazione Campus: " + str(inv["title"]))
+	GameManager.reputation_points += 8
+
+	# Primo ciclo sblocca subito la prima connessione universitaria se a 0
+	if uni_connections < 1 or (campus_lectures_completed % 2 == 1 and uni_connections < 5):
+		uni_connections = mini(6, uni_connections + 1)
+
+	var cur_d: int = CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+	scheduled_exam_day = cur_d + 2
+	campus_stage = "waiting_exam"
+	active_campus_aula = aula_id
+
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.campus_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🎓 Lezione Completata in Aula %d!" % aula_id,
+			"Mostrato «%s»: +%d 🧪 Punti Scienza · +%d 🔬 RC · +€ %0.0f! Appello d'esame previsto al Giorno %d." % [
+				str(inv["title"]), sp_gain, rc_gain, eur_gain, scheduled_exam_day
+			],
+			"success"
+		)
+	SaveManager.request_auto_save()
+	return {
+		"ok": true,
+		"sp_gained": sp_gain,
+		"rc_gained": rc_gain,
+		"eur_gained": eur_gain,
+		"scheduled_exam_day": scheduled_exam_day,
+		"uni_connections": uni_connections
+	}
+
+func start_campus_exam(aula_id: int) -> bool:
+	if campus_invigilation_active or not CAMPUS_AULE.has(aula_id):
+		return false
+	if not is_exam_ready_today():
+		var rem_days := maxi(1, scheduled_exam_day - (CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1))
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Esame Non Ancora Aperto",
+				"Gli studenti studiano ancora! Torna tra %d giorn%s (Giorno %d) oppure riposa in Studio." % [rem_days, "o" if rem_days == 1 else "i", scheduled_exam_day],
+				"info"
+			)
+		return false
+	campus_invigilation_active = true
+	campus_invigilation_aula = aula_id
+	campus_invigilation_time_left = 40.0
+	campus_invigilation_caught = 0
+	campus_invigilation_escaped = 0
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_instance_valid(EventBus):
+		EventBus.campus_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"📝 Esame Iniziato in Aula %d (40s)!" % aula_id,
+			"Cammina tra i banchi e premi [E] su chi tira fuori bigliettini o copia!",
+			"info"
+		)
+	return true
+
+func catch_cheating_student() -> void:
+	if not campus_invigilation_active:
+		return
+	campus_invigilation_caught += 1
+	add_science_points(3, "Controllo Integrità Esame")
+	EconomyManager.earn(35.0, "Bonus Vigilanza Esame Campus")
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.campus_updated.emit()
+		EventBus.notification_posted.emit(
+			"🚫 Copiatura Bloccata!",
+			"Studente sorpreso con bigliettino! (+3 🧪 Punti Scienza · +€ 35 · %d intercettati)" % campus_invigilation_caught,
+			"success"
+		)
+
+func record_cheater_escaped() -> void:
+	if not campus_invigilation_active:
+		return
+	campus_invigilation_escaped += 1
+	if is_instance_valid(EventBus):
+		EventBus.campus_updated.emit()
+
+func _tick_campus_exam_invigilation(delta: float) -> void:
+	if not campus_invigilation_active or delta <= 0.0:
+		return
+	campus_invigilation_time_left = maxf(0.0, campus_invigilation_time_left - delta)
+	if campus_invigilation_time_left <= 0.0:
+		finish_campus_exam()
+
+func finish_campus_exam() -> Dictionary:
+	if not campus_invigilation_active:
+		return {"ok": false}
+	var aula_done := campus_invigilation_aula
+	var caught := campus_invigilation_caught
+	var escaped := campus_invigilation_escaped
+	campus_invigilation_active = false
+	campus_invigilation_time_left = 0.0
+
+	campus_exams_completed += 1
+	uni_connections = mini(6, uni_connections + 1)
+
+	var integrity_bonus := maxi(0, caught * 3 - escaped * 2)
+	var sp_gain := 16 + integrity_bonus
+	var rc_gain := 8 + caught * 2
+	var eur_gain := 240.0 + float(caught) * 40.0
+	add_science_points(sp_gain, "Esame Sorvegliato Campus Aula %d" % aula_done)
+	add_research_credits(rc_gain, "Esame Universitario Superato")
+	EconomyManager.earn(eur_gain, "Commissione Esame Campus Einaudi Aula %d" % aula_done)
+	GameManager.reputation_points += 12 + caught * 2
+
+	campus_stage = "lecture_pending"
+	scheduled_exam_day = 0
+	active_campus_aula = (aula_done % 5) + 1
+
+	if is_instance_valid(SoundManager):
+		SoundManager.play_cash_register()
+	if is_instance_valid(EventBus):
+		EventBus.campus_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🎓 Esame Concluso (Aula %d)!" % aula_done,
+			"Copiature sventate: %d · +%d 🧪 Scienza · +%d 🔬 RC · +€ %0.0f · Rete Uni Lv.%d!\nProssima lezione evidenziata in Aula %d." % [
+				caught, sp_gain, rc_gain, eur_gain, uni_connections, active_campus_aula
+			],
+			"success"
+		)
+	SaveManager.request_auto_save()
+	return {
+		"ok": true,
+		"caught": caught,
+		"escaped": escaped,
+		"sp_gained": sp_gain,
+		"rc_gained": rc_gain,
+		"eur_gained": eur_gain,
+		"next_aula": active_campus_aula
+	}
+
+func unlock_campus_networking(net_id: String) -> bool:
+	if not CAMPUS_NETWORKING_PROJECTS.has(net_id) or (net_id in campus_networking_unlocked):
+		return false
+	var def: Dictionary = CAMPUS_NETWORKING_PROJECTS[net_id]
+	var req_conn := int(def.get("req_conn", 1))
+	var req_sp := int(def.get("req_sp", 15))
+	var cost_eur := float(def.get("cost_eur", 350.0))
+	if uni_connections < req_conn:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		EventBus.notification_posted.emit("Connessioni Uni Insufficienti", "Servono %d Collegamenti Università per '%s'." % [req_conn, str(def["title"])], "warning")
+		return false
+	if science_points < req_sp:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		EventBus.notification_posted.emit("Punti Scienza Insufficienti", "Servono %d 🧪 Punti Scienza (attuali: %d)." % [req_sp, science_points], "warning")
+		return false
+	if not EconomyManager.spend(cost_eur, "Networking Campus: " + str(def["title"])):
+		return false
+	campus_networking_unlocked.append(net_id)
+	GameManager.reputation_points += 15
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.campus_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit("🤝 Networking Campus Attivo!", "%s sbloccato: %s" % [str(def["title"]), str(def["desc"])], "success")
+	SaveManager.request_auto_save()
+	return true
+
+func get_campus_daily_revenue() -> float:
+	var tot := 0.0
+	for nid in campus_networking_unlocked:
+		if CAMPUS_NETWORKING_PROJECTS.has(nid):
+			tot += float(CAMPUS_NETWORKING_PROJECTS[nid].get("daily_eur", 0.0))
+	return tot
+
+func get_campus_daily_sp() -> int:
+	var tot := 0
+	for nid in campus_networking_unlocked:
+		if CAMPUS_NETWORKING_PROJECTS.has(nid):
+			tot += int(CAMPUS_NETWORKING_PROJECTS[nid].get("daily_sp", 0))
+	return tot
 
 func start_bike_sprint() -> bool:
 	bike_sprint_active = true
@@ -2523,10 +2927,27 @@ func _reset_v19_state() -> void:
 	active_poste_express.clear()
 	poste_express_completed_count = 0
 	photo_album.clear()
+	photo_missions_done.clear()
 	bike_sprint_active = false
 	bike_sprint_gate_idx = 0
 	bike_sprint_elapsed_sec = 0.0
 	bike_sprint_best_sec = 0.0
+	science_points = 0
+	total_science_earned = 0
+	campus_stage = "lecture_pending"
+	active_campus_aula = 1
+	scheduled_exam_day = 0
+	campus_lectures_completed = 0
+	campus_exams_completed = 0
+	campus_invigilation_active = false
+	campus_invigilation_time_left = 0.0
+	campus_invigilation_caught = 0
+	campus_invigilation_escaped = 0
+	campus_invigilation_aula = 1
+	uni_connections = 0
+	shown_inventions.clear()
+	active_campus_showcase = ""
+	campus_networking_unlocked.clear()
 
 func serialize() -> Dictionary:
 	return {
@@ -2553,7 +2974,19 @@ func serialize() -> Dictionary:
 		"completed_poste_routes": completed_poste_routes,
 		"poste_express_completed_count": poste_express_completed_count,
 		"photo_album": photo_album.duplicate(true),
+		"photo_missions_done": photo_missions_done.duplicate(),
 		"bike_sprint_best_sec": bike_sprint_best_sec,
+		"science_points": science_points,
+		"total_science_earned": total_science_earned,
+		"campus_stage": campus_stage,
+		"active_campus_aula": active_campus_aula,
+		"scheduled_exam_day": scheduled_exam_day,
+		"campus_lectures_completed": campus_lectures_completed,
+		"campus_exams_completed": campus_exams_completed,
+		"uni_connections": uni_connections,
+		"shown_inventions": shown_inventions.duplicate(),
+		"active_campus_showcase": active_campus_showcase,
+		"campus_networking_unlocked": campus_networking_unlocked.duplicate(),
 		"unlocked_departments": unlocked_departments.duplicate(),
 		"active_incidents": active_incidents.duplicate(true),
 		"owned_vehicles": owned_vehicles.duplicate(),
@@ -2624,7 +3057,32 @@ func deserialize(data: Dictionary) -> void:
 	var pa = data.get("photo_album", {})
 	if pa is Dictionary:
 		photo_album = pa.duplicate(true)
+	photo_missions_done.clear()
+	for pm in data.get("photo_missions_done", []):
+		var pms := str(pm)
+		if PHOTO_LANDMARKS.has(pms) and not (pms in photo_missions_done):
+			photo_missions_done.append(pms)
 	bike_sprint_best_sec = maxf(0.0, float(data.get("bike_sprint_best_sec", 0.0)))
+
+	science_points = maxi(0, int(data.get("science_points", 0)))
+	total_science_earned = maxi(0, int(data.get("total_science_earned", 0)))
+	campus_stage = str(data.get("campus_stage", "lecture_pending"))
+	active_campus_aula = clampi(int(data.get("active_campus_aula", 1)), 1, 5)
+	scheduled_exam_day = maxi(0, int(data.get("scheduled_exam_day", 0)))
+	campus_lectures_completed = maxi(0, int(data.get("campus_lectures_completed", 0)))
+	campus_exams_completed = maxi(0, int(data.get("campus_exams_completed", 0)))
+	uni_connections = clampi(int(data.get("uni_connections", 0)), 0, 10)
+	shown_inventions.clear()
+	for si in data.get("shown_inventions", []):
+		var sis := str(si)
+		if CAMPUS_INVENTIONS.has(sis) and not (sis in shown_inventions):
+			shown_inventions.append(sis)
+	active_campus_showcase = str(data.get("active_campus_showcase", ""))
+	campus_networking_unlocked.clear()
+	for cn in data.get("campus_networking_unlocked", []):
+		var cns := str(cn)
+		if CAMPUS_NETWORKING_PROJECTS.has(cns) and not (cns in campus_networking_unlocked):
+			campus_networking_unlocked.append(cns)
 
 	unlocked_departments.clear()
 	for d in data.get("unlocked_departments", []):
@@ -2651,5 +3109,6 @@ func deserialize(data: Dictionary) -> void:
 
 	if is_instance_valid(EventBus):
 		EventBus.materials_changed.emit()
+		EventBus.campus_updated.emit()
 		EventBus.tech_ops_updated.emit()
 		EventBus.vehicle_changed.emit(active_vehicle)

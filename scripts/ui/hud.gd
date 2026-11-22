@@ -59,6 +59,14 @@ func _ready() -> void:
 		EventBus.vehicle_changed.connect(func(_v): _update_hints_label())
 	if EventBus.has_signal("tech_ops_updated"):
 		EventBus.tech_ops_updated.connect(_update_hints_label)
+	if EventBus.has_signal("science_points_changed"):
+		EventBus.science_points_changed.connect(func(_sp, _d, _r): _update_reputation_label())
+	if EventBus.has_signal("campus_updated"):
+		EventBus.campus_updated.connect(func():
+			_update_reputation_label()
+			_update_waypoint_tracker()
+			_update_objective_display()
+		)
 	if EventBus.has_signal("extraction_progress_changed"):
 		EventBus.extraction_progress_changed.connect(_on_extraction_progress_changed)
 	get_viewport().size_changed.connect(_update_hints_label)
@@ -75,7 +83,7 @@ func _process(delta: float) -> void:
 	if _rep_refresh_accum >= 0.4:
 		_rep_refresh_accum = 0.0
 		_update_reputation_label()
-	if not GameManager.active_waypoint.is_empty():
+	if not GameManager.active_waypoint.is_empty() or (is_instance_valid(TechOpsManager) and TechOpsManager.campus_invigilation_active):
 		_update_waypoint_tracker()
 
 func _setup_need_bar(bar: ProgressBar, color: Color) -> void:
@@ -104,8 +112,11 @@ func _update_needs_display(hunger: float, energy: float) -> void:
 
 func _update_reputation_label() -> void:
 	var txt = FameManager.get_hud_label()
-	if is_instance_valid(TechOpsManager) and (TechOpsManager.research_credits > 0 or TechOpsManager.ogr_tech_mission_started):
-		txt += " · 🔬 %d RC" % TechOpsManager.research_credits
+	if is_instance_valid(TechOpsManager):
+		if TechOpsManager.research_credits > 0 or TechOpsManager.ogr_tech_mission_started:
+			txt += " · 🔬 %d RC" % TechOpsManager.research_credits
+		if TechOpsManager.science_points > 0 or TechOpsManager.uni_connections > 0 or TechOpsManager.ogr_tech_mission_started:
+			txt += " · 🧪 %d SP" % TechOpsManager.science_points
 	if txt != _last_rep_text:
 		_last_rep_text = txt
 		reputation_label.text = txt
@@ -137,8 +148,19 @@ func _on_waypoint_changed(_wp: Dictionary) -> void:
 func _update_waypoint_tracker() -> void:
 	if not is_instance_valid(waypoint_panel) or not is_instance_valid(waypoint_label):
 		return
+	var exam_active := is_instance_valid(TechOpsManager) and TechOpsManager.campus_invigilation_active
 	var wp := GameManager.active_waypoint
 	if wp.is_empty():
+		if exam_active:
+			waypoint_panel.visible = true
+			_trim_toasts_to_budget()
+			waypoint_label.text = "📝 ESAME AULA %d · %ds · Presi: %d | Persi: %d (Premi [E] su chi copia!)" % [
+				TechOpsManager.campus_invigilation_aula,
+				int(ceilf(TechOpsManager.campus_invigilation_time_left)),
+				TechOpsManager.campus_invigilation_caught,
+				TechOpsManager.campus_invigilation_escaped
+			]
+			return
 		waypoint_panel.visible = false
 		return
 
@@ -176,7 +198,9 @@ func _update_waypoint_tracker() -> void:
 
 	var extra_timer := ""
 	if is_instance_valid(TechOpsManager):
-		if TechOpsManager.bike_sprint_active:
+		if exam_active:
+			extra_timer = " · 📝 Esame %ds (Presi:%d)" % [int(ceilf(TechOpsManager.campus_invigilation_time_left)), TechOpsManager.campus_invigilation_caught]
+		elif TechOpsManager.bike_sprint_active:
 			extra_timer = " · 🏁 %.1fs" % TechOpsManager.bike_sprint_elapsed_sec
 		elif not TechOpsManager.active_poste_express.is_empty():
 			extra_timer = " · ⚡ %ds" % int(ceilf(float(TechOpsManager.active_poste_express.get("time_left", 0.0))))
@@ -184,6 +208,14 @@ func _update_waypoint_tracker() -> void:
 
 func _update_hints_label() -> void:
 	if not is_instance_valid(hints_label):
+		return
+	var phone_open_now := is_instance_valid(GameManager.player_node) and GameManager.player_node.has_method("is_phone_open") and bool(GameManager.player_node.call("is_phone_open"))
+	var vp := get_viewport_rect().size
+	if phone_open_now:
+		if vp.x > 0 and vp.x < 780.0:
+			hints_label.text = "[↑↓←→] Naviga Tel · [Invio] OK · [Bksp] Indietro · [WASD+Mouse] Muoviti"
+		else:
+			hints_label.text = "📱 [↑↓←→] Naviga · [Invio / Click Sx] Conferma/Scatta · [Backspace / Click Dx] Indietro · [WASD + Mouse] Muoviti & Mira"
 		return
 	var total := ShopManager.get_total_inventory_count()
 	var extra := ""
@@ -198,7 +230,6 @@ func _update_hints_label() -> void:
 			extra += " · " + TechOpsManager.get_active_vehicle_name()
 		if TechOpsManager.has_pickaxe and not on_bike:
 			extra += " · [Q]/[1] Piccone"
-	var vp := get_viewport_rect().size
 	if on_bike:
 		if vp.x > 0 and vp.x < 780.0:
 			hints_label.text = "[W/S] Pedala · [F] Parcheggia · [↑] Tel · [M]"

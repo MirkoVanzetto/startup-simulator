@@ -597,17 +597,21 @@ func _process_v17_visual() -> void:
 		_cap("v17_ogr_coworker.png", "OGR Coworker Sit_Typing Hands Over Keyboard")
 		var cu_node := get_tree().root.find_child("ExtractionNode_Copper", true, false) as Node3D
 		if cu_node and player:
+			TechOpsManager.acquire_pickaxe(true)
+			GameManager.current_state = GameManager.GameState.FIRST_PERSON
+			if player.has_method("_ensure_tool_rig"):
+				player.call("_ensure_tool_rig")
 			var cpos2: Vector3 = cu_node.global_position
-			_look_at_flat(cpos2 + Vector3(1.25, 0.25, 2.35), cpos2 + Vector3(0.0, -0.05, 0.0), -11.0)
-			cu_node.call("interact", player)
-			for _s in range(13):
-				cu_node.call("_process", 0.1)
+			_look_at_flat(cpos2 + Vector3(1.10, 0.25, 1.85), cpos2 + Vector3(0.0, -0.05, 0.0), -11.0)
+			if player.has_method("trigger_pickaxe_swing"):
+				player.call("trigger_pickaxe_swing")
+				for _s in range(12):
+					if player.has_method("_update_pickaxe_swing"):
+						player.call("_update_pickaxe_swing", 0.014)
 
 	if frame_count == 15:
-		_cap("v17_miniera_vein_pickaxe.png", "Miniera Crystal Veins, Animated Pickaxe & Sweet-Spot HUD")
-		var cu_node2 := get_tree().root.find_child("ExtractionNode_Copper", true, false) as Node3D
-		if cu_node2 and cu_node2.has_method("_cancel_extraction"):
-			cu_node2.call("_cancel_extraction")
+		_cap("v17_miniera_vein_pickaxe.png", "Miniera Crystal Veins & First-Person Held Pickaxe")
+		TechOpsManager.set_pickaxe_equipped(false)
 		_look_at_flat(Vector3(-4.5, 0.45, 16.5), Vector3(-11.5, 0.7, 11.2), -6.0)
 
 	if frame_count == 18:

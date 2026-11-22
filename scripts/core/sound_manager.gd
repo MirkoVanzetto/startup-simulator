@@ -18,6 +18,7 @@ var jump_stream: AudioStreamWAV = null
 var pickaxe_hit_stream: AudioStreamWAV = null
 var pickaxe_crit_stream: AudioStreamWAV = null
 var bike_bell_stream: AudioStreamWAV = null
+var drink_water_stream: AudioStreamWAV = null
 var _last_footstep_variant: int = -1
 var _use_alt_player: bool = false
 
@@ -150,6 +151,14 @@ func play_bike_bell() -> void:
 	ui_player.volume_db = -6.0
 	ui_player.play()
 
+func play_drink_water() -> void:
+	if drink_water_stream == null:
+		return
+	foley_player.stream = drink_water_stream
+	foley_player.pitch_scale = randf_range(0.96, 1.04)
+	foley_player.volume_db = -7.5
+	foley_player.play()
+
 ## Parametri fisici per superficie (zero sinusoidi pure: solo impulsi filtrati, risonatori Biquad smorzati e micro-grana)
 func _footstep_params(surface: String) -> Dictionary:
 	match surface:
@@ -216,6 +225,7 @@ func _generate_jump_and_lands() -> void:
 	pickaxe_hit_stream = _make_pickaxe_sound(rng, false)
 	pickaxe_crit_stream = _make_pickaxe_sound(rng, true)
 	bike_bell_stream = _make_bike_bell_sound()
+	drink_water_stream = _make_drink_water_sound(rng)
 
 func _make_pickaxe_sound(rng: RandomNumberGenerator, is_crit: bool) -> AudioStreamWAV:
 	var rate := float(FOOTSTEP_MIX_RATE)
@@ -255,6 +265,39 @@ func _make_bike_bell_sound() -> AudioStreamWAV:
 		samples[i] = s
 		sum_sq += s * s
 	return _finalize_wav(samples, n, sum_sq, 0.12, 0.002, 0.02)
+
+func _make_drink_water_sound(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var rate := float(FOOTSTEP_MIX_RATE)
+	var dur := 0.56
+	var n := int(dur * rate)
+	var samples := PackedFloat32Array()
+	samples.resize(n)
+	var sum_sq := 0.0
+	var hp_a := exp(-TAU * 720.0 / rate)
+	var lp_a := 1.0 - exp(-TAU * 3100.0 / rate)
+	var hp := 0.0
+	var lp := 0.0
+	var prev_w := 0.0
+	var gulp_times := [0.08, 0.24, 0.39]
+	var gulp_freqs := [340.0, 410.0, 365.0]
+	for i in range(n):
+		var t := float(i) / rate
+		var stream_env := minf(t / 0.025, 1.0) * (0.55 + 0.45 * sin(PI * clampf(t / 0.52, 0.0, 1.0))) * exp(-maxf(0.0, t - 0.34) / 0.14)
+		var w := rng.randf_range(-1.0, 1.0)
+		hp = hp_a * (hp + w - prev_w)
+		prev_w = w
+		lp += lp_a * (hp - lp)
+		var bubbles := 0.0
+		for gi in range(gulp_times.size()):
+			var dt := t - float(gulp_times[gi])
+			if dt >= 0.0 and dt < 0.095:
+				var g_env := minf(dt / 0.006, 1.0) * exp(-dt / 0.028)
+				var f_inst := float(gulp_freqs[gi]) * (1.0 + 7.5 * dt)
+				bubbles += sin(TAU * f_inst * dt) * g_env * 0.42
+		var s := lp * stream_env * 0.75 + bubbles
+		samples[i] = s
+		sum_sq += s * s
+	return _finalize_wav(samples, n, sum_sq, 0.11, 0.008, 0.045)
 
 func _make_footstep(surface: String, rng: RandomNumberGenerator) -> AudioStreamWAV:
 	var p = _footstep_params(surface)

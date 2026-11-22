@@ -362,6 +362,20 @@ func _collect_entries() -> Array[Dictionary]:
 		})
 
 	if is_instance_valid(TechOpsManager):
+		var has_pick := TechOpsManager.has_pickaxe
+		var eq_pick := TechOpsManager.is_pickaxe_equipped()
+		var pick_badge := ("IN MANO ✔" if eq_pick else "NELLO ZAINO") if has_pick else "RASTRELLIERA MINIERA ALPINA"
+		out.append({
+			"kind": CATEGORY_GEAR,
+			"id": "pickaxe_miniera",
+			"name": "⛏ Piccone da Miniera Alpina",
+			"qty": 1 if has_pick else 0,
+			"owned": has_pick,
+			"badge": pick_badge,
+			"color": Color(1.0, 0.78, 0.32) if eq_pick else (Color(0.45, 0.95, 0.65) if has_pick else Color(0.62, 0.68, 0.78)),
+			"subtitle": "Spacca i cristalli dei 3 filoni alla Miniera Alpina ([Click Sx] / [E], [Q] o [1] per impugnare).",
+			"item": {"desc": "Piccone d'acciaio con impugnatura gommata. Avvicinati ai filoni alla Miniera Alpina e usa [Click Sx] o [E] per scheggiare e spaccare i cristalli; premi [Q] o [1] per impugnarlo o riporlo."}
+		})
 		for vid in ["bike", "bus_pass", "company_ev"]:
 			var vdef: Dictionary = TechOpsManager.VEHICLES[vid]
 			var v_owned := TechOpsManager.has_vehicle(vid)
@@ -557,16 +571,29 @@ func _update_inspector(e: Dictionary) -> void:
 		_detail_secondary_btn.visible = false
 	else:
 		var owned := bool(e.get("owned", false))
+		var eid := str(e.get("id", ""))
 		var item: Dictionary = e.get("item", {})
-		_detail_qty.text = "Stato: Attivo ✔" if owned else "Acquistabile da Elettronica TO"
 		var bb := "[b]Dettagli & Bonus:[/b]\n%s\n\n" % str(item.get("desc", e.get("subtitle", "")))
 		bb += "[b]Sede Attuale:[/b] %s (Livello %d/4)" % [GameManager.get_company_tier_name(), GameManager.company_tier]
 		_detail_desc.text = bb
-		if owned:
+		if eid == "pickaxe_miniera" and owned and is_instance_valid(TechOpsManager):
+			var eq_now := TechOpsManager.is_pickaxe_equipped()
+			_detail_qty.text = "Stato: In Mano ✔ ([Q]/[1])" if eq_now else "Stato: Riposto nello Zaino ([Q]/[1])"
+			_detail_action_btn.visible = true
+			_detail_action_btn.disabled = false
+			_detail_action_btn.text = "Riponi Piccone" if eq_now else "Impugna Piccone"
+		elif eid == "pickaxe_miniera":
+			_detail_qty.text = "Rastrelliera alla Miniera Alpina (Ing. Ferrero)"
+			_detail_action_btn.visible = true
+			_detail_action_btn.disabled = false
+			_detail_action_btn.text = "Segna Miniera Alpina sulla Mappa"
+		elif owned:
+			_detail_qty.text = "Stato: Attivo ✔"
 			_detail_action_btn.visible = true
 			_detail_action_btn.disabled = true
 			_detail_action_btn.text = "Dotazione Attiva ✔"
 		else:
+			_detail_qty.text = "Acquistabile da Elettronica TO"
 			_detail_action_btn.visible = true
 			_detail_action_btn.disabled = false
 			_detail_action_btn.text = "Segna Elettronica TO sulla Mappa"
@@ -580,11 +607,17 @@ func _on_detail_action_pressed() -> void:
 		ShopManager.use_backpack_item(str(selected_entry.get("id", "")))
 		_refresh_stats()
 		_rebuild_entries()
+	elif kind == CATEGORY_GEAR and str(selected_entry.get("id", "")) == "pickaxe_miniera" and bool(selected_entry.get("owned", false)):
+		if is_instance_valid(TechOpsManager):
+			TechOpsManager.toggle_pickaxe_equipped()
+		_rebuild_entries()
 	elif kind == CATEGORY_HARDWARE or (kind == CATEGORY_GEAR and not bool(selected_entry.get("owned", false))):
 		var have := int(selected_entry.get("qty", 0))
 		var req := int(selected_entry.get("required", 0))
 		var poi_id := "elettronica_to"
-		if kind == CATEGORY_HARDWARE and have >= maxi(1, req):
+		if str(selected_entry.get("id", "")) == "pickaxe_miniera":
+			poi_id = "miniera_alpina"
+		elif kind == CATEGORY_HARDWARE and have >= maxi(1, req):
 			poi_id = "officina_bellini"
 		var poi: Dictionary = MapData.get_poi(poi_id)
 		if not poi.is_empty():

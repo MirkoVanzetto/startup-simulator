@@ -468,6 +468,8 @@ var active_incidents: Dictionary = {} # inc_id -> Dictionary
 
 var owned_vehicles: Array[String] = ["foot"]
 var active_vehicle: String = "foot"
+var has_pickaxe: bool = false
+var pickaxe_equipped: bool = false
 
 # --- Alias di compatibilità UI/Test ---
 var ogr_tech_mission_started: bool:
@@ -550,6 +552,8 @@ func reset() -> void:
 	active_incidents.clear()
 	owned_vehicles = ["foot"]
 	active_vehicle = "foot"
+	has_pickaxe = false
+	pickaxe_equipped = false
 	_init_defaults()
 	if is_instance_valid(EventBus):
 		EventBus.materials_changed.emit()
@@ -762,6 +766,109 @@ func extract_from_node(node_id: String) -> Dictionary:
 		"%s — Trasportali alla Raffineria Miniera Alpina per ottenere 🔬 Crediti di Ricerca o €!" % ", ".join(summary_parts),
 		"info"
 	)
+	EventBus.materials_changed.emit()
+	EventBus.backpack_updated.emit()
+	EventBus.tech_ops_updated.emit()
+	return {"ok": true, "gained": gained, "carried_total": get_carried_total()}
+
+func is_pickaxe_equipped() -> bool:
+	return has_pickaxe and pickaxe_equipped and active_vehicle != "bike"
+
+func acquire_pickaxe(auto_equip: bool = true) -> void:
+	var newly_acquired := not has_pickaxe
+	has_pickaxe = true
+	if auto_equip and active_vehicle != "bike":
+		pickaxe_equipped = true
+	if newly_acquired:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_success()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Piccone da Miniera Equipaggiato",
+				"Avvicinati ai filoni di minerali e usa [Click Sx] o [E] per spaccare i cristalli! ([Q] / [1] per riporre)",
+				"success"
+			)
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.backpack_updated.emit()
+
+func set_pickaxe_equipped(val: bool) -> void:
+	if not has_pickaxe:
+		pickaxe_equipped = false
+	elif val and active_vehicle == "bike":
+		pickaxe_equipped = false
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("In Sella alla Bici", "Scendi dalla bici ([F]) per impugnare il piccone.", "info")
+	else:
+		pickaxe_equipped = val
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.backpack_updated.emit()
+
+func toggle_pickaxe_equipped() -> bool:
+	if not has_pickaxe:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Nessun Piccone",
+				"Prendi il Piccone da Miniera alla rastrelliera vicino all'Ing. Ferrero!",
+				"info"
+			)
+		return false
+	set_pickaxe_equipped(not pickaxe_equipped)
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	return pickaxe_equipped
+
+func extract_chip_from_node(node_id: String, is_shatter: bool = false) -> Dictionary:
+	if not post_ogr_quest_started and is_instance_valid(ContractManager) and ContractManager.is_ogr_unlocked():
+		post_ogr_quest_started = true
+
+	var cap := get_max_carry_capacity()
+	var cur_carried := get_carried_total()
+	if cur_carried >= cap:
+		SoundManager.play_ui_error()
+		EventBus.notification_posted.emit(
+			"Cassa di Trasporto Piena (%d/%d)" % [cur_carried, cap],
+			"Consegna i materiali alla Raffineria Miniera Alpina prima di spaccare ancora!",
+			"warning"
+		)
+		return {"ok": false, "reason": "full"}
+
+	if is_instance_valid(NeedsManager) and NeedsManager.get_energy() < 3.0:
+		SoundManager.play_ui_error()
+		EventBus.notification_posted.emit(
+			"Energia Insufficiente",
+			"Sei troppo stanco per picconare! Bevi da un Toret o riposa.",
+			"warning"
+		)
+		return {"ok": false, "reason": "no_energy"}
+
+	var ext_rank := get_tech_rank("tech_extraction")
+	var chip_yield := 1
+	if is_shatter:
+		chip_yield = 1 + ext_rank + (1 if "dept_hardware" in unlocked_departments else 0)
+		if active_incidents.has("inc_power_dip"):
+			chip_yield = maxi(1, chip_yield - 1)
+	var actual_yield := mini(chip_yield, cap - cur_carried)
+	var gained: Dictionary = {}
+	for i in range(actual_yield):
+		var mat_id := _pick_material_for_node(node_id, i + (2 if is_shatter else 0), ext_rank)
+		carried_materials[mat_id] = get_carried_count(mat_id) + 1
+		gained[mat_id] = int(gained.get(mat_id, 0)) + 1
+
+	if is_shatter:
+		total_manual_extractions += 1
+	if is_instance_valid(NeedsManager):
+		var energy_cost := maxf(0.5, 1.0 - 0.15 * float(ext_rank))
+		NeedsManager.apply_effects(0.0, -energy_cost)
+
+	var summary_parts: Array[String] = []
+	for m in gained:
+		summary_parts.append("+%d %s" % [int(gained[m]), get_material_short(str(m))])
+	var title_txt := ("⚡ Filone Frantumato! (%d/%d in Cassa)" if is_shatter else "⛏ Scheggia Estratta (%d/%d)") % [get_carried_total(), cap]
+	EventBus.notification_posted.emit(title_txt, ", ".join(summary_parts), "success" if is_shatter else "info")
 	EventBus.materials_changed.emit()
 	EventBus.backpack_updated.emit()
 	EventBus.tech_ops_updated.emit()
@@ -1646,6 +1753,8 @@ func buy_or_toggle_vehicle(vehicle_id: String) -> bool:
 		EventBus.notification_posted.emit("Mobilità Urbana", "Sei sceso dal mezzo: ti muovi ora a piedi.", "info")
 	else:
 		active_vehicle = vehicle_id
+		if active_vehicle == "bike":
+			pickaxe_equipped = false
 		EventBus.notification_posted.emit(
 			"Mezzo Attivo: " + str(def["name"]),
 			str(def["desc"]),
@@ -1768,7 +1877,9 @@ func serialize() -> Dictionary:
 		"unlocked_departments": unlocked_departments.duplicate(),
 		"active_incidents": active_incidents.duplicate(true),
 		"owned_vehicles": owned_vehicles.duplicate(),
-		"active_vehicle": active_vehicle
+		"active_vehicle": active_vehicle,
+		"has_pickaxe": has_pickaxe,
+		"pickaxe_equipped": pickaxe_equipped
 	}
 
 func deserialize(data: Dictionary) -> void:
@@ -1836,6 +1947,8 @@ func deserialize(data: Dictionary) -> void:
 			owned_vehicles.append(vs)
 	var av := str(data.get("active_vehicle", "foot"))
 	active_vehicle = av if (av in owned_vehicles) else "foot"
+	has_pickaxe = bool(data.get("has_pickaxe", false))
+	pickaxe_equipped = bool(data.get("pickaxe_equipped", false)) and has_pickaxe and active_vehicle != "bike"
 
 	if is_instance_valid(EventBus):
 		EventBus.materials_changed.emit()

@@ -82,6 +82,22 @@ func _test_needs_manager() -> void:
 	_check(is_equal_approx(NeedsManager.get_hunger(), 42.5), "NeedsManager deserialize hunger")
 	_check(is_equal_approx(NeedsManager.get_energy(), 63.25), "NeedsManager deserialize energy")
 
+	# Touret +10 energy apply_effects & drink audio stream
+	NeedsManager.set_hunger(55.0)
+	NeedsManager.set_energy(80.0)
+	NeedsManager.apply_effects(0.0, 10.0)
+	_check(is_equal_approx(NeedsManager.get_energy(), 90.0) and is_equal_approx(NeedsManager.get_hunger(), 55.0), "apply_effects(0, 10) restores +10 energy without touching hunger")
+	NeedsManager.set_energy(95.0)
+	NeedsManager.apply_effects(0.0, 10.0)
+	_check(is_equal_approx(NeedsManager.get_energy(), 100.0), "apply_effects(0, 10) clamps energy at 100")
+	var dw_stream := SoundManager.get("drink_water_stream") as AudioStreamWAV
+	_check(dw_stream != null and dw_stream.mix_rate == 44100 and dw_stream.format == AudioStreamWAV.FORMAT_16_BITS and not dw_stream.stereo and dw_stream.data.size() > 0, "SoundManager drink_water_stream is 44.1kHz 16-bit mono WAV")
+	if SoundManager.has_method("play_drink_water"):
+		SoundManager.play_drink_water()
+		_check(SoundManager.foley_player.stream == dw_stream, "SoundManager.play_drink_water plays on foley_player")
+	else:
+		_check(false, "SoundManager.play_drink_water exists")
+
 func _test_fame_manager() -> void:
 	print("\n-- FameManager --")
 	FameManager.reset()
@@ -233,6 +249,45 @@ func _test_borgo_3d_integrity() -> void:
 		var q := PhysicsRayQueryParameters3D.create(c[1], c[2], 1)
 		var hit := space.intersect_ray(q)
 		_check(hit.is_empty(), "Corridor clear: " + str(c[0]))
+
+	# 6 Toret nei 6 borghetti: mesh, acqua, collider & +10 Energia
+	var t_names := ["Touret_SanCarlo", "Touret_Parco", "Touret_Miniera", "Touret_Valdocco", "Touret_Mercato", "Touret_BorgoPo"]
+	var t_ics: Array[Node] = []
+	for tn in t_names:
+		var tnode := street.find_child(tn, true, false) as Node3D
+		var glb := tnode.get_node_or_null("GlbInstance") as Node3D if tnode else null
+		var solid := tnode.get_node_or_null("Col_stone") as StaticBody3D if tnode else null
+		var ic := tnode.get_node_or_null("TouretInteractable") as Interactable3D if tnode else null
+		var wp := tnode.get_node_or_null("WaterParticles") as CPUParticles3D if tnode else null
+		var ws := tnode.get_node_or_null("WaterStream") as MeshInstance3D if tnode else null
+		var wb := tnode.get_node_or_null("WaterBasin") as MeshInstance3D if tnode else null
+		_check(tnode != null and absf(tnode.global_position.y) < 0.02 and glb != null, "Toret grounded & GLB loaded: " + tn)
+		_check(solid != null and solid.collision_layer == 1 and ic != null and ic.collision_layer == 2 and ic.is_interactable, "Toret colliders & interactable valid: " + tn)
+		_check(wp != null and wp.emitting and ws != null and wb != null, "Toret water stream, basin & droplets active: " + tn)
+		if tnode != null and ic != null:
+			t_ics.append(ic)
+			var spout_dir := Vector3(cos(tnode.rotation.y), 0.0, -sin(tnode.rotation.y))
+			var rq := PhysicsRayQueryParameters3D.create(tnode.global_position + spout_dir * 1.8 + Vector3(0, 1.0, 0), tnode.global_position + Vector3(0, 0.9, 0), 3)
+			var rhit := space.intersect_ray(rq)
+			_check(not rhit.is_empty() and rhit["collider"] == ic, "Toret interaction ray (mask=3) hits TouretInteractable first: " + tn)
+
+	if t_ics.size() >= 2:
+		var ic0 := t_ics[0] as Interactable3D
+		var ic1 := t_ics[1] as Interactable3D
+		NeedsManager.set_hunger(55.0)
+		NeedsManager.set_energy(80.0)
+		ic0.interact(null)
+		_check(is_equal_approx(NeedsManager.get_energy(), 90.0) and is_equal_approx(NeedsManager.get_hunger(), 55.0) and float(ic0.call("get_cooldown_remaining")) > 14.0, "Drinking from Toret restores +10 energy & starts cooldown")
+		ic0.interact(null)
+		_check(is_equal_approx(NeedsManager.get_energy(), 90.0), "Toret cooldown prevents instant double-drink")
+		ic0._process(16.0)
+		_check(is_equal_approx(float(ic0.call("get_cooldown_remaining")), 0.0), "Toret cooldown expires cleanly after 16s")
+		NeedsManager.set_energy(95.0)
+		ic0.interact(null)
+		_check(is_equal_approx(NeedsManager.get_energy(), 100.0), "Toret drink clamps energy at 100")
+		NeedsManager.set_energy(100.0)
+		ic1.interact(null)
+		_check(is_equal_approx(NeedsManager.get_energy(), 100.0) and is_equal_approx(float(ic1.call("get_cooldown_remaining")), 0.0), "Toret full-energy guard does not consume cooldown")
 
 	world.queue_free()
 	await get_tree().process_frame

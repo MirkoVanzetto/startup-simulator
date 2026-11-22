@@ -33,7 +33,9 @@ MH_ASSET_DIR = (
     "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p/"
     "bacc9f0b-1921-49ab-9a99-c6feb4c7fe94/scratch/mh_assets"
 )
-OUT_DIR = "/home/antigravity/startup-simulator/assets/models/characters"
+OUT_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "assets", "models", "characters")
+)
 
 # 21-bone clean game skeleton collapsing MakeHuman's 53 game_engine bones (no 30 finger/toe micro-bones)
 BONE_HIERARCHY: List[Tuple[str, Optional[str], str]] = [
@@ -607,8 +609,8 @@ class CharacterMeshBuilder:
             r0, r1 = pi * segs, (pi + 1) * segs
             for s in range(segs):
                 sn = (s + 1) % segs
-                all_t.append([r0 + s, r0 + sn, r1 + sn])
-                all_t.append([r0 + s, r1 + sn, r1 + s])
+                all_t.append([r0 + s, r1 + sn, r0 + sn])
+                all_t.append([r0 + s, r1 + s, r1 + sn])
 
         va = np.array(all_v, dtype=np.float64)
         ta = np.array(all_t, dtype=np.int32)
@@ -766,6 +768,8 @@ def assemble_archetype(mh: MHBaseData, cfg: Dict) -> CharacterMeshBuilder:
     # Measure true cranial width ABOVE eye height so ears do not inflate hair crown / hat radii!
     skull_only = head_only[head_only[:, 1] > float(l_eye_c[1]) + 0.024]
     rx_skull = float(skull_only[:, 0].max() - skull_only[:, 0].min()) * 0.5 if len(skull_only) > 10 else 0.070
+    rz_skull = float(skull_only[:, 2].max() - skull_only[:, 2].min()) * 0.5 if len(skull_only) > 10 else rx_skull * 1.18
+    skull_z_mid = float((skull_only[:, 2].min() + skull_only[:, 2].max()) * 0.5) if len(skull_only) > 10 else float((head_only[:, 2].min() + head_only[:, 2].max()) * 0.5)
     rx_head = rx_skull
     head_top_y = float(head_only[:, 1].max())
     head_z_min = float(head_only[:, 2].min())
@@ -1654,8 +1658,8 @@ def assemble_archetype(mh: MHBaseData, cfg: Dict) -> CharacterMeshBuilder:
             is_nape_sideburns
             & (~is_ear_quad)
             & (qc[:, 1] >= jaw_line_y)
-            & (qc[:, 2] < float(l_eye_c[2]) - 0.056)
-            & (qc[:, 1] <= crown_band_y - 0.022)
+            & (qc[:, 2] < float(l_eye_c[2]) - 0.044)
+            & (qc[:, 1] <= crown_band_y + 0.004)
         )
         hair_cap_offset = 0.0018
     else:
@@ -1695,17 +1699,83 @@ def assemble_archetype(mh: MHBaseData, cfg: Dict) -> CharacterMeshBuilder:
             (0.004, 0.092, 0.0),
         ], sx=1.04, sz=1.14, segs=24, pleat_count=14, pleat_amp=0.005, rot_xyz=(-0.10, 0.0, -0.08), rigid_bone="head")
     elif hat == "hardhat":
-        hh_o = np.array([0.0, crown_band_y + 0.004, head_z_mid + 0.002])
-        cb.add_lathe_pleated("hat", hh_o, [
-            (rx_skull * 1.10, -0.006, 0.0),
-            (rx_skull * 1.22, 0.012, 0.0),
-            (rx_skull * 1.22, 0.038, 0.0),
-            (rx_skull * 1.06, 0.072, 0.0),
-            (rx_skull * 0.62, 0.100, 0.0),
-            (0.004, 0.110, 0.0),
-        ], sx=1.04, sz=1.18, segs=22, pleat_amp=0.0, rigid_bone="head")
-        cb.add_ellipsoid("hat", hh_o + np.array([0.0, 0.056, 0.0]), (0.015, 0.056, 0.098), rings=5, segs=10, rigid_bone="head")
-        cb.add_ellipsoid("hat", hh_o + np.array([0.0, 0.008, 0.102]), (0.088, 0.010, 0.048), rings=5, segs=12, rot_xyz=(0.14, 0.0, 0.0), rigid_bone="head")
+        hh_o = np.array([0.0, crown_band_y - 0.002, skull_z_mid])
+        hh_sx = 1.07
+        hh_sz = max(1.18, (rz_skull / max(rx_skull, 0.05)) * 1.09)
+        hh_tilt = -0.06
+        ct_hh, st_hh = math.cos(hh_tilt), math.sin(hh_tilt)
+
+        def hh_xform(local_p: np.ndarray) -> np.ndarray:
+            x, y, z = local_p
+            return hh_o + np.array([x, y * ct_hh - z * st_hh, y * st_hh + z * ct_hh], dtype=np.float64)
+
+        # 1. Calotta anatomica lucida in ABS giallo industriale (con svasatura protettiva sul bordo)
+        cb.add_lathe_pleated("hat_hardhat", hh_o, [
+            (rx_skull * 1.24, -0.011, 0.0),
+            (rx_skull * 1.19,  0.003, 0.0),
+            (rx_skull * 1.21,  0.022, 0.0),
+            (rx_skull * 1.19,  0.046, 0.0),
+            (rx_skull * 1.11,  0.068, 0.0),
+            (rx_skull * 0.93,  0.088, 0.0),
+            (rx_skull * 0.67,  0.104, 0.0),
+            (rx_skull * 0.35,  0.114, 0.0),
+            (0.004,            0.118, 0.0),
+        ], sx=hh_sx, sz=hh_sz, segs=28, pleat_amp=0.0, rot_xyz=(hh_tilt, 0.0, 0.0), rigid_bone="head")
+
+        # 2. Visiera frontale curva integrata a becco (nessuna ellissoide piatta staccata)
+        brim_rows, brim_cols = 4, 15
+        brim_grid = np.zeros((brim_rows, brim_cols, 3), dtype=np.float64)
+        for ri in range(brim_rows):
+            rt = float(ri) / float(brim_rows - 1)
+            for ci in range(brim_cols):
+                ang = math.radians(-58.0 + 116.0 * float(ci) / float(brim_cols - 1))
+                taper = max(0.0, math.cos(ang * 1.25)) ** 1.15
+                r_base = rx_skull * (1.20 + 0.04 * (1.0 - rt))
+                proj = rt * (0.004 + 0.044 * taper)
+                lx = math.sin(ang) * (r_base * hh_sx + proj * 0.35)
+                lz = math.cos(ang) * (r_base * hh_sz) + proj * math.cos(ang * 0.45)
+                ly = -0.009 - rt * (0.011 * (0.45 + 0.55 * taper))
+                brim_grid[ri, ci] = hh_xform(np.array([lx, ly, lz], dtype=np.float64))
+        cb.add_quad_grid("hat_hardhat", brim_grid, thickness=0.0065, rigid_bone="head")
+
+        # 3. Nervature strutturali sul dorso del casco (cresta centrale + 2 nervature laterali)
+        rib_specs = [(0.0, 0.011, 0.006), (-0.032, 0.006, 0.0045), (0.032, 0.006, 0.0045)]
+        for rx_off, ry_lift, r_tube in rib_specs:
+            rib_pts: List[List[float]] = []
+            rib_rads: List[float] = []
+            for ki in range(9):
+                a = math.radians(-68.0 + 138.0 * float(ki) / 8.0)
+                ca, sa = math.cos(a), math.sin(a)
+                lx = rx_off * (0.55 + 0.45 * ca)
+                lz = sa * (rx_skull * 1.10 * hh_sz) * (1.0 - 0.08 * (rx_off != 0.0))
+                ly = 0.022 + ca * (0.095 + ry_lift)
+                rib_pts.append(hh_xform(np.array([lx, ly, lz], dtype=np.float64)).tolist())
+                rib_rads.append(r_tube * (0.65 + 0.35 * ca))
+            cb.add_tube("hat_hardhat", rib_pts, rib_rads, rings=7, cap=True, rigid_bone="head")
+
+        # 4. Guarnizione bordo in gomma scura + fascia elastica porta-lampada
+        cb.add_lathe_pleated("hat_trim", hh_o, [
+            (rx_skull * 1.245, -0.014, 0.0),
+            (rx_skull * 1.265, -0.009, 0.0),
+            (rx_skull * 1.255, -0.002, 0.0),
+        ], sx=hh_sx, sz=hh_sz, segs=28, pleat_amp=0.0, rot_xyz=(hh_tilt, 0.0, 0.0), rigid_bone="head")
+        cb.add_lathe_pleated("hat_trim", hh_o, [
+            (rx_skull * 1.235, 0.012, 0.0),
+            (rx_skull * 1.245, 0.020, 0.0),
+            (rx_skull * 1.235, 0.028, 0.0),
+        ], sx=hh_sx, sz=hh_sz, segs=28, pleat_amp=0.0, rot_xyz=(hh_tilt, 0.0, 0.0), rigid_bone="head")
+        for side_s in (-1.0, 1.0):
+            clip_c = hh_xform(np.array([side_s * rx_skull * 1.245 * hh_sx, 0.020, 0.0], dtype=np.float64))
+            cb.add_ellipsoid("hat_bezel", clip_c, (0.005, 0.011, 0.014), rings=5, segs=8, rot_xyz=(hh_tilt, 0.0, 0.0), rigid_bone="head")
+
+        # 5. Lampada frontale da minatore (supporto scuro, ghiera metallica e lente LED luminosa)
+        lamp_z = rx_skull * 1.225 * hh_sz
+        lamp_c = hh_xform(np.array([0.0, 0.022, lamp_z + 0.010], dtype=np.float64))
+        cb.add_ellipsoid("hat_trim", lamp_c, (0.022, 0.016, 0.018), rings=6, segs=12, rot_xyz=(0.12, 0.0, 0.0), rigid_bone="head")
+        bezel_c = hh_xform(np.array([0.0, 0.021, lamp_z + 0.022], dtype=np.float64))
+        cb.add_ellipsoid("hat_bezel", bezel_c, (0.016, 0.014, 0.009), rings=6, segs=12, rot_xyz=(0.12, 0.0, 0.0), rigid_bone="head")
+        lens_c = hh_xform(np.array([0.0, 0.020, lamp_z + 0.026], dtype=np.float64))
+        cb.add_ellipsoid("hat_lamp", lens_c, (0.013, 0.011, 0.006), rings=6, segs=12, rot_xyz=(0.12, 0.0, 0.0), rigid_bone="head")
     else:
         # Compact skull-hugged hair silhouettes (strictly within cranial outline -> smooth contours, zero horn bumps)
         crown_top_z = head_z_mid - 0.010

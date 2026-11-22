@@ -22,12 +22,12 @@ extends Interactable3D
 var _anim_time: float = 0.0
 var _visual_node: Node3D = null
 var _stored_col_layer: int = 1
-var _extract_active: bool = false
-var _extract_timer: float = 0.0
-var _extract_duration: float = 2.0
-var _extract_player: Node = null
-var _extract_hit_idx: int = 0
-var _extract_crit_awarded: bool = false
+var max_hits: int = 3
+var hits_remaining: int = 3
+var _respawn_timer: float = 0.0
+var respawn_duration: float = 15.0
+var _shake_t: float = 0.0
+var _crystal_regrow_scale: float = 1.0
 
 func _resolve_visual_node() -> Node3D:
 	if not is_instance_valid(_visual_node):
@@ -74,7 +74,6 @@ func _process(delta: float) -> void:
 	elif station_type == "drone_helipad" and is_instance_valid(vnode) and vnode.visible:
 		var p2_h := vnode.get_node_or_null("Part2") as Node3D
 		if is_instance_valid(TechOpsManager) and not TechOpsManager.active_drone_mission.is_empty():
-			# Volo in circuito ellittico panoramico sopra Lab Droni / Borgo Po con rotori ad alta velocità
 			var ang := _anim_time * 1.15
 			var nx := cos(ang) * 2.8
 			var nz := sin(ang) * 1.9
@@ -94,50 +93,24 @@ func _process(delta: float) -> void:
 					var rs := p2_h.get_node_or_null("Rotor_%d" % ri) as Node3D
 					if rs:
 						rs.rotation.y += delta * 3.0 * (1.0 if ri % 2 == 0 else -1.0)
-	elif station_type == "extraction_node" and _extract_active:
-		if is_instance_valid(GameManager) and GameManager.current_state != GameManager.GameState.FIRST_PERSON:
-			_cancel_extraction()
-			return
-		if is_instance_valid(_extract_player) and _extract_player is Node3D:
-			if (_extract_player as Node3D).global_position.distance_to(global_position) > 4.2:
-				_cancel_extraction()
-				return
-		_extract_timer += delta
-		var p := clampf(_extract_timer / maxf(_extract_duration, 0.01), 0.0, 1.0)
-		var pick_anim := get_node_or_null("PickaxeAnim") as Node3D
-		var pick_pivot := get_node_or_null("PickaxeAnim/PickaxePivot") as Node3D
-		if pick_anim:
-			pick_anim.visible = true
-		if pick_pivot:
-			var beat := fmod(p * 3.0, 1.0)
-			var swing_ang := 0.0
-			if beat < 0.62:
-				swing_ang = lerpf(-0.15, 0.72, beat / 0.62)
-			elif beat < 0.84:
-				swing_ang = lerpf(0.72, -0.78, (beat - 0.62) / 0.22)
-			else:
-				swing_ang = lerpf(-0.78, -0.15, (beat - 0.84) / 0.16)
-			pick_pivot.rotation = Vector3(-0.35 + swing_ang, -0.58, 0.24)
-		var strike_ts := [0.25, 0.55, 0.85]
-		while _extract_hit_idx < strike_ts.size() and p >= float(strike_ts[_extract_hit_idx]):
-			_extract_hit_idx += 1
-			var sparks := get_node_or_null("MiningSparks") as CPUParticles3D
-			if sparks:
-				sparks.emitting = false
-				sparks.restart()
-				sparks.emitting = true
-			if is_instance_valid(SoundManager) and SoundManager.has_method("play_pickaxe_hit"):
-				SoundManager.play_pickaxe_hit(false)
-			if is_instance_valid(vnode):
-				vnode.scale = Vector3.ONE * 1.35
-		if is_instance_valid(vnode):
-			vnode.scale = vnode.scale.lerp(Vector3.ONE, clampf(delta * 10.0, 0.0, 1.0))
-		var in_sweet := (p >= 0.55 and p <= 0.88)
-		var info := "⚡ COLPO CRITICO ATTIVO! (+1 Bonus)" if _extract_crit_awarded else ("[E] Colpo Preciso Ora! (+1 Bonus)" if in_sweet else "Estrazione filone...")
-		if is_instance_valid(EventBus) and EventBus.has_signal("extraction_progress_changed"):
-			EventBus.extraction_progress_changed.emit(true, station_title if station_title != "" else "Filone Minerario", p, in_sweet, info)
-		if p >= 1.0:
-			_complete_extraction()
+	elif station_type == "extraction_node":
+		var crystals := get_node_or_null("CrystalsRoot") as Node3D
+		if _respawn_timer > 0.0:
+			_respawn_timer = maxf(0.0, _respawn_timer - maxf(delta, 0.0))
+			if _respawn_timer <= 0.0:
+				hits_remaining = max_hits
+				_crystal_regrow_scale = 0.2
+				_sync_crystal_clusters()
+		if _crystal_regrow_scale < 1.0:
+			_crystal_regrow_scale = minf(1.0, _crystal_regrow_scale + delta * 3.5)
+			if crystals:
+				crystals.scale = Vector3.ONE * _crystal_regrow_scale
+		if _shake_t > 0.0:
+			_shake_t = maxf(0.0, _shake_t - delta)
+			if crystals:
+				crystals.position = Vector3(sin(_anim_time * 55.0) * 0.04 * (_shake_t / 0.22), -0.9, cos(_anim_time * 48.0) * 0.04 * (_shake_t / 0.22))
+		elif crystals:
+			crystals.position = Vector3(0.0, -0.9, 0.0)
 
 func get_prompt() -> String:
 	if not is_interactable:
@@ -146,17 +119,25 @@ func get_prompt() -> String:
 		return prompt_message
 
 	match station_type:
+		"pickaxe_pickup":
+			if not TechOpsManager.has_pickaxe:
+				return "[E] ⛏ Prendi Piccone da Miniera (Impugna in mano)"
+			if TechOpsManager.is_pickaxe_equipped():
+				return "[E] ⛏ Riponi Piccone nella Rastrelliera ([Q]/[1] per alternare)"
+			return "[E] ⛏ Impugna Piccone da Miniera ([Q]/[1])"
+
 		"extraction_node":
-			if _extract_active:
-				var p := clampf(_extract_timer / maxf(_extract_duration, 0.01), 0.0, 1.0)
-				if not _extract_crit_awarded and p >= 0.55 and p <= 0.88:
-					return "⛏ [E] COLPO PRECISO ORA! (+1 Bonus)"
-				return "⛏ Estrazione in corso... %d%%" % int(roundf(p * 100.0))
+			if not TechOpsManager.has_pickaxe:
+				return "⛏ Prendi prima il Piccone alla rastrelliera vicino all'Ing. Ferrero!"
+			if _respawn_timer > 0.0:
+				return "⛏ %s · Cristalli in rigenerazione (%ds)" % [station_title if station_title != "" else "Filone", int(ceilf(_respawn_timer))]
 			var cur := TechOpsManager.get_carried_total()
 			var cap := TechOpsManager.get_max_carry_capacity()
 			if cur >= cap:
 				return "[Cassa Piena %d/%d] Consegna alla Raffineria Miniera Alpina" % [cur, cap]
-			return "[E] Estrai da %s (Cassa: %d/%d)" % [station_title if station_title != "" else "Filone Minerario", cur, cap]
+			return "[Click Sx / E] ⛏ Spacca %s (%d/%d Cristalli · Cassa: %d/%d)" % [
+				station_title if station_title != "" else "Filone Minerario", hits_remaining, max_hits, cur, cap
+			]
 
 		"processing_station":
 			if TechOpsManager.active_incidents.has("inc_power_dip"):
@@ -241,86 +222,90 @@ func _format_reqs(reqs: Dictionary) -> String:
 		parts.append("%s %d/%d" % [TechOpsManager.get_material_short(str(k)), have, need])
 	return ", ".join(parts)
 
-func _start_extraction(player: Node) -> void:
-	if TechOpsManager.get_carried_total() >= TechOpsManager.get_max_carry_capacity():
-		TechOpsManager.extract_from_node(node_id)
-		return
-	if is_instance_valid(NeedsManager) and NeedsManager.get_energy() < 5.0:
-		TechOpsManager.extract_from_node(node_id)
-		return
-	var lv := 0
-	if TechOpsManager.has_method("get_tech_level"):
-		lv = int(TechOpsManager.call("get_tech_level", "tech_extraction"))
-	elif TechOpsManager.has_method("get_tech_rank"):
-		lv = int(TechOpsManager.call("get_tech_rank", "tech_extraction"))
-	else:
-		var tdict = TechOpsManager.get("tech_levels")
-		if tdict == null:
-			tdict = TechOpsManager.get("tech_ranks")
-		if typeof(tdict) == TYPE_DICTIONARY:
-			lv = int((tdict as Dictionary).get("tech_extraction", 0))
-	_extract_duration = clampf(2.0 - float(lv) * 0.25, 1.25, 2.0)
-	_extract_active = true
-	_extract_timer = 0.0
-	_extract_hit_idx = 0
-	_extract_crit_awarded = false
-	_extract_player = player
-	var pick_anim := get_node_or_null("PickaxeAnim") as Node3D
-	if pick_anim:
-		pick_anim.visible = true
-	if is_instance_valid(EventBus) and EventBus.has_signal("extraction_progress_changed"):
-		EventBus.extraction_progress_changed.emit(true, station_title if station_title != "" else "Filone Minerario", 0.0, false, "Estrazione filone...")
+func _sync_crystal_clusters() -> void:
+	var crystals := get_node_or_null("CrystalsRoot") as Node3D
+	if crystals:
+		crystals.visible = (hits_remaining > 0)
+		for ci in range(3):
+			var cl := crystals.get_node_or_null("CrystalCluster_%d" % ci) as Node3D
+			if cl:
+				cl.visible = (hits_remaining >= ci + 1)
+	var yi := get_node_or_null("YieldIcon") as Node3D
+	if yi:
+		yi.visible = (hits_remaining > 0)
 
-func _cancel_extraction() -> void:
-	_extract_active = false
-	_extract_timer = 0.0
-	_extract_player = null
-	var pick_anim := get_node_or_null("PickaxeAnim") as Node3D
-	if pick_anim:
-		pick_anim.visible = false
-	var vnode := _resolve_visual_node()
-	if is_instance_valid(vnode):
-		vnode.scale = Vector3.ONE
-	if is_instance_valid(EventBus) and EventBus.has_signal("extraction_progress_changed"):
-		EventBus.extraction_progress_changed.emit(false, "", 0.0, false, "")
+func strike_with_pickaxe(hit_pos: Vector3 = Vector3.ZERO, _hit_normal: Vector3 = Vector3.UP, _player: Node = null) -> bool:
+	if station_type != "extraction_node" or not is_instance_valid(TechOpsManager):
+		return false
+	if not TechOpsManager.has_pickaxe:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Nessun Piccone",
+				"Prendi prima il Piccone alla rastrelliera vicino all'Ing. Ferrero!",
+				"warning"
+			)
+		return false
+	if not TechOpsManager.is_pickaxe_equipped():
+		return false
+	if _respawn_timer > 0.0 or hits_remaining <= 0:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Filone Esaurito",
+				"I cristalli si rigenerano tra %d secondi." % maxi(1, int(ceilf(_respawn_timer))),
+				"info"
+			)
+		return false
 
-func _complete_extraction() -> void:
-	var was_crit := _extract_crit_awarded
-	_extract_active = false
-	_extract_timer = 0.0
-	_extract_player = null
-	var pick_anim := get_node_or_null("PickaxeAnim") as Node3D
-	if pick_anim:
-		pick_anim.visible = false
-	var vnode := _resolve_visual_node()
-	if is_instance_valid(vnode):
-		vnode.scale = Vector3.ONE
-	if is_instance_valid(EventBus) and EventBus.has_signal("extraction_progress_changed"):
-		EventBus.extraction_progress_changed.emit(false, "", 0.0, false, "")
+	var will_shatter := (hits_remaining <= 1)
+	var res: Dictionary = TechOpsManager.extract_chip_from_node(node_id, will_shatter)
+	if not bool(res.get("ok", false)):
+		return false
+
+	hits_remaining = maxi(0, hits_remaining - 1)
+	_shake_t = 0.22
+	if hits_remaining <= 0:
+		_respawn_timer = respawn_duration
+	_sync_crystal_clusters()
+
 	var sparks := get_node_or_null("MiningSparks") as CPUParticles3D
+	var debris := get_node_or_null("ChipDebris") as CPUParticles3D
+	if hit_pos != Vector3.ZERO:
+		var local_hit := to_local(hit_pos)
+		if local_hit.length() <= 2.2:
+			if sparks:
+				sparks.position = local_hit
+			if debris:
+				debris.position = local_hit
 	if sparks:
 		sparks.emitting = false
 		sparks.restart()
 		sparks.emitting = true
-	var ok := TechOpsManager.extract_from_node(node_id)
-	if ok and was_crit and TechOpsManager.get_carried_total() < TechOpsManager.get_max_carry_capacity():
-		var crit_mat := "copper" if node_id == "node_copper" else ("silicon" if node_id == "node_silicon" else "aluminum")
-		var cm = TechOpsManager.get("carried_materials")
-		if typeof(cm) == TYPE_DICTIONARY:
-			var cmd := cm as Dictionary
-			cmd[crit_mat] = int(cmd.get(crit_mat, 0)) + 1
-			if is_instance_valid(EventBus):
-				EventBus.materials_changed.emit()
-				EventBus.notification_posted.emit("Colpo Critico", "+1 %s bonus!" % TechOpsManager.get_material_short(crit_mat), "success")
+	if debris:
+		debris.emitting = false
+		debris.restart()
+		debris.emitting = true
 	if is_instance_valid(SoundManager) and SoundManager.has_method("play_pickaxe_hit"):
-		SoundManager.play_pickaxe_hit(was_crit)
+		SoundManager.play_pickaxe_hit(will_shatter)
+
 	_refresh_visuals()
+	return true
 
 func _on_interact(_player: Node) -> void:
 	if not is_instance_valid(TechOpsManager):
 		return
 
 	match station_type:
+		"pickaxe_pickup":
+			if not TechOpsManager.has_pickaxe:
+				TechOpsManager.acquire_pickaxe(true)
+			else:
+				TechOpsManager.toggle_pickaxe_equipped()
+			_refresh_visuals()
+
 		"extraction_node":
 			if _player == null:
 				var sparks := get_node_or_null("MiningSparks") as CPUParticles3D
@@ -330,21 +315,25 @@ func _on_interact(_player: Node) -> void:
 					sparks.emitting = true
 				TechOpsManager.extract_from_node(node_id)
 				_refresh_visuals()
-			elif _extract_active:
-				var p := clampf(_extract_timer / maxf(_extract_duration, 0.01), 0.0, 1.0)
-				if not _extract_crit_awarded and p >= 0.52 and p <= 0.90:
-					_extract_crit_awarded = true
-					var sparks := get_node_or_null("MiningSparks") as CPUParticles3D
-					if sparks:
-						sparks.emitting = false
-						sparks.restart()
-						sparks.emitting = true
-					if is_instance_valid(SoundManager) and SoundManager.has_method("play_pickaxe_hit"):
-						SoundManager.play_pickaxe_hit(true)
-					if is_instance_valid(EventBus) and EventBus.has_signal("extraction_progress_changed"):
-						EventBus.extraction_progress_changed.emit(true, station_title if station_title != "" else "Filone Minerario", p, true, "⚡ COLPO CRITICO ATTIVO! (+1 Bonus)")
+				return
+			if not TechOpsManager.has_pickaxe:
+				if is_instance_valid(SoundManager):
+					SoundManager.play_ui_error()
+				if is_instance_valid(EventBus):
+					EventBus.notification_posted.emit(
+						"Piccone Richiesto",
+						"Prendi prima il Piccone da Miniera alla rastrelliera vicino all'Ing. Ferrero!",
+						"warning"
+					)
+				return
+			if not TechOpsManager.is_pickaxe_equipped():
+				TechOpsManager.set_pickaxe_equipped(true)
+				if not TechOpsManager.is_pickaxe_equipped():
+					return
+			if _player.has_method("trigger_pickaxe_swing"):
+				_player.call("trigger_pickaxe_swing")
 			else:
-				_start_extraction(_player)
+				strike_with_pickaxe(global_position, Vector3.UP, _player)
 
 		"processing_station":
 			if TechOpsManager.active_incidents.has("inc_power_dip"):
@@ -534,10 +523,19 @@ func _open_bus_stop_dialogue() -> void:
 	EventBus.dialogue_started.emit("Fermata Autobus GTT Torino", lines, choices)
 
 func _refresh_visuals() -> void:
+	if not is_instance_valid(TechOpsManager):
+		return
+	if station_type == "extraction_node":
+		_sync_crystal_clusters()
+		return
 	var vnode := _resolve_visual_node()
-	if not is_instance_valid(TechOpsManager) or not is_instance_valid(vnode):
+	if not is_instance_valid(vnode):
 		return
 	match station_type:
+		"pickaxe_pickup":
+			var rack_pick := vnode.get_node_or_null("RackPickaxeMesh") as Node3D
+			if rack_pick:
+				rack_pick.visible = not TechOpsManager.is_pickaxe_equipped()
 		"robot_pad":
 			var built := TechOpsManager.is_robot_built(robot_slot)
 			vnode.visible = built

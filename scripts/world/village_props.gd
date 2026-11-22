@@ -1241,10 +1241,10 @@ static func _add_ogr_desk_island(m: StyleMesh, center: Vector3, w: float, d: flo
 			# Sedia girevole con schienale arancione OGR
 			var cz: float = pz + face_sign * 0.70
 			m.cyl("iron", center + Vector3(px, 0.0, cz), 0.26, 0.04, 0.14, 5)
-			m.cyl("iron", center + Vector3(px, 0.14, cz), 0.032, 0.032, 0.32, 8)
-			m.box("gaming_black", center + Vector3(px, 0.47, cz), Vector3(0.44, 0.06, 0.44), {"col": true})
-			m.box("ogr_orange", center + Vector3(px, 0.79, cz + face_sign * 0.20), Vector3(0.42, 0.56, 0.06))
-			m.box("iron", center + Vector3(px, 0.79, cz + face_sign * 0.235), Vector3(0.44, 0.58, 0.025))
+			m.cyl("iron", center + Vector3(px, 0.14, cz), 0.032, 0.032, 0.28, 8)
+			m.box("gaming_black", center + Vector3(px, 0.43, cz), Vector3(0.44, 0.06, 0.44), {"col": true})
+			m.box("ogr_orange", center + Vector3(px, 0.75, cz + face_sign * 0.20), Vector3(0.42, 0.56, 0.06))
+			m.box("iron", center + Vector3(px, 0.75, cz + face_sign * 0.235), Vector3(0.44, 0.58, 0.025))
 
 static func add_ogr_hall(sm: StyleMesh, center: Vector3, rot: float = 0.0) -> void:
 	var m := StyleMesh.new()
@@ -1509,28 +1509,12 @@ static func add_minecart_body(sm: StyleMesh, ore_mat: String = "ore_copper") -> 
 
 static func add_ore_vein_outcrop(sm: StyleMesh, pos: Vector3, ore_mat: String = "ore_copper", rot: float = 0.0) -> void:
 	var m := StyleMesh.new()
-	# Massiccio roccioso di cava stratificato con venature minerali angolari (niente capsule arrotondate né coperchi gialli!)
+	# Massiccio roccioso di cava stratificato con venatura incassata (i cristalli spaccabili vengono montati su BreakableClusters)
 	m.blob("quarry_rock", Vector3(0, 0.42, 0), Vector3(1.18, 0.50, 0.96), 5, 9, 0.25, 31)
 	m.blob("quarry_slate", Vector3(-0.56, 0.62, -0.18), Vector3(0.70, 0.58, 0.62), 4, 8, 0.24, 41)
 	m.blob("quarry_slate", Vector3(0.58, 0.34, 0.26), Vector3(0.56, 0.36, 0.50), 4, 7, 0.24, 53)
 	m.add_collider_box(Vector3(0, 0.58, 0), Vector3(2.10, 1.18, 1.70))
-
-	# Cristalli sfaccettati a prisma esagonale che emergono dalle spaccature della roccia
-	var seams := [
-		[Vector3(-0.24, 0.72, 0.24), Vector3(-0.46, 1.06, 0.42), 0.095],
-		[Vector3(-0.02, 0.78, 0.06), Vector3(-0.08, 1.24, 0.22), 0.115],
-		[Vector3(0.22, 0.70, 0.28), Vector3(0.42, 1.04, 0.46), 0.090],
-		[Vector3(0.08, 0.62, -0.22), Vector3(0.26, 0.98, -0.34), 0.085],
-		[Vector3(-0.34, 0.66, -0.14), Vector3(-0.54, 0.96, -0.28), 0.080],
-	]
-	for cr in seams:
-		var p0: Vector3 = cr[0]
-		var p1: Vector3 = cr[1]
-		var r0: float = float(cr[2])
-		var mid := p0.lerp(p1, 0.68)
-		m.tube_path(ore_mat, [p0, mid, p1], [r0, r0 * 0.84, 0.008], 5, false)
-	# Venatura metallica incastonata nella fronte rocciosa
-	m.box(ore_mat, Vector3(0.05, 0.56, 0.42), Vector3(0.68, 0.14, 0.48), {"rot": 0.38})
+	m.box(ore_mat, Vector3(0.05, 0.54, 0.40), Vector3(0.56, 0.12, 0.40), {"rot": 0.38})
 
 	# Cassetta mineraria in legno scuro con rinforzi in ferro + cavalletto faro alogeno
 	m.box("mine_timber", Vector3(-1.14, 0.22, 0.52), Vector3(0.56, 0.38, 0.40), {"col": true})
@@ -1540,6 +1524,22 @@ static func add_ore_vein_outcrop(sm: StyleMesh, pos: Vector3, ore_mat: String = 
 	m.box("iron_dark", Vector3(1.18, 1.30, -0.45), Vector3(0.24, 0.18, 0.18), {"rot": -0.5})
 	m.box("lamp_glow", Vector3(1.11, 1.30, -0.38), Vector3(0.18, 0.14, 0.04), {"rot": -0.5})
 	_merge_transformed(sm, m, pos, rot)
+
+static func add_ore_crystal_cluster_mesh(ore_mat: String, cluster_idx: int) -> ArrayMesh:
+	var m := StyleMesh.new()
+	var specs := [
+		[[Vector3(-0.30, 0.70, 0.22), Vector3(-0.52, 1.12, 0.42), 0.105], [Vector3(-0.18, 0.68, 0.36), Vector3(-0.28, 0.98, 0.58), 0.075]],
+		[[Vector3(-0.02, 0.76, 0.04), Vector3(-0.08, 1.30, 0.22), 0.125], [Vector3(0.10, 0.70, -0.18), Vector3(0.26, 1.08, -0.34), 0.090]],
+		[[Vector3(0.24, 0.68, 0.26), Vector3(0.46, 1.10, 0.48), 0.100], [Vector3(-0.36, 0.64, -0.14), Vector3(-0.56, 1.00, -0.28), 0.085]],
+	]
+	var list: Array = specs[cluster_idx % specs.size()]
+	for cr in list:
+		var p0: Vector3 = cr[0]
+		var p1: Vector3 = cr[1]
+		var r0: float = float(cr[2])
+		var mid := p0.lerp(p1, 0.68)
+		m.tube_path(ore_mat, [p0, mid, p1], [r0, r0 * 0.84, 0.008], 5, false)
+	return m.to_mesh(Callable(VillageMaterials, "mat"))
 
 static func add_ore_refinery_static(sm: StyleMesh, pos: Vector3, rot: float = 0.0) -> void:
 	var m := StyleMesh.new()
@@ -1688,14 +1688,100 @@ static func add_spark_particles(parent: Node3D, node_name: String, pos: Vector3,
 	parent.add_child(p)
 	return p
 
+static func add_chip_debris_particles(parent: Node3D, node_name: String, pos: Vector3, chip_col: Color) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = node_name
+	p.position = pos
+	p.amount = 14
+	p.lifetime = 0.65
+	p.one_shot = true
+	p.explosiveness = 0.94
+	p.randomness = 0.45
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.12
+	p.direction = Vector3(0.0, 1.0, 0.35)
+	p.spread = 64.0
+	p.gravity = Vector3(0.0, -11.5, 0.0)
+	p.initial_velocity_min = 2.1
+	p.initial_velocity_max = 4.4
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.15
+	p.angular_velocity_min = -320.0
+	p.angular_velocity_max = 320.0
+
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = chip_col
+	mat.roughness = 0.38
+	mat.metallic = 0.35
+	mat.emission_enabled = true
+	mat.emission = chip_col
+	mat.emission_energy_multiplier = 0.45
+
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.055, 0.045, 0.055)
+	bm.material = mat
+	p.mesh = bm
+	parent.add_child(p)
+	return p
+
 static func add_pickaxe_mesh() -> ArrayMesh:
 	var m := StyleMesh.new()
-	# Piccone da cava con manico in legno e testa curva in acciaio temperato (pivot al manico base)
-	m.capsule_seg("wood_mid", Vector3(0, 0.0, 0), Vector3(0, 0.72, 0), 0.022, 0.024, 8)
-	m.box("iron_dark", Vector3(0, 0.68, 0), Vector3(0.08, 0.08, 0.09))
-	m.capsule_seg("rail_steel", Vector3(0, 0.68, 0.03), Vector3(0, 0.61, 0.30), 0.032, 0.008, 6)
-	m.capsule_seg("rail_steel", Vector3(0, 0.68, -0.03), Vector3(0, 0.63, -0.24), 0.032, 0.024, 6)
+	# Piccone da miniera dettagliato: impugnatura gommata, manico frassino sagomato, ghiera ottonata & punta/scalpello curvi
+	m.cyl("hat_trim", Vector3(0.0, 0.01, 0.0), 0.023, 0.021, 0.22, 10, {"smooth": true})
+	m.cyl("brass", Vector3(0.0, 0.0, 0.0), 0.025, 0.025, 0.022, 10)
+	m.capsule_seg("wood_dark", Vector3(0.0, 0.21, 0.0), Vector3(0.0, 0.72, 0.0), 0.020, 0.025, 10)
+	m.cyl("brass", Vector3(0.0, 0.62, 0.0), 0.027, 0.028, 0.032, 10)
+	m.box("iron_dark", Vector3(0.0, 0.68, 0.0), Vector3(0.088, 0.092, 0.11))
+	m.box("brass", Vector3(0.0, 0.73, 0.0), Vector3(0.064, 0.018, 0.082))
+	m.tube_path("rail_steel", [
+		Vector3(0.0, 0.685, 0.045),
+		Vector3(0.0, 0.675, 0.155),
+		Vector3(0.0, 0.635, 0.255),
+		Vector3(0.0, 0.575, 0.340)
+	], [0.034, 0.028, 0.018, 0.005], 6, true)
+	m.tube_path("rail_steel", [
+		Vector3(0.0, 0.685, -0.045),
+		Vector3(0.0, 0.675, -0.155),
+		Vector3(0.0, 0.642, -0.255)
+	], [0.034, 0.026, 0.016], 6, true)
+	m.box("rail_steel", Vector3(0.0, 0.638, -0.275), Vector3(0.056, 0.014, 0.045), {"rot": 0.0})
 	return m.to_mesh(Callable(VillageMaterials, "mat"))
+
+static func add_first_person_pickaxe_rig(camera: Node3D) -> Node3D:
+	var rig := Node3D.new()
+	rig.name = "FirstPersonToolRig"
+	rig.visible = false
+	camera.add_child(rig)
+
+	var arm := Node3D.new()
+	arm.name = "ArmPivot"
+	arm.position = Vector3(0.32, -0.27, -0.45)
+	arm.rotation = Vector3(-0.12, 0.14, 0.06)
+	rig.add_child(arm)
+
+	var arm_sm := StyleMesh.new()
+	arm_sm.capsule_seg("shirt_sky", Vector3(0.08, -0.24, 0.24), Vector3(0.03, -0.13, 0.11), 0.056, 0.046, 10)
+	arm_sm.capsule_seg("skin_warm", Vector3(0.03, -0.13, 0.11), Vector3(0.0, -0.02, 0.0), 0.040, 0.033, 10)
+	arm_sm.box("skin_warm", Vector3(0.0, -0.01, -0.015), Vector3(0.068, 0.072, 0.082), {"rot": 0.12})
+	arm_sm.capsule_seg("skin_warm", Vector3(-0.026, 0.025, -0.01), Vector3(0.022, 0.022, -0.045), 0.016, 0.013, 6)
+	var arm_mi := MeshInstance3D.new()
+	arm_mi.name = "ArmMesh"
+	arm_mi.mesh = arm_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	arm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arm.add_child(arm_mi)
+
+	var pick_mi := MeshInstance3D.new()
+	pick_mi.name = "PickaxeMesh"
+	pick_mi.mesh = add_pickaxe_mesh()
+	pick_mi.position = Vector3(0.0, -0.07, -0.02)
+	pick_mi.rotation = Vector3(-0.38, PI, 0.18)
+	pick_mi.scale = Vector3.ONE * 0.78
+	pick_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arm.add_child(pick_mi)
+
+	return rig
 
 static func add_fountain_particles(parent: Node3D, node_name: String, pos: Vector3, is_pond: bool = false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -1874,3 +1960,313 @@ static func _merge_transformed(dst: StyleMesh, src: StyleMesh, pos: Vector3, rot
 		nc["pos"] = cp + pos
 		nc["rot"] = float(c.get("rot", 0.0)) + rot
 		dst.colliders.append(nc)
+
+# ------------------------------------------------------------------ Storico Toret (fontanella torinese) & Mole Antonelliana
+const TORET_GLB_PATH := "res://assets/environments/toret.glb"
+const TORET_RAW_MIN_Y := -0.500806
+const TORET_RAW_HEIGHT := 1.001712
+const TOURET_SCRIPT = preload("res://scripts/world/touret_interactable.gd")
+
+static var _toret_scene: PackedScene = null
+static var _toret_tuned_mesh: ArrayMesh = null
+
+static func _get_toret_scene() -> PackedScene:
+	if _toret_scene == null and ResourceLoader.exists(TORET_GLB_PATH):
+		_toret_scene = load(TORET_GLB_PATH) as PackedScene
+	return _toret_scene
+
+static func _get_tuned_toret_mesh(src_mesh: Mesh) -> ArrayMesh:
+	if _toret_tuned_mesh != null:
+		return _toret_tuned_mesh
+	var arr := src_mesh as ArrayMesh
+	if arr == null:
+		return null
+	var dup_m := arr.duplicate(false) as ArrayMesh
+	for si in range(dup_m.get_surface_count()):
+		var mat := dup_m.surface_get_material(si)
+		if mat is StandardMaterial3D:
+			var smat := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+			smat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+			smat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+			smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			smat.cull_mode = BaseMaterial3D.CULL_BACK
+			smat.subsurf_scatter_enabled = false
+			smat.heightmap_enabled = false
+			smat.detail_enabled = false
+			smat.backlight_enabled = false
+			smat.roughness = maxf(smat.roughness, 0.82)
+			if smat.metallic_texture == null:
+				smat.metallic = 0.25
+			else:
+				smat.metallic = 0.85
+			smat.metallic_specular = 0.45
+			dup_m.surface_set_material(si, smat)
+	_toret_tuned_mesh = dup_m
+	return _toret_tuned_mesh
+
+static func add_toret_fountain(parent: Node3D, node_name: String, pos: Vector3, rot_y: float = 0.0, target_height: float = 1.30, label: String = "Toret") -> Node3D:
+	var root := Node3D.new()
+	root.name = node_name
+	root.position = pos
+	root.rotation.y = rot_y
+	parent.add_child(root)
+
+	var scale_factor := target_height / TORET_RAW_HEIGHT
+	var rel := target_height / 1.30
+
+	# 1. Mesh GLB del Toret appoggiata esattamente a Y=0.0 (bocchello verso +X locale)
+	var packed := _get_toret_scene()
+	if packed != null:
+		var glb_inst := packed.instantiate() as Node3D
+		glb_inst.name = "GlbInstance"
+		glb_inst.scale = Vector3.ONE * scale_factor
+		glb_inst.position = Vector3(0.0, -TORET_RAW_MIN_Y * scale_factor, 0.0)
+		for ch in glb_inst.find_children("*", "MeshInstance3D", true, false):
+			var mi := ch as MeshInstance3D
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if mi.mesh != null:
+				var tuned := _get_tuned_toret_mesh(mi.mesh)
+				if tuned != null:
+					mi.mesh = tuned
+		root.add_child(glb_inst)
+
+	# 2. Collider fisico interno (layer 1, raggio colonna < 0.35m così il ray LOS del cone fallback non auto-occlude)
+	var solid := StaticBody3D.new()
+	solid.name = "Col_stone"
+	solid.collision_layer = 1
+	solid.collision_mask = 0
+	solid.set_meta("surface", "stone")
+	var col_shaft := CollisionShape3D.new()
+	col_shaft.position = Vector3(0.0, 0.64 * rel, 0.0)
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.31 * rel
+	cyl.height = 1.28 * rel
+	col_shaft.shape = cyl
+	solid.add_child(col_shaft)
+	var col_plinth := CollisionShape3D.new()
+	col_plinth.position = Vector3(0.0, 0.04 * rel, 0.0)
+	var pbox := BoxShape3D.new()
+	pbox.size = Vector3(1.06 * rel, 0.08 * rel, 0.94 * rel)
+	col_plinth.shape = pbox
+	solid.add_child(col_plinth)
+	root.add_child(solid)
+
+	# 3. Trigger interazione esterno (layer 2, raggio 0.48m > 0.31m e sicuro rispetto a corridoio X=-4.8)
+	var inter := StaticBody3D.new()
+	inter.name = "TouretInteractable"
+	inter.position = Vector3(0.0, 0.69 * rel, 0.0)
+	inter.set_script(TOURET_SCRIPT)
+	inter.set("fountain_id", node_name)
+	inter.set("fountain_label", label)
+	var ics := CollisionShape3D.new()
+	var icyl := CylinderShape3D.new()
+	icyl.radius = 0.48 * rel
+	icyl.height = 1.38 * rel
+	ics.shape = icyl
+	inter.add_child(ics)
+	root.add_child(inter)
+
+	# 4. Getto d'acqua curvo continuo dalla bocca inferiore del torello fino alla griglia di scolo
+	var stream_sm := StyleMesh.new()
+	var arc_pts: Array[Vector3] = []
+	var arc_r: Array[float] = []
+	var p0 := Vector3(0.0130, 0.9926, 0.0) * rel
+	var p1 := Vector3(0.1900, 0.0500, 0.0) * rel
+	var v0y := 0.06 * rel
+	var dy_total := p0.y - p1.y
+	for i in range(9):
+		var t := float(i) / 8.0
+		var x := lerpf(p0.x, p1.x, t)
+		var y := p0.y - v0y * t - (dy_total - v0y) * t * t
+		arc_pts.append(Vector3(x, y, 0.0))
+		arc_r.append(lerpf(0.0095, 0.0155, t) * rel)
+	stream_sm.tube_path("water_spray", arc_pts, arc_r, 8, false, 0.85)
+	var stream_mi := MeshInstance3D.new()
+	stream_mi.name = "WaterStream"
+	stream_mi.mesh = stream_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	stream_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(stream_mi)
+
+	# 5. Bacino / velo d'acqua increspata nella vaschetta di scolo
+	var basin_sm := StyleMesh.new()
+	basin_sm.cyl("water", Vector3(0.185, 0.049, 0.0) * rel, 0.105 * rel, 0.105 * rel, 0.010 * rel, 16, {"smooth": true})
+	var basin_mi := MeshInstance3D.new()
+	basin_mi.name = "WaterBasin"
+	basin_mi.mesh = basin_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	basin_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(basin_mi)
+
+	# 6. Particelle gocce d'acqua dal bocchello
+	var wp := CPUParticles3D.new()
+	wp.name = "WaterParticles"
+	wp.position = Vector3(0.0180, 0.9880, 0.0) * rel
+	wp.amount = 16
+	wp.lifetime = 0.48
+	wp.preprocess = 0.6
+	wp.randomness = 0.30
+	wp.emitting = true
+	wp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wp.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	wp.emission_sphere_radius = 0.012 * rel
+	wp.direction = Vector3(0.95, -0.31, 0.0)
+	wp.spread = 14.0
+	wp.gravity = Vector3(0.0, -7.8, 0.0)
+	wp.initial_velocity_min = 0.32 * rel
+	wp.initial_velocity_max = 0.44 * rel
+	wp.scale_amount_min = 0.55
+	wp.scale_amount_max = 1.05
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.88, 0.97, 1.0, 0.85))
+	grad.add_point(0.65, Color(0.72, 0.92, 0.99, 0.62))
+	grad.set_color(1, Color(0.92, 0.98, 1.0, 0.0))
+	wp.color_ramp = grad
+	var pmat := StandardMaterial3D.new()
+	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pmat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	pmat.vertex_color_use_as_albedo = true
+	pmat.albedo_color = Color(0.88, 0.96, 1.0, 0.85)
+	pmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.030, 0.030) * rel
+	qm.material = pmat
+	wp.mesh = qm
+	root.add_child(wp)
+
+	return root
+
+static func add_mole_antonelliana(sm: StyleMesh, pos: Vector3, rot_y: float = 0.34, total_height: float = 68.0) -> void:
+	var m := StyleMesh.new()
+	var s := total_height / 68.0
+
+	# 1. Terrazzamento urbano & basamento neoclassico sul prato oltre il Po
+	m.box("ashlar", Vector3(0.0, 0.45 * s, 0.0), Vector3(48.0 * s, 1.20 * s, 48.0 * s), {"col": true, "surface": "stone"})
+	m.box("stone_trim", Vector3(0.0, 1.50 * s, 0.0), Vector3(23.0 * s, 1.00 * s, 23.0 * s), {"col": true, "surface": "stone"})
+	# Due palazzetti torinesi bassi ai fianchi per incastonare la Mole nello skyline urbano
+	m.box("plaster_ochre", Vector3(-18.5 * s, 3.8 * s, -6.0 * s), Vector3(8.5 * s, 5.8 * s, 7.5 * s))
+	m.gable("roof_terracotta", "plaster_ochre", Vector3(-18.5 * s, 6.7 * s, -6.0 * s), 8.9 * s, 7.9 * s, 2.2 * s, true)
+	m.box("plaster_cream", Vector3(18.5 * s, 3.6 * s, -8.0 * s), Vector3(8.2 * s, 5.4 * s, 7.2 * s))
+	m.gable("roof_terracotta", "plaster_cream", Vector3(18.5 * s, 6.3 * s, -8.0 * s), 8.6 * s, 7.6 * s, 2.0 * s, true)
+
+	# 2. Aula quadrata in laterizio & pronao esastilo verso Torino (-Z)
+	m.box("brick_ogr", Vector3(0.0, 9.75 * s, 0.0), Vector3(16.0 * s, 15.5 * s, 16.0 * s))
+	for cx in [-7.8 * s, 7.8 * s]:
+		for cz in [-7.8 * s, 7.8 * s]:
+			m.box("stone_trim", Vector3(cx, 9.75 * s, cz), Vector3(1.1 * s, 15.6 * s, 1.1 * s))
+	m.box("stone_trim", Vector3(0.0, 9.5 * s, 0.0), Vector3(16.8 * s, 0.85 * s, 16.8 * s))
+	m.box("stone_trim", Vector3(0.0, 17.5 * s, 0.0), Vector3(17.8 * s, 1.10 * s, 17.8 * s))
+
+	# Finestrature verticali luminose su tutte e 4 le facciate
+	for wx in [-4.5 * s, 0.0, 4.5 * s]:
+		m.box("lamp_glow", Vector3(wx, 12.6 * s, -8.06 * s), Vector3(1.35 * s, 4.4 * s, 0.14 * s))
+		m.box("lamp_glow", Vector3(wx, 12.6 * s, 8.06 * s), Vector3(1.35 * s, 4.4 * s, 0.14 * s))
+		m.box("glass_exterior", Vector3(wx, 5.6 * s, -8.06 * s), Vector3(1.35 * s, 3.6 * s, 0.14 * s))
+		m.box("glass_exterior", Vector3(wx, 5.6 * s, 8.06 * s), Vector3(1.35 * s, 3.6 * s, 0.14 * s))
+	for wz in [-4.5 * s, 0.0, 4.5 * s]:
+		m.box("lamp_glow", Vector3(-8.06 * s, 12.6 * s, wz), Vector3(0.14 * s, 4.4 * s, 1.35 * s))
+		m.box("lamp_glow", Vector3(8.06 * s, 12.6 * s, wz), Vector3(0.14 * s, 4.4 * s, 1.35 * s))
+
+	# Pronao esastilo su facciata -Z
+	m.box("stone_trim", Vector3(0.0, 2.2 * s, -9.4 * s), Vector3(13.2 * s, 0.6 * s, 3.0 * s))
+	for ci in range(6):
+		var px := lerpf(-5.2 * s, 5.2 * s, float(ci) / 5.0)
+		m.cyl("stone_trim", Vector3(px, 2.5 * s, -10.3 * s), 0.44 * s, 0.36 * s, 10.6 * s, 8)
+	m.box("stone_trim", Vector3(0.0, 13.4 * s, -9.4 * s), Vector3(13.2 * s, 0.9 * s, 3.2 * s))
+	m.gable("roof_slate", "stone_trim", Vector3(0.0, 13.85 * s, -9.4 * s), 13.4 * s, 3.2 * s, 2.9 * s, true)
+
+	# 3. Loggiato colonnato superiore (peristilio)
+	m.box("brick_ogr", Vector3(0.0, 20.5 * s, 0.0), Vector3(11.6 * s, 5.2 * s, 11.6 * s))
+	m.box("lamp_glow", Vector3(0.0, 20.6 * s, -5.85 * s), Vector3(9.4 * s, 3.6 * s, 0.16 * s))
+	m.box("lamp_glow", Vector3(0.0, 20.6 * s, 5.85 * s), Vector3(9.4 * s, 3.6 * s, 0.16 * s))
+	m.box("lamp_glow", Vector3(-5.85 * s, 20.6 * s, 0.0), Vector3(0.16 * s, 3.6 * s, 9.4 * s))
+	m.box("lamp_glow", Vector3(5.85 * s, 20.6 * s, 0.0), Vector3(0.16 * s, 3.6 * s, 9.4 * s))
+	for gi in range(5):
+		var g_off := lerpf(-5.6 * s, 5.6 * s, float(gi) / 4.0)
+		m.cyl("stone_trim", Vector3(g_off, 18.0 * s, -6.8 * s), 0.34 * s, 0.28 * s, 5.0 * s, 8)
+		m.cyl("stone_trim", Vector3(g_off, 18.0 * s, 6.8 * s), 0.34 * s, 0.28 * s, 5.0 * s, 8)
+		if gi > 0 and gi < 4:
+			m.cyl("stone_trim", Vector3(-6.8 * s, 18.0 * s, g_off), 0.34 * s, 0.28 * s, 5.0 * s, 8)
+			m.cyl("stone_trim", Vector3(6.8 * s, 18.0 * s, g_off), 0.34 * s, 0.28 * s, 5.0 * s, 8)
+	m.box("stone_trim", Vector3(0.0, 23.0 * s, 0.0), Vector3(15.2 * s, 1.0 * s, 15.2 * s))
+
+	# 4. Grande cupola parabolica a padiglione quadrato (Y = 23.5..43.5m)
+	var rib_nw: Array[Vector3] = []
+	var rib_ne: Array[Vector3] = []
+	var rib_se: Array[Vector3] = []
+	var rib_sw: Array[Vector3] = []
+	var rib_r: Array[float] = []
+	var cupola_steps := 10
+	for i in range(cupola_steps):
+		var t0 := float(i) / float(cupola_steps)
+		var t1 := float(i + 1) / float(cupola_steps)
+		var y0 := lerpf(23.5 * s, 43.5 * s, t0)
+		var y1 := lerpf(23.5 * s, 43.5 * s, t1)
+		var hw0 := (1.45 + 5.35 * pow(1.0 - t0, 1.65)) * s
+		var hw1 := (1.45 + 5.35 * pow(1.0 - t1, 1.65)) * s
+		var pts := [
+			Vector3(-hw0, y0, -hw0), Vector3(hw0, y0, -hw0), Vector3(hw0, y0, hw0), Vector3(-hw0, y0, hw0),
+			Vector3(-hw1, y1, -hw1), Vector3(hw1, y1, -hw1), Vector3(hw1, y1, hw1), Vector3(-hw1, y1, hw1)
+		]
+		var skip_faces := ["ny", "py"] if i < cupola_steps - 1 else ["ny"]
+		m.hexa("roof_slate", pts, "", skip_faces)
+		if i == 3 or i == 6 or i == 9:
+			m.box("stone_trim", Vector3(0.0, y0, 0.0), Vector3(hw0 * 2.08, 0.38 * s, hw0 * 2.08))
+		rib_nw.append(Vector3(-hw0, y0, -hw0))
+		rib_ne.append(Vector3(hw0, y0, -hw0))
+		rib_se.append(Vector3(hw0, y0, hw0))
+		rib_sw.append(Vector3(-hw0, y0, hw0))
+		rib_r.append(lerpf(0.32, 0.18, t0) * s)
+	var top_hw := 1.45 * s
+	var top_y := 43.5 * s
+	rib_nw.append(Vector3(-top_hw, top_y, -top_hw))
+	rib_ne.append(Vector3(top_hw, top_y, -top_hw))
+	rib_se.append(Vector3(top_hw, top_y, top_hw))
+	rib_sw.append(Vector3(-top_hw, top_y, top_hw))
+	rib_r.append(0.16 * s)
+	m.tube_path("stone_trim", rib_nw, rib_r, 6, false, 1.0)
+	m.tube_path("stone_trim", rib_ne, rib_r, 6, false, 1.0)
+	m.tube_path("stone_trim", rib_se, rib_r, 6, false, 1.0)
+	m.tube_path("stone_trim", rib_sw, rib_r, 6, false, 1.0)
+
+	# 5. Tempietto / Lanterna illuminata (Y = 43.5..51.5m)
+	m.box("stone_trim", Vector3(0.0, 43.8 * s, 0.0), Vector3(3.6 * s, 0.6 * s, 3.6 * s))
+	m.cyl("lamp_glow", Vector3(0.0, 44.1 * s, 0.0), 0.92 * s, 0.88 * s, 5.0 * s, 10)
+	for li in range(8):
+		var la := TAU * float(li) / 8.0
+		var col_p := Vector3(cos(la) * 1.40 * s, 44.1 * s, sin(la) * 1.40 * s)
+		m.cyl("stone_trim", col_p, 0.16 * s, 0.14 * s, 5.0 * s, 8)
+	m.cyl("stone_trim", Vector3(0.0, 49.1 * s, 0.0), 1.65 * s, 0.72 * s, 2.4 * s, 8)
+
+	# 6. Guglia slanciata & Stella dorata in cima (Y = 51.5..68.0m)
+	m.cyl("stone_trim", Vector3(0.0, 51.5 * s, 0.0), 0.72 * s, 0.14 * s, 14.5 * s, 8)
+	m.cyl("brass", Vector3(0.0, 55.5 * s, 0.0), 0.66 * s, 0.66 * s, 0.35 * s, 8)
+	m.cyl("brass", Vector3(0.0, 60.5 * s, 0.0), 0.44 * s, 0.44 * s, 0.30 * s, 8)
+	m.box("brass", Vector3(0.0, 67.0 * s, 0.0), Vector3(1.75 * s, 0.24 * s, 0.24 * s))
+	m.box("brass", Vector3(0.0, 67.0 * s, 0.0), Vector3(0.24 * s, 2.00 * s, 0.24 * s))
+	m.box("brass", Vector3(0.0, 67.0 * s, 0.0), Vector3(0.24 * s, 0.24 * s, 1.75 * s))
+	m.ellipsoid("lamp_glow", Vector3(0.0, 67.0 * s, 0.0), Vector3(0.45 * s, 0.45 * s, 0.45 * s), 5, 8)
+
+	_merge_transformed(sm, m, pos, rot_y)
+
+static func add_mine_safety_rack(sm: StyleMesh, pos: Vector3, rot: float = 0.0) -> void:
+	var m := StyleMesh.new()
+	# Rastrelliera in legno e acciaio per caschi di sicurezza & attrezzatura da miniera
+	m.box("mine_timber", Vector3(-0.62, 0.68, 0.0), Vector3(0.09, 1.36, 0.42), {"col": true})
+	m.box("mine_timber", Vector3(0.62, 0.68, 0.0), Vector3(0.09, 1.36, 0.42), {"col": true})
+	m.box("mine_timber", Vector3(0.0, 0.86, 0.0), Vector3(1.32, 0.06, 0.36), {"col": true})
+	m.box("mine_timber", Vector3(0.0, 1.30, -0.10), Vector3(1.32, 0.16, 0.06))
+	m.box("iron_dark", Vector3(0.0, 0.20, 0.0), Vector3(1.24, 0.05, 0.30))
+
+	# 3 Caschi da minatore lucidi in fila sulla mensola con visiera, bordo nero e lampada LED frontale
+	for hx in [-0.38, 0.0, 0.38]:
+		var ho := Vector3(hx, 0.89, 0.02)
+		m.ellipsoid("hat_hardhat", ho + Vector3(0.0, 0.05, 0.0), Vector3(0.115, 0.095, 0.135), 6, 12)
+		m.box("hat_hardhat", ho + Vector3(0.0, 0.028, 0.125), Vector3(0.16, 0.016, 0.075), {"rot": 0.0})
+		m.box("hat_hardhat", ho + Vector3(0.0, 0.135, 0.0), Vector3(0.026, 0.022, 0.19))
+		m.cyl("hat_trim", ho + Vector3(0.0, 0.004, 0.0), 0.125, 0.122, 0.022, 14)
+		m.box("hat_trim", ho + Vector3(0.0, 0.075, 0.128), Vector3(0.050, 0.036, 0.034))
+		m.cyl("hat_bezel", ho + Vector3(0.0, 0.075, 0.146), 0.018, 0.018, 0.014, 10)
+		m.box("hat_lamp", ho + Vector3(0.0, 0.075, 0.148), Vector3(0.024, 0.020, 0.012))
+
+	_merge_transformed(sm, m, pos, rot)
+

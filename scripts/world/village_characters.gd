@@ -340,7 +340,7 @@ static func _ensure_sit_typing_animation(ap: AnimationPlayer, skel: Skeleton3D) 
 	var pelvis_idx := skel.find_bone("pelvis")
 	if pelvis_idx >= 0:
 		pelvis_rest = skel.get_bone_rest(pelvis_idx).origin
-	var pelvis_seat := Vector3(pelvis_rest.x, pelvis_rest.y * 0.52, -0.04)
+	var pelvis_seat := Vector3(pelvis_rest.x, pelvis_rest.y * 0.675, -0.02)
 
 	var times: Array[float] = [0.0, 0.20, 0.40, 0.60, 0.80]
 	var pelvis_pos := anim.add_track(Animation.TYPE_POSITION_3D)
@@ -349,18 +349,18 @@ static func _ensure_sit_typing_animation(ap: AnimationPlayer, skel: Skeleton3D) 
 		anim.position_track_insert_key(pelvis_pos, t, pelvis_seat)
 
 	var tracks := {
-		"thigh_l": [Vector3(-1.46, 0.0, -0.05), Vector3(-1.46, 0.0, -0.05), Vector3(-1.46, 0.0, -0.05), Vector3(-1.46, 0.0, -0.05), Vector3(-1.46, 0.0, -0.05)],
-		"thigh_r": [Vector3(-1.46, 0.0, 0.05), Vector3(-1.46, 0.0, 0.05), Vector3(-1.46, 0.0, 0.05), Vector3(-1.46, 0.0, 0.05), Vector3(-1.46, 0.0, 0.05)],
-		"calf_l": [Vector3(1.46, 0.0, 0.0), Vector3(1.46, 0.0, 0.0), Vector3(1.46, 0.0, 0.0), Vector3(1.46, 0.0, 0.0), Vector3(1.46, 0.0, 0.0)],
-		"calf_r": [Vector3(1.46, 0.0, 0.0), Vector3(1.46, 0.0, 0.0), Vector3(1.46, 0.0, 0.0), Vector3(1.46, 0.0, 0.0), Vector3(1.46, 0.0, 0.0)],
-		"spine_01": [Vector3(0.06, 0.0, 0.0), Vector3(0.07, 0.01, 0.0), Vector3(0.06, 0.0, 0.0), Vector3(0.07, -0.01, 0.0), Vector3(0.06, 0.0, 0.0)],
-		"upperarm_l": [Vector3(-0.56, 0.06, -0.54), Vector3(-0.58, 0.08, -0.54), Vector3(-0.55, 0.04, -0.54), Vector3(-0.57, 0.07, -0.54), Vector3(-0.56, 0.06, -0.54)],
-		"upperarm_r": [Vector3(-0.56, -0.06, 0.54), Vector3(-0.55, -0.04, 0.54), Vector3(-0.58, -0.08, 0.54), Vector3(-0.57, -0.05, 0.54), Vector3(-0.56, -0.06, 0.54)],
-		"lowerarm_l": [Vector3(-0.38, -0.44, -0.08), Vector3(-0.30, -0.46, -0.08), Vector3(-0.42, -0.42, -0.08), Vector3(-0.32, -0.44, -0.08), Vector3(-0.38, -0.44, -0.08)],
-		"lowerarm_r": [Vector3(-0.32, 0.44, 0.08), Vector3(-0.42, 0.42, 0.08), Vector3(-0.30, 0.46, 0.08), Vector3(-0.40, 0.43, 0.08), Vector3(-0.32, 0.44, 0.08)],
-		"hand_l": [Vector3(0.06, 0.04, 0.62), Vector3(-0.04, 0.02, 0.62), Vector3(0.08, 0.05, 0.62), Vector3(-0.03, 0.03, 0.62), Vector3(0.06, 0.04, 0.62)],
-		"hand_r": [Vector3(-0.03, -0.03, -0.62), Vector3(0.08, -0.05, -0.62), Vector3(-0.04, -0.02, -0.62), Vector3(0.07, -0.04, -0.62), Vector3(-0.03, -0.03, -0.62)],
-		"head": [Vector3(0.08, -0.03, 0.0), Vector3(0.10, 0.01, 0.0), Vector3(0.08, 0.03, 0.0), Vector3(0.10, -0.01, 0.0), Vector3(0.08, -0.03, 0.0)],
+		"thigh_l": [Vector3(-1.22, 0.0, -0.05), Vector3(-1.22, 0.0, -0.05), Vector3(-1.22, 0.0, -0.05), Vector3(-1.22, 0.0, -0.05), Vector3(-1.22, 0.0, -0.05)],
+		"thigh_r": [Vector3(-1.22, 0.0, 0.05), Vector3(-1.22, 0.0, 0.05), Vector3(-1.22, 0.0, 0.05), Vector3(-1.22, 0.0, 0.05), Vector3(-1.22, 0.0, 0.05)],
+		"calf_l": [Vector3(1.22, 0.0, 0.0), Vector3(1.22, 0.0, 0.0), Vector3(1.22, 0.0, 0.0), Vector3(1.22, 0.0, 0.0), Vector3(1.22, 0.0, 0.0)],
+		"calf_r": [Vector3(1.22, 0.0, 0.0), Vector3(1.22, 0.0, 0.0), Vector3(1.22, 0.0, 0.0), Vector3(1.22, 0.0, 0.0), Vector3(1.22, 0.0, 0.0)],
+		"spine_01": [Vector3(0.08, 0.0, 0.0), Vector3(0.09, 0.01, 0.0), Vector3(0.08, 0.0, 0.0), Vector3(0.09, -0.01, 0.0), Vector3(0.08, 0.0, 0.0)],
+		"upperarm_l": [Vector3(-0.52, -0.30, -0.75), Vector3(-0.54, -0.28, -0.75), Vector3(-0.50, -0.32, -0.75), Vector3(-0.53, -0.29, -0.75), Vector3(-0.52, -0.30, -0.75)],
+		"upperarm_r": [Vector3(-0.52, 0.30, 0.75), Vector3(-0.50, 0.32, 0.75), Vector3(-0.54, 0.28, 0.75), Vector3(-0.53, 0.29, 0.75), Vector3(-0.52, 0.30, 0.75)],
+		"lowerarm_l": [Vector3(-0.30, -0.60, -0.05), Vector3(-0.26, -0.62, -0.05), Vector3(-0.34, -0.58, -0.05), Vector3(-0.28, -0.60, -0.05), Vector3(-0.30, -0.60, -0.05)],
+		"lowerarm_r": [Vector3(-0.26, 0.60, 0.05), Vector3(-0.34, 0.58, 0.05), Vector3(-0.26, 0.62, 0.05), Vector3(-0.32, 0.59, 0.05), Vector3(-0.26, 0.60, 0.05)],
+		"hand_l": [Vector3(0.08, 0.05, 0.78), Vector3(0.02, 0.03, 0.78), Vector3(0.10, 0.06, 0.78), Vector3(0.04, 0.04, 0.78), Vector3(0.08, 0.05, 0.78)],
+		"hand_r": [Vector3(0.02, -0.04, -0.78), Vector3(0.10, -0.06, -0.78), Vector3(0.02, -0.03, -0.78), Vector3(0.08, -0.05, -0.78), Vector3(0.02, -0.04, -0.78)],
+		"head": [Vector3(0.10, -0.02, 0.0), Vector3(0.12, 0.01, 0.0), Vector3(0.10, 0.02, 0.0), Vector3(0.12, -0.01, 0.0), Vector3(0.10, -0.02, 0.0)],
 	}
 	for bn in tracks:
 		if skel.find_bone(bn) < 0:

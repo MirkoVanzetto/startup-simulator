@@ -57,6 +57,8 @@ func _ready() -> void:
 		EventBus.materials_changed.connect(_update_hints_label)
 	if EventBus.has_signal("vehicle_changed"):
 		EventBus.vehicle_changed.connect(func(_v): _update_hints_label())
+	if EventBus.has_signal("tech_ops_updated"):
+		EventBus.tech_ops_updated.connect(_update_hints_label)
 	if EventBus.has_signal("extraction_progress_changed"):
 		EventBus.extraction_progress_changed.connect(_on_extraction_progress_changed)
 	get_viewport().size_changed.connect(_update_hints_label)
@@ -188,6 +190,8 @@ func _update_hints_label() -> void:
 			on_bike = true
 		elif TechOpsManager.active_vehicle != "foot":
 			extra += " · " + TechOpsManager.get_active_vehicle_name()
+		if TechOpsManager.has_pickaxe and not on_bike:
+			extra += " · [Q]/[1] Piccone"
 	var vp := get_viewport_rect().size
 	if on_bike:
 		if vp.x > 0 and vp.x < 780.0:

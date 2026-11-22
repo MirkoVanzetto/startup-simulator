@@ -38,6 +38,7 @@ func _ready() -> void:
 	await test_world_map_zoom_pan_and_resize()
 	await test_to_os_desktop_and_ui_4res()
 	await test_knowledge_manager_and_specialty_contracts()
+	await test_m1_tourets_corridors_and_mole()
 
 	print("======================================================================")
 	print("  ✔ PASSED: %d" % passed_count)
@@ -327,6 +328,18 @@ func test_officina_clearance_and_character_anatomy() -> void:
 		check(pbr_ok,
 			"%s follows Request #10 light PBR rules (zero SSS/Height/Detail, shared fabric normal, rim=0.25) (%s)" % [nname, bad_detail if bad_detail != "" else "ok"])
 
+	var ferrero_npc: Node = world.find_child("FerreroNPC", true, false)
+	var ferrero_body: MeshInstance3D = ferrero_npc.find_child("BodyMesh", true, false) as MeshInstance3D if ferrero_npc else null
+	var h_surfs: Dictionary = {}
+	if ferrero_body and ferrero_body.mesh:
+		for si in range(ferrero_body.mesh.get_surface_count()):
+			h_surfs[ferrero_body.mesh.surface_get_name(si)] = ferrero_body.mesh.surface_get_material(si)
+	var h_shell := h_surfs.get("hat_hardhat", null) as StandardMaterial3D
+	var h_lamp := h_surfs.get("hat_lamp", null) as StandardMaterial3D
+	check(h_shell != null and h_shell.roughness <= 0.30 and h_shell.clearcoat_enabled and h_surfs.has("hat_trim") and h_surfs.has("hat_bezel") and h_lamp != null and h_lamp.emission_enabled,
+		"FerreroNPC wears glossy multi-part miner helmet (hat_hardhat + hat_trim + hat_bezel + emissive hat_lamp)")
+	check(world.find_child("MineSafetyRack", true, false) != null, "MineSafetyRack staged near FerreroNPC in Miniera Alpina")
+
 	var mario_npc: Node = world.find_child("MarioNPC", true, false)
 	var mario_model: Node = mario_npc.get_node_or_null("Model") if mario_npc else null
 	var mario_custom: Node3D = mario_model.get_node_or_null("CustomVisual") as Node3D if mario_model else null
@@ -350,6 +363,20 @@ func test_officina_clearance_and_character_anatomy() -> void:
 	var cw_ap: AnimationPlayer = cw_seated.find_child("AnimationPlayer", true, false) as AnimationPlayer if cw_seated else null
 	check(cw_seated != null and cw_ap != null and cw_ap.has_animation("Sit_Chair_Idle") and cw_ap.has_animation("Sit_Typing") and cw_ap.current_animation == "Sit_Typing",
 		"OGR CoworkerSeated uses MakeHuman seated .glb rig playing Sit_Typing")
+	if cw_seated and cw_ap:
+		cw_ap.advance(0.12)
+		var cw_skel: Skeleton3D = cw_seated.find_child("Skeleton3D", true, false) as Skeleton3D
+		if cw_skel:
+			var b_pelvis := cw_skel.find_bone("pelvis")
+			var b_foot_l := cw_skel.find_bone("foot_l")
+			var b_hand_l := cw_skel.find_bone("hand_l")
+			var b_hand_r := cw_skel.find_bone("hand_r")
+			var p_g: Vector3 = cw_skel.to_global(cw_skel.get_bone_global_pose(b_pelvis).origin)
+			var fl_g: Vector3 = cw_skel.to_global(cw_skel.get_bone_global_pose(b_foot_l).origin)
+			var hl_g: Vector3 = cw_skel.to_global(cw_skel.get_bone_global_pose(b_hand_l).origin)
+			var hr_g: Vector3 = cw_skel.to_global(cw_skel.get_bone_global_pose(b_hand_r).origin)
+			check(hl_g.y >= 0.84 and hr_g.y >= 0.84 and hl_g.y <= 1.02 and hr_g.y <= 1.02 and hl_g.x >= 106.90 and hr_g.x <= 107.60 and fl_g.y >= 0.02 and p_g.y >= 0.56,
+				"CoworkerSeated typing hands rest above OGR keyboard (Y=%.3f/%.3f, pelvis=%.3f, foot=%.3f)" % [hl_g.y, hr_g.y, p_g.y, fl_g.y])
 
 	var luca_emp: Node = world.find_child("EmployeeModel", true, false)
 	var luca_body: MeshInstance3D = luca_emp.find_child("BodyMesh", true, false) as MeshInstance3D if luca_emp else null
@@ -506,6 +533,12 @@ func test_world_map_zoom_pan_and_resize() -> void:
 	print("\n[Suite 5] WorldMap Zoom, Pan Clamp, District Selection & Viewport Resize Fix")
 	GameManager.start_new_game()
 	check(MapData.get_pois().size() == 20, "WorldMapData defines all 20 POIs incl. Miniera Alpina, OGR Tech Hub & Borgo Po")
+	var wc_list: Array = MapData.get_roads_and_zones().get("water_circles", [])
+	var wc_all_in_bounds: bool = wc_list.size() == 9
+	for wc in wc_list:
+		if not MapData.WORLD_BOUNDS.has_point(Vector2(wc.get("pos", Vector2.ZERO))):
+			wc_all_in_bounds = false
+	check(wc_all_in_bounds, "WorldMapData water_circles include all 6 borghetti Tourets inside WORLD_BOUNDS (count=%d)" % wc_list.size())
 
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1280, 720)
@@ -790,3 +823,66 @@ func _walk_ui_bounds(node: Node, sc_x_bounds: Vector2, vp_size: Vector2, offende
 				offenders.append("%s(%.0f..%.0f, %.0f..%.0f)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y])
 	for ch in node.get_children():
 		_walk_ui_bounds(ch, sc_x_bounds, vp_size, offenders)
+
+# ------------------------------------------------------------------------------
+# 8. MOLE ANTONELLIANA DISTANTE, TERRENO SUD & CORRIDOI LIBERI TORET
+# ------------------------------------------------------------------------------
+func test_m1_tourets_corridors_and_mole() -> void:
+	print("\n[Suite 8] Mole Antonelliana Distant Skyline, Extended Southern Terrain & Touret Corridor Clearance")
+	GameManager.start_new_game()
+	var world: Node3D = GameWorldScene.instantiate() as Node3D
+	add_child(world)
+	await get_tree().physics_frame
+	await get_tree().process_frame
+
+	var space := world.get_world_3d().direct_space_state
+	var mole := world.find_child("MoleAntonelliana", true, false) as Node3D
+	check(mole != null and mole.global_position.z > 85.0 and absf(mole.global_position.y) < 0.1,
+		"MoleAntonelliana spawned across Po River grounded at Y=0.0 (pos=%s)" % [str(mole.global_position) if mole else "null"])
+
+	var max_y: float = -999.0
+	var min_y: float = 999.0
+	if mole != null:
+		for ch in mole.find_children("*", "MeshInstance3D", true, false):
+			var mi := ch as MeshInstance3D
+			if mi and mi.mesh:
+				var aabb: AABB = mi.mesh.get_aabb()
+				var xf: Transform3D = mi.global_transform
+				for xi in [0, 1]:
+					for yi in [0, 1]:
+						for zi in [0, 1]:
+							var corner := xf * Vector3(
+								aabb.position.x + (aabb.size.x if xi == 1 else 0.0),
+								aabb.position.y + (aabb.size.y if yi == 1 else 0.0),
+								aabb.position.z + (aabb.size.z if zi == 1 else 0.0)
+							)
+							max_y = maxf(max_y, corner.y)
+							min_y = minf(min_y, corner.y)
+	check(max_y >= 60.0 and min_y <= 0.1, "MoleAntonelliana landmark height >= 60m & grounded (min_y=%.2f, max_y=%.2f)" % [min_y, max_y])
+
+	var south_grass := _ray_hit(space, Vector3(44.0, 2.0, 185.0), Vector3(44.0, -2.0, 185.0), 1)
+	check(not south_grass.is_empty() and str(south_grass["collider"].get_meta("surface", "")) == "grass",
+		"Extended southern grass terrain supports distant Mole horizon up to Z=185+")
+	var molo_hit := _ray_hit(space, Vector3(16.0, 1.5, 68.5), Vector3(16.0, -0.5, 68.5), 1)
+	check(not molo_hit.is_empty() and str(molo_hit["collider"].get_meta("surface", "")) == "wood",
+		"Fiume Po / Molo sul Po wood pier unaffected by southern grass extension")
+
+	# Sightlines verso la Mole da Via del Borgo & Murazzi sul Po
+	var los_via := _ray_hit(space, Vector3(0.0, 1.65, 8.0), Vector3(44.0, 35.0, 140.0), 1)
+	var los_po := _ray_hit(space, Vector3(16.0, 1.65, 63.0), Vector3(44.0, 35.0, 140.0), 1)
+	check(los_via.is_empty() and los_po.is_empty(),
+		"Mole Antonelliana skyline unobstructed from Via del Borgo & Murazzi Lungo Po")
+
+	# Route 2 (X=-4.8) & corridoi principali liberi anche con mask=3 (layer 1+2)
+	var r2 := _ray_hit(space, Vector3(-4.8, 1.0, 14.0), Vector3(-4.8, 1.0, 21.0), 3)
+	var r_parco_m1 := _ray_hit(space, Vector3(-37.5, 1.0, 36.8), Vector3(-37.5, 1.0, 20.0), 1)
+	var r_parco := _ray_hit(space, Vector3(-37.5, 1.0, 36.8), Vector3(-37.5, 1.0, 21.0), 3)
+	var r_valdocco := _ray_hit(space, Vector3(64.0, 1.0, 27.5), Vector3(87.0, 1.0, 27.5), 3)
+	var r_mercato := _ray_hit(space, Vector3(79.0, 1.0, 24.0), Vector3(79.0, 1.0, 2.0), 3)
+	var r_po := _ray_hit(space, Vector3(8.2, 1.0, 34.0), Vector3(8.2, 1.0, 56.0), 3)
+	check(r2.is_empty() and r_parco_m1.is_empty() and r_parco.is_empty() and r_valdocco.is_empty() and r_mercato.is_empty() and r_po.is_empty(),
+		"All Tourets preserve mask=3 corridor raycasts across San Carlo Route 2, Parco, Valdocco, Mercato & Borgo Po")
+
+	world.queue_free()
+	await get_tree().process_frame
+

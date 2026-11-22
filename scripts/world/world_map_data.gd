@@ -315,7 +315,13 @@ static func get_roads_and_zones() -> Dictionary:
 		"water_circles": [
 			{"pos": Vector2(0.0, 21.0), "r": 2.2, "label": "Fontana"},
 			{"pos": Vector2(68.5, 22.8), "r": 1.1, "label": "Pozzo"},
-			{"pos": Vector2(-47.5, 26.8), "r": 4.0, "label": "Laghetto"}
+			{"pos": Vector2(-47.5, 26.8), "r": 4.0, "label": "Laghetto"},
+			{"pos": Vector2(-5.4, 19.2), "r": 0.65, "label": "Toret San Carlo"},
+			{"pos": Vector2(-39.8, 33.2), "r": 0.65, "label": "Toret Parco Valentino"},
+			{"pos": Vector2(-45.6, -9.8), "r": 0.65, "label": "Toret Miniera Alpina"},
+			{"pos": Vector2(69.0, 31.2), "r": 0.65, "label": "Toret Borgo Valdocco"},
+			{"pos": Vector2(82.5, 10.8), "r": 0.65, "label": "Toret Mercato Nord"},
+			{"pos": Vector2(4.4, 50.8), "r": 0.65, "label": "Toret Borgo Po"}
 		],
 		"walls": [
 			# Miniera Alpina perimeter (varco Sud X=-44.5..-38.5 verso Parco Valentino)

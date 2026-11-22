@@ -41,6 +41,7 @@ func _ready() -> void:
 	ground_ray.exclude_parent = true
 	ground_ray.enabled = true
 	add_child(ground_ray)
+	_ensure_tool_rig()
 
 var _bike_cockpit: Node3D = null
 var _bike_handlebar: Node3D = null
@@ -51,6 +52,164 @@ var _bike_wheel_spin: float = 0.0
 var _bike_cam_cache: Camera3D = null
 var _bike_head_cache: Node3D = null
 var _bike_signal_bound: bool = false
+
+enum PickaxeSwingPhase { IDLE, WINDUP, STRIKE, RECOIL, RECOVER }
+var _tool_rig: Node3D = null
+var _arm_pivot: Node3D = null
+var _tool_signal_bound: bool = false
+var _pickaxe_phase: int = PickaxeSwingPhase.IDLE
+var _pickaxe_phase_t: float = 0.0
+var _pickaxe_strike_fired: bool = false
+var _pickaxe_bob_t: float = 0.0
+var _pickaxe_cam_kick: float = 0.0
+const PICKAXE_REST_POS := Vector3(0.32, -0.27, -0.45)
+const PICKAXE_REST_ROT := Vector3(-0.12, 0.14, 0.06)
+
+func _ensure_tool_rig() -> void:
+	if _tool_rig == null or not is_instance_valid(_tool_rig):
+		var cam_node: Node3D = camera if is_instance_valid(camera) else (get_node_or_null("Neck/Camera3D") as Node3D)
+		if cam_node != null:
+			_tool_rig = cam_node.get_node_or_null("FirstPersonToolRig") as Node3D
+			if _tool_rig == null:
+				_tool_rig = VillageProps.add_first_person_pickaxe_rig(cam_node)
+			_arm_pivot = _tool_rig.get_node_or_null("ArmPivot") as Node3D
+	if not _tool_signal_bound and is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.connect(_sync_tool_rig_visibility)
+		EventBus.vehicle_changed.connect(func(_v): _sync_tool_rig_visibility())
+		_tool_signal_bound = true
+	_sync_tool_rig_visibility()
+
+func _sync_tool_rig_visibility() -> void:
+	var show_rig := is_instance_valid(TechOpsManager) and TechOpsManager.is_pickaxe_equipped() and GameManager.current_state == GameManager.GameState.FIRST_PERSON
+	if _tool_rig and is_instance_valid(_tool_rig):
+		_tool_rig.visible = show_rig
+	if not show_rig and _pickaxe_phase != PickaxeSwingPhase.IDLE:
+		_pickaxe_phase = PickaxeSwingPhase.IDLE
+		_pickaxe_phase_t = 0.0
+		_pickaxe_strike_fired = false
+		_pickaxe_cam_kick = 0.0
+		if _arm_pivot and is_instance_valid(_arm_pivot):
+			_arm_pivot.position = PICKAXE_REST_POS
+			_arm_pivot.rotation = PICKAXE_REST_ROT
+		if is_instance_valid(camera):
+			camera.rotation.x = 0.0
+			camera.rotation.z = 0.0
+
+func trigger_pickaxe_swing() -> bool:
+	if GameManager.current_state != GameManager.GameState.FIRST_PERSON:
+		return false
+	if not is_instance_valid(TechOpsManager) or not TechOpsManager.is_pickaxe_equipped():
+		return false
+	if _pickaxe_phase != PickaxeSwingPhase.IDLE:
+		return false
+	_ensure_tool_rig()
+	_pickaxe_phase = PickaxeSwingPhase.WINDUP
+	_pickaxe_phase_t = 0.0
+	_pickaxe_strike_fired = false
+	return true
+
+func _update_pickaxe_swing(delta: float) -> void:
+	if _tool_rig == null or not is_instance_valid(_tool_rig) or not _tool_rig.visible:
+		return
+	if _arm_pivot == null or not is_instance_valid(_arm_pivot):
+		return
+
+	var windup_pos := PICKAXE_REST_POS + Vector3(0.04, 0.11, 0.07)
+	var windup_rot := PICKAXE_REST_ROT + Vector3(0.62, -0.10, -0.18)
+	var strike_pos := PICKAXE_REST_POS + Vector3(-0.15, -0.09, -0.20)
+	var strike_rot := PICKAXE_REST_ROT + Vector3(-1.05, 0.24, 0.26)
+	var recoil_pos := PICKAXE_REST_POS + Vector3(-0.08, -0.03, -0.11)
+	var recoil_rot := PICKAXE_REST_ROT + Vector3(-0.62, 0.16, 0.18)
+
+	match _pickaxe_phase:
+		PickaxeSwingPhase.IDLE:
+			var horiz_spd := Vector2(velocity.x, velocity.z).length()
+			var move_ratio := clampf(horiz_spd / walk_speed, 0.0, 1.4) if is_on_floor() else 0.0
+			_pickaxe_bob_t += delta * (1.8 + move_ratio * 6.8)
+			var bob_x := cos(_pickaxe_bob_t * 0.5) * (0.005 + 0.018 * move_ratio)
+			var bob_y := sin(_pickaxe_bob_t) * (0.004 + 0.016 * move_ratio)
+			_arm_pivot.position = PICKAXE_REST_POS + Vector3(bob_x, bob_y, 0.0)
+			_arm_pivot.rotation = PICKAXE_REST_ROT + Vector3(sin(_pickaxe_bob_t) * 0.02 * (1.0 + move_ratio), 0.0, cos(_pickaxe_bob_t * 0.5) * 0.025 * move_ratio)
+			_pickaxe_cam_kick = move_toward(_pickaxe_cam_kick, 0.0, delta * 10.0)
+
+		PickaxeSwingPhase.WINDUP:
+			_pickaxe_phase_t += delta
+			var u := clampf(_pickaxe_phase_t / 0.09, 0.0, 1.0)
+			var p := 1.0 - pow(1.0 - u, 2.0)
+			_arm_pivot.position = PICKAXE_REST_POS.lerp(windup_pos, p)
+			_arm_pivot.rotation = PICKAXE_REST_ROT.lerp(windup_rot, p)
+			_pickaxe_cam_kick = lerpf(0.0, 0.022, p)
+			if _pickaxe_phase_t >= 0.09:
+				_pickaxe_phase = PickaxeSwingPhase.STRIKE
+				_pickaxe_phase_t = 0.0
+
+		PickaxeSwingPhase.STRIKE:
+			_pickaxe_phase_t += delta
+			var u := clampf(_pickaxe_phase_t / 0.10, 0.0, 1.0)
+			var p := u * u
+			_arm_pivot.position = windup_pos.lerp(strike_pos, p)
+			_arm_pivot.rotation = windup_rot.lerp(strike_rot, p)
+			_pickaxe_cam_kick = lerpf(0.022, -0.038, p)
+			if u >= 0.85 and not _pickaxe_strike_fired:
+				_pickaxe_strike_fired = true
+				_perform_pickaxe_strike_raycast()
+			if _pickaxe_phase_t >= 0.10:
+				if not _pickaxe_strike_fired:
+					_pickaxe_strike_fired = true
+					_perform_pickaxe_strike_raycast()
+				_pickaxe_phase = PickaxeSwingPhase.RECOIL
+				_pickaxe_phase_t = 0.0
+
+		PickaxeSwingPhase.RECOIL:
+			_pickaxe_phase_t += delta
+			var u := clampf(_pickaxe_phase_t / 0.07, 0.0, 1.0)
+			_arm_pivot.position = strike_pos.lerp(recoil_pos, u)
+			_arm_pivot.rotation = strike_rot.lerp(recoil_rot, u)
+			_pickaxe_cam_kick = lerpf(-0.038, -0.015, u)
+			if _pickaxe_phase_t >= 0.07:
+				_pickaxe_phase = PickaxeSwingPhase.RECOVER
+				_pickaxe_phase_t = 0.0
+
+		PickaxeSwingPhase.RECOVER:
+			_pickaxe_phase_t += delta
+			var u := clampf(_pickaxe_phase_t / 0.20, 0.0, 1.0)
+			var s := u * u * (3.0 - 2.0 * u)
+			_arm_pivot.position = recoil_pos.lerp(PICKAXE_REST_POS, s)
+			_arm_pivot.rotation = recoil_rot.lerp(PICKAXE_REST_ROT, s)
+			_pickaxe_cam_kick = lerpf(-0.015, 0.0, s)
+			if _pickaxe_phase_t >= 0.20:
+				_pickaxe_phase = PickaxeSwingPhase.IDLE
+				_pickaxe_phase_t = 0.0
+
+	if is_instance_valid(camera):
+		camera.rotation.x = _pickaxe_cam_kick
+		camera.rotation.z = _pickaxe_cam_kick * 0.45
+
+func _perform_pickaxe_strike_raycast() -> void:
+	if not is_instance_valid(camera):
+		return
+	var reach := 3.4 + (UpgradeManager.get_interaction_reach_bonus() if is_instance_valid(UpgradeManager) else 0.0)
+	var origin := camera.global_position
+	var forward := -camera.global_transform.basis.z
+	var space_state := get_world_3d().direct_space_state
+	if space_state == null:
+		return
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + forward * reach, 3)
+	query.exclude = [get_rid()]
+	var hit := space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var col: Object = hit.get("collider")
+		if col != null and col.has_method("strike_with_pickaxe"):
+			col.call("strike_with_pickaxe", hit.get("position", Vector3.ZERO), hit.get("normal", Vector3.UP), self)
+			if col is Interactable3D and current_target == col and is_instance_valid(EventBus):
+				EventBus.prompt_changed.emit((col as Interactable3D).get_prompt())
+			return
+	if current_target != null and is_instance_valid(current_target) and current_target.has_method("strike_with_pickaxe"):
+		var target_pos: Vector3 = hit.get("position", current_target.global_position) if not hit.is_empty() else current_target.global_position
+		var target_norm: Vector3 = hit.get("normal", Vector3.UP) if not hit.is_empty() else Vector3.UP
+		current_target.call("strike_with_pickaxe", target_pos, target_norm, self)
+		if is_instance_valid(EventBus):
+			EventBus.prompt_changed.emit(current_target.get_prompt())
 
 func _ensure_bike_cockpit() -> void:
 	if _bike_cockpit == null or not is_instance_valid(_bike_cockpit):
@@ -174,6 +333,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif kev.keycode == KEY_G and is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "bike":
 			if is_instance_valid(SoundManager) and SoundManager.has_method("play_bike_bell"):
 				SoundManager.play_bike_bell()
+		elif (kev.keycode == KEY_Q or kev.keycode == KEY_1) and is_instance_valid(TechOpsManager):
+			if TechOpsManager.has_pickaxe:
+				TechOpsManager.toggle_pickaxe_equipped()
+				_sync_tool_rig_visibility()
+				return
 		
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
@@ -181,6 +345,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		neck.rotation.x = clamp(neck.rotation.x, deg_to_rad(-85), deg_to_rad(85))
 		
 	if event.is_action_pressed("interact"):
+		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			if is_instance_valid(TechOpsManager) and TechOpsManager.is_pickaxe_equipped():
+				var st_val = current_target.get("station_type") if current_target != null else null
+				if current_target == null or str(st_val) == "extraction_node":
+					trigger_pickaxe_swing()
+					return
 		if current_target != null:
 			current_target.interact(self)
 			if is_instance_valid(current_target):
@@ -188,6 +358,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if GameManager.current_state != GameManager.GameState.FIRST_PERSON:
+		_sync_tool_rig_visibility()
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed)
 		move_and_slide()
@@ -206,6 +377,7 @@ func _physics_process(delta: float) -> void:
 			
 	# Movement input
 	_ensure_bike_cockpit()
+	_ensure_tool_rig()
 	var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var riding_bike := is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "bike" and GameManager.current_state == GameManager.GameState.FIRST_PERSON
 	var is_sprinting = Input.is_action_pressed("sprint") and NeedsManager.get_energy() > 0.0
@@ -244,6 +416,7 @@ func _physics_process(delta: float) -> void:
 	if not riding_bike:
 		_handle_footsteps(delta, is_sprinting)
 	_handle_interaction_ray()
+	_update_pickaxe_swing(delta)
 
 func _handle_footsteps(delta: float, is_sprinting: bool) -> void:
 	var horiz_speed := Vector2(velocity.x, velocity.z).length()

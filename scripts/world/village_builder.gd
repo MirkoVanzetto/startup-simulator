@@ -126,7 +126,7 @@ static func build_village(street: Node3D) -> void:
 	var terrain_sm := StyleMesh.new()
 	# Prato di base esteso da Miniera Alpina & Parco (-78) a OGR Est (+134), diviso attorno al letto del Fiume Po (Z=65.8..77.2)
 	terrain_sm.box("grass", Vector3(28.0, -0.24, 1.9), Vector3(212.0, 0.40, 127.8), {"col": true, "surface": "grass"})
-	terrain_sm.box("grass", Vector3(28.0, -0.24, 87.6), Vector3(212.0, 0.40, 20.8), {"col": true, "surface": "grass"})
+	terrain_sm.box("grass", Vector3(32.0, -0.24, 138.6), Vector3(248.0, 0.40, 122.8), {"col": true, "surface": "grass"})
 	# Via del Borgo (Z: 2.5 .. 13.5, X: -4.2 .. 4.2) top Y=0.0
 	terrain_sm.box("cobble", Vector3(0, -0.05, 8.0), Vector3(8.4, 0.10, 11.2), {"col": true, "surface": "stone"})
 	# Piazzetta San Carlo (Z: 13.5 .. 27.5, X: -10.5 .. 10.5) top Y=0.0
@@ -762,7 +762,7 @@ static func build_village(street: Node3D) -> void:
 	street.add_child(ogr_cw)
 	var cw1 := Node3D.new()
 	cw1.name = "CoworkerSeated"
-	cw1.position = Vector3(107.27, 0.04, -2.23)
+	cw1.position = Vector3(107.234, 0.04, -2.32)
 	cw1.rotation.y = 0.0
 	ogr_cw.add_child(cw1)
 	VillageProps.add_npc_model(cw1, {"seated": true, "typing": true, "female": true, "shirt": "shirt_ruby", "pants": "denim", "hair": "hair_auburn", "hair_style": "ponytail"})
@@ -889,6 +889,33 @@ static func build_village(street: Node3D) -> void:
 			VillageProps.add_car(c_sm, Vector3.ZERO, c["rot"], c["color"])
 		var c_node := VillageProps.spawn_mesh_and_collisions(street_props, c["name"], c_sm, "stone")
 		c_node.position = c["pos"]
+
+	# 6b. Storici Toret (fontanelle torinesi) in tutti e 6 i borghetti
+	var props_dir := Node3D.new()
+	props_dir.name = "Props"
+	street.add_child(props_dir)
+	var tourets := [
+		{"name": "Touret_SanCarlo", "pos": Vector3(-5.4, 0.0, 19.2), "rot": 0.0, "label": "Toret San Carlo"},
+		{"name": "Touret_Parco", "pos": Vector3(-39.8, 0.0, 33.2), "rot": 0.0, "label": "Toret Parco Valentino"},
+		{"name": "Touret_Miniera", "pos": Vector3(-45.6, 0.0, -9.8), "rot": 0.0, "label": "Toret Miniera Alpina"},
+		{"name": "Touret_Valdocco", "pos": Vector3(69.0, 0.0, 31.2), "rot": PI * 0.5, "label": "Toret Borgo Valdocco"},
+		{"name": "Touret_Mercato", "pos": Vector3(82.5, 0.0, 10.8), "rot": PI * 0.5, "label": "Toret Mercato Nord"},
+		{"name": "Touret_BorgoPo", "pos": Vector3(4.4, 0.0, 50.8), "rot": 0.0, "label": "Toret Borgo Po"}
+	]
+	for tr in tourets:
+		VillageProps.add_toret_fountain(props_dir, tr["name"], tr["pos"], float(tr["rot"]), 1.30, tr["label"])
+
+	# 6c. Mole Antonelliana all'orizzonte oltre il Po (visibile da Torino giorno e notte)
+	var mole_sm := StyleMesh.new()
+	VillageProps.add_mole_antonelliana(mole_sm, Vector3.ZERO, 0.0, 68.0)
+	var mole_node := VillageProps.spawn_mesh_and_collisions(street, "MoleAntonelliana", mole_sm, "stone")
+	mole_node.position = Vector3(44.0, 0.0, 140.0)
+	mole_node.rotation.y = 0.34
+	var mole_mesh := mole_node.get_node_or_null("MoleAntonellianaMesh") as MeshInstance3D
+	if mole_mesh != null:
+		mole_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_omni(mole_node, Vector3(0.0, 46.5, 0.0), Color(1.0, 0.86, 0.54), 0.0, 24.0, "day_night_lamp")
+	_add_omni(mole_node, Vector3(0.0, 22.0, -9.5), Color(1.0, 0.84, 0.56), 0.0, 26.0, "day_night_lamp")
 
 	# 7. Bacheche Lavori Rapidi + 24 Punti Attività Ripetibili (SideJobs)
 	_build_side_jobs_world(street)
@@ -1145,7 +1172,7 @@ static func _scatter_grass_tufts(sm: StyleMesh) -> void:
 		sm.grass_tuft("grass_tuft", rp, rnd.randf_range(0.72, 1.12), a + 0.4)
 	for wp in [
 		Vector3(-52.8, 0, 34.4), Vector3(-51.6, 0, 35.1), Vector3(-53.4, 0, 33.2),
-		Vector3(-42.5, 0, 34.2), Vector3(-39.6, 0, 32.8), Vector3(-35.2, 0, 33.5),
+		Vector3(-42.5, 0, 34.2), Vector3(-39.0, 0, 31.8), Vector3(-35.2, 0, 33.5),
 		Vector3(-42.0, 0, 22.8), Vector3(-40.2, 0, 19.3), Vector3(-52.2, 0, 21.4)
 	]:
 		sm.grass_tuft("grass_tuft", wp, rnd.randf_range(0.85, 1.25), rnd.randf() * TAU)
@@ -1311,6 +1338,9 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 		ysm.box("lamp_glow", fp + Vector3(0, 4.42, 0), Vector3(0.58, 0.20, 0.28), {"rot": float(fl[1])})
 		_add_omni(yard, fp + Vector3(0, 4.2, 0), Color(1.0, 0.90, 0.68), 0.0, 14.0, "day_night_lamp")
 
+	# Rastrelliera caschi di sicurezza miniera accanto all'Ufficio Geologico & Ing. Ferrero
+	VillageProps.add_mine_safety_rack(ysm, Vector3(-53.4, 0.0, -12.6), 0.35)
+
 	VillageProps.spawn_mesh_and_collisions(yard, "OGRYardStaticMesh", ysm, "stone")
 
 	# Insegne e luci ambientali della Miniera Alpina (ben staccate e leggibili!)
@@ -1320,6 +1350,12 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 	_add_sign(yard, "UFFICIO GEOLOGICO", Vector3(-56.5, 3.25, -13.0), 0.35, 14, Color(0.85, 0.96, 1.0))
 	_add_omni(yard, Vector3(-46.0, 2.30, -38.1), Color(1.0, 0.78, 0.42), 1.35, 9.5)
 	_add_omni(yard, ref_p + Vector3(0.35, 0.90, 1.45), Color(1.0, 0.62, 0.24), 1.05, 7.5)
+
+	var safety_rack := Node3D.new()
+	safety_rack.name = "MineSafetyRack"
+	safety_rack.position = Vector3(-53.4, 0.0, -12.6)
+	safety_rack.rotation.y = 0.35
+	yard.add_child(safety_rack)
 
 	# Capocava Ing. Dario Ferrero (camicia celeste, jeans, gilet ad alta visibilità arancio e caschetto giallo)
 	_spawn_npc(yard, "FerreroNPC", Vector3(-51.5, 0.04, -12.8), 0.45, TECH_OPS_SCRIPT, {
@@ -1374,7 +1410,31 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 	crane_root.add_child(jib_pivot)
 	yard.add_child(crane_root)
 
-	# c) 3 Nodi di Estrazione Interattivi con piccolo cristallo YieldIcon, piccone animato e scintille sul filone
+	# c) Rastrelliera Piccone da Miniera interattiva + 3 Nodi di Estrazione con cristalli spaccabili (3 colpi)
+	var pick_pickup := _spawn_tech_ops_interactable(yard, "PickaxePickup_Miniera", Vector3(-52.4, 0.85, -11.9), {
+		"station_type": "pickaxe_pickup",
+		"station_title": "Piccone da Miniera Alpina"
+	}, Vector3(0.95, 1.35, 0.95), false)
+	var rack_vis := Node3D.new()
+	rack_vis.name = "VisualRoot"
+	var p_stand_sm := StyleMesh.new()
+	p_stand_sm.box("mine_timber", Vector3(0, -0.78, 0), Vector3(0.76, 0.14, 0.50), {"col": true})
+	p_stand_sm.box("mine_timber", Vector3(-0.30, -0.34, 0), Vector3(0.08, 0.86, 0.08))
+	p_stand_sm.box("mine_timber", Vector3(0.30, -0.34, 0), Vector3(0.08, 0.86, 0.08))
+	p_stand_sm.box("iron_dark", Vector3(0, 0.06, 0), Vector3(0.68, 0.06, 0.12))
+	var p_stand_mi := MeshInstance3D.new()
+	p_stand_mi.mesh = p_stand_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	rack_vis.add_child(p_stand_mi)
+	var rack_pick_mi := MeshInstance3D.new()
+	rack_pick_mi.name = "RackPickaxeMesh"
+	rack_pick_mi.mesh = VillageProps.add_pickaxe_mesh()
+	rack_pick_mi.position = Vector3(0.0, -0.68, 0.12)
+	rack_pick_mi.rotation = Vector3(-0.18, 0.25, 0.08)
+	rack_pick_mi.scale = Vector3.ONE * 1.15
+	rack_vis.add_child(rack_pick_mi)
+	pick_pickup.add_child(rack_vis)
+	pick_pickup.set("visual_root_path", NodePath("VisualRoot"))
+
 	for ed in extraction_defs:
 		var sb := _spawn_tech_ops_interactable(yard, ed["name"], ed["pos"] + Vector3(0, 0.9, 0), {
 			"station_type": "extraction_node",
@@ -1393,21 +1453,20 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 		sb.add_child(y_icon)
 		sb.set("visual_root_path", NodePath("YieldIcon"))
 
-		var pick_anim := Node3D.new()
-		pick_anim.name = "PickaxeAnim"
-		pick_anim.position = Vector3(0.42, 0.08, 0.56)
-		pick_anim.visible = false
-		var pick_pivot := Node3D.new()
-		pick_pivot.name = "PickaxePivot"
-		pick_anim.add_child(pick_pivot)
-		var pmi := MeshInstance3D.new()
-		pmi.name = "PickaxeMesh"
-		pmi.scale = Vector3.ONE * 1.35
-		pmi.mesh = VillageProps.add_pickaxe_mesh()
-		pick_pivot.add_child(pmi)
-		sb.add_child(pick_anim)
+		var crystals_root := Node3D.new()
+		crystals_root.name = "CrystalsRoot"
+		crystals_root.position = Vector3(0.0, -0.9, 0.0)
+		crystals_root.rotation.y = float(ed["rot"])
+		for ci in range(3):
+			var cmi := MeshInstance3D.new()
+			cmi.name = "CrystalCluster_%d" % ci
+			cmi.mesh = VillageProps.add_ore_crystal_cluster_mesh(ed["ore"], ci)
+			cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			crystals_root.add_child(cmi)
+		sb.add_child(crystals_root)
 
 		VillageProps.add_spark_particles(sb, "MiningSparks", Vector3(0.0, -0.1, 0.35), ed["spark"], true)
+		VillageProps.add_chip_debris_particles(sb, "ChipDebris", Vector3(0.0, -0.1, 0.35), ed["spark"])
 
 	# d) Stazione Raffineria Interattiva + sotto-albero animato RefineryAnim
 	_spawn_tech_ops_interactable(yard, "ProcessingStation_OGR", ref_p + Vector3(0, 0.9, 0), {

@@ -485,33 +485,78 @@ func _test_suite_9_miniera_alpina_and_animations(main_inst: Node) -> void:
 	_assert(panificio != null and hit_forno.is_empty() and hit_ev_old.is_empty(),
 		"Forno Bruno storefront entrance & former EV corner clear of parked cars/obstructions")
 
-	# Verify timed extraction, pickaxe animation, sweet-spot critical bonus, and no floor Beacon
+	# Verify Miniera Pickaxe Rack, 1st-person FirstPersonToolRig, [Q]/[1] equip toggle, 3-hit crystal break & respawn, plus Save persistence
 	var player := GameManager.player_node as Node3D
 	if player == null:
 		player = get_tree().get_first_node_in_group("player") as Node3D
 	var copper_ext := main_inst.find_child("ExtractionNode_Copper", true, false)
-	_assert(copper_ext != null and copper_ext.get_node_or_null("Beacon") == null and copper_ext.get_node_or_null("PickaxeAnim/PickaxePivot") != null,
-		"ExtractionNode_Copper removes yellow floor Beacon and includes animated PickaxeAnim rig")
-	if player and copper_ext:
+	var pick_rack := main_inst.find_child("PickaxePickup_Miniera", true, false)
+	_assert(copper_ext != null and copper_ext.get_node_or_null("Beacon") == null and copper_ext.get_node_or_null("PickaxeAnim") == null and copper_ext.get_node_or_null("CrystalsRoot/CrystalCluster_2") != null and copper_ext.get_node_or_null("ChipDebris") != null,
+		"ExtractionNode_Copper uses 3-hit CrystalCluster meshes & ChipDebris without legacy floor Beacon or PickaxeAnim")
+	_assert(pick_rack != null and pick_rack.get_node_or_null("VisualRoot/RackPickaxeMesh") != null,
+		"PickaxePickup_Miniera rack present with RackPickaxeMesh")
+	if player and copper_ext and pick_rack:
 		TechOpsManager.reset()
 		TechOpsManager.start_ogr_tech_mission()
 		NeedsManager.energy = 100.0
-		player.global_position = (copper_ext as Node3D).global_position + Vector3(0, 0, 1.8)
+		GameManager.current_state = GameManager.GameState.FIRST_PERSON
+		if player.has_method("_ensure_tool_rig"):
+			player.call("_ensure_tool_rig")
+		var tool_rig := player.find_child("FirstPersonToolRig", true, false) as Node3D
+		var rack_pick := pick_rack.get_node_or_null("VisualRoot/RackPickaxeMesh") as Node3D
+		_assert(tool_rig != null and not tool_rig.visible and rack_pick != null and rack_pick.visible,
+			"Before pickup: RackPickaxeMesh visible on rack and FirstPersonToolRig hidden")
+
 		var carried_before := TechOpsManager.get_carried_total()
 		copper_ext.interact(player)
-		var pick_anim := copper_ext.get_node_or_null("PickaxeAnim") as Node3D
-		_assert(bool(copper_ext.get("_extract_active")) and pick_anim != null and pick_anim.visible,
-			"Player mining starts timed extraction & reveals animated 3D Pickaxe")
-		for _s in range(14):
-			copper_ext._process(0.1)
-		copper_ext.interact(player) # hit inside 0.55..0.88 golden sweet-spot!
-		_assert(bool(copper_ext.get("_extract_crit_awarded")), "Timing [E] inside golden sweet spot awards critical strike")
-		for _s in range(10):
-			if bool(copper_ext.get("_extract_active")):
-				copper_ext._process(0.1)
+		_assert(not TechOpsManager.has_pickaxe and TechOpsManager.get_carried_total() == carried_before and int(copper_ext.get("hits_remaining")) == 3,
+			"Cannot break mineral crystals without picking up Mine Pickaxe first")
+
+		pick_rack.interact(player)
+		await get_tree().process_frame
+		_assert(TechOpsManager.has_pickaxe and TechOpsManager.is_pickaxe_equipped() and tool_rig.visible and not rack_pick.visible,
+			"Picking up Mine Pickaxe from rack equips FirstPersonToolRig in hand & hides rack mesh")
+
+		TechOpsManager.toggle_pickaxe_equipped()
+		await get_tree().process_frame
+		_assert(not TechOpsManager.is_pickaxe_equipped() and not tool_rig.visible and rack_pick.visible,
+			"Toggling pickaxe off holsters FirstPersonToolRig")
+		TechOpsManager.toggle_pickaxe_equipped()
+		await get_tree().process_frame
+		_assert(TechOpsManager.is_pickaxe_equipped() and tool_rig.visible,
+			"Toggling pickaxe back on re-equips FirstPersonToolRig")
+
+		player.global_position = (copper_ext as Node3D).global_position + Vector3(0, 0, 1.8)
+		var swung: bool = player.call("trigger_pickaxe_swing") if player.has_method("trigger_pickaxe_swing") else false
+		_assert(swung and int(player.get("_pickaxe_phase")) == 1,
+			"trigger_pickaxe_swing enters WINDUP phase when pickaxe is equipped")
+
+		# Reset swing phase and test exact 3-hit crystal cluster shatter + respawn
+		player.set("_pickaxe_phase", 0)
+		var c0 := copper_ext.get_node_or_null("CrystalsRoot/CrystalCluster_0") as Node3D
+		var c1 := copper_ext.get_node_or_null("CrystalsRoot/CrystalCluster_1") as Node3D
+		var c2 := copper_ext.get_node_or_null("CrystalsRoot/CrystalCluster_2") as Node3D
+		_assert(bool(copper_ext.call("strike_with_pickaxe", copper_ext.global_position, Vector3.UP, player)) and int(copper_ext.get("hits_remaining")) == 2 and not c2.visible and c1.visible and c0.visible,
+			"Hit 1 breaks outer crystal cluster (hits 3 -> 2) and yields ore")
+		_assert(bool(copper_ext.call("strike_with_pickaxe", copper_ext.global_position, Vector3.UP, player)) and int(copper_ext.get("hits_remaining")) == 1 and not c1.visible and c0.visible,
+			"Hit 2 breaks middle crystal cluster (hits 2 -> 1)")
+		_assert(bool(copper_ext.call("strike_with_pickaxe", copper_ext.global_position, Vector3.UP, player)) and int(copper_ext.get("hits_remaining")) == 0 and not c0.visible and float(copper_ext.get("_respawn_timer")) > 0.0,
+			"Hit 3 shatters final crystal cluster (hits 1 -> 0) and starts respawn cooldown")
 		var carried_after := TechOpsManager.get_carried_total()
-		_assert(not bool(copper_ext.get("_extract_active")) and (pick_anim == null or not pick_anim.visible) and carried_after >= carried_before + 2,
-			"Timed mining completes cleanly with critical bonus (carried %d -> %d)" % [carried_before, carried_after])
+		_assert(carried_after >= carried_before + 3,
+			"3-hit crystal smashing awards chip + shatter yield (carried %d -> %d)" % [carried_before, carried_after])
+
+		# Save serialization round-trip preserves has_pickaxe & pickaxe_equipped
+		var saved_tech := TechOpsManager.serialize()
+		TechOpsManager.reset()
+		TechOpsManager.deserialize(saved_tech)
+		_assert(TechOpsManager.has_pickaxe and TechOpsManager.pickaxe_equipped,
+			"TechOpsManager serialize/deserialize preserves Mine Pickaxe state")
+
+		for _r in range(16):
+			copper_ext._process(1.0)
+		_assert(int(copper_ext.get("hits_remaining")) == 3 and c2.visible,
+			"Mineral crystals regenerate after respawn timer completes")
 
 	# Verify real 3D BikeCockpit + BikeStation_Studio hide on ride + [F] re-parking beside player
 	var bike_sb := main_inst.find_child("BikeStation_Studio", true, false) as Node3D

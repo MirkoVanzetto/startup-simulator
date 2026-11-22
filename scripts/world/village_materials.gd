@@ -115,6 +115,30 @@ static func enforce_character_material_rules(smat: StandardMaterial3D, kind: Str
 		smat.rim_enabled = true
 		smat.rim = 0.25
 		smat.rim_tint = 0.5
+	elif kind == "plastic_gloss":
+		smat.normal_enabled = false
+		smat.normal_texture = null
+		smat.roughness = clampf(float(spec.get("rough", 0.24)), 0.05, 1.0)
+		smat.metallic = 0.0
+		smat.metallic_specular = clampf(float(spec.get("spec_val", 0.78)), 0.0, 1.0)
+		smat.clearcoat_enabled = true
+		smat.clearcoat = float(spec.get("clearcoat", 0.48))
+		smat.clearcoat_roughness = 0.14
+		smat.rim_enabled = true
+		smat.rim = 0.25
+		smat.rim_tint = 0.5
+	elif kind == "lamp_emissive":
+		smat.normal_enabled = false
+		smat.normal_texture = null
+		smat.roughness = clampf(float(spec.get("rough", 0.12)), 0.05, 1.0)
+		smat.metallic = 0.0
+		smat.metallic_specular = 0.88
+		smat.emission_enabled = true
+		smat.emission = spec.get("emit", Color("#ffe49a"))
+		smat.emission_energy_multiplier = float(spec.get("emit_e", 1.85))
+		smat.rim_enabled = true
+		smat.rim = 0.25
+		smat.rim_tint = 0.5
 
 static func _build_character_pbr_material(spec: Dictionary) -> StandardMaterial3D:
 	var smat := StandardMaterial3D.new()
@@ -364,6 +388,10 @@ static func _spec_for(key: String) -> Dictionary:
 
 		"hat_chef":          return {"mode": "char_pbr", "kind": "hat", "tint": Color("#e8e2d8"), "rough": 0.75, "spec_val": 0.20}
 		"hat_baker":         return {"mode": "char_pbr", "kind": "hat", "tint": Color("#e3dac8"), "rough": 0.75, "spec_val": 0.20}
+		"hat_hardhat":       return {"mode": "char_pbr", "kind": "plastic_gloss", "tint": Color("#f0be1c"), "rough": 0.22, "spec_val": 0.78, "clearcoat": 0.48}
+		"hat_trim":          return {"mode": "char_pbr", "kind": "leather", "tint": Color("#22262d"), "rough": 0.62, "spec_val": 0.34}
+		"hat_bezel":         return {"mode": "char_pbr", "kind": "metal", "tint": Color("#b8c2ce"), "rough": 0.26, "metal": 0.88, "spec_val": 0.80}
+		"hat_lamp":          return {"mode": "char_pbr", "kind": "lamp_emissive", "tint": Color("#fff9e6"), "emit": Color("#ffe49a"), "emit_e": 1.85}
 		"suit_navy":         return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#243248"), "rough": 0.75, "spec_val": 0.22}
 		"hoodie_teal":       return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#2a5f6f"), "rough": 0.75, "spec_val": 0.20}
 		"vest_sage":         return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#3b6647"), "rough": 0.75, "spec_val": 0.22}

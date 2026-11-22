@@ -109,6 +109,8 @@ static func _build_custom_glb_character(parent: Node3D, glb_path: String, opts: 
 	var vis := packed.instantiate() as Node3D
 	vis.name = "GlbInstance"
 	vis.position = Vector3(0.0, 1.0, 0.0)
+	for nested_ap in vis.find_children("*", "AnimationPlayer", true, false):
+		nested_ap.queue_free()
 	custom_vis.add_child(vis)
 
 	for child in vis.find_children("*", "MeshInstance3D", true, false):
@@ -130,13 +132,27 @@ static func _build_custom_glb_character(parent: Node3D, glb_path: String, opts: 
 	ap.name = "AnimationPlayer"
 	model.add_child(ap)
 	var lib := AnimationLibrary.new()
+	var base_sc := Vector3.ONE * target_h
+
+	var reset_anim := Animation.new()
+	reset_anim.length = 0.1
+	var r_p := reset_anim.add_track(Animation.TYPE_POSITION_3D)
+	reset_anim.track_set_path(r_p, "CustomVisual")
+	reset_anim.position_track_insert_key(r_p, 0.0, Vector3.ZERO)
+	var r_s := reset_anim.add_track(Animation.TYPE_SCALE_3D)
+	reset_anim.track_set_path(r_s, "CustomVisual")
+	reset_anim.scale_track_insert_key(r_s, 0.0, base_sc)
+	lib.add_animation(&"RESET", reset_anim)
 
 	var idle_anim := Animation.new()
 	idle_anim.length = 2.6
 	idle_anim.loop_mode = Animation.LOOP_LINEAR
+	var tr_ip := idle_anim.add_track(Animation.TYPE_POSITION_3D)
+	idle_anim.track_set_path(tr_ip, "CustomVisual")
+	idle_anim.position_track_insert_key(tr_ip, 0.0, Vector3.ZERO)
+	idle_anim.position_track_insert_key(tr_ip, 2.6, Vector3.ZERO)
 	var tr_s := idle_anim.add_track(Animation.TYPE_SCALE_3D)
 	idle_anim.track_set_path(tr_s, "CustomVisual")
-	var base_sc := Vector3.ONE * target_h
 	idle_anim.scale_track_insert_key(tr_s, 0.0, base_sc)
 	idle_anim.scale_track_insert_key(tr_s, 1.3, base_sc * Vector3(1.012, 1.008, 1.012))
 	idle_anim.scale_track_insert_key(tr_s, 2.6, base_sc)
@@ -150,6 +166,11 @@ static func _build_custom_glb_character(parent: Node3D, glb_path: String, opts: 
 	int_anim.position_track_insert_key(tr_p, 0.0, Vector3.ZERO)
 	int_anim.position_track_insert_key(tr_p, 0.22, Vector3(0.0, 0.035, 0.03))
 	int_anim.position_track_insert_key(tr_p, 0.75, Vector3.ZERO)
+	var tr_is := int_anim.add_track(Animation.TYPE_SCALE_3D)
+	int_anim.track_set_path(tr_is, "CustomVisual")
+	int_anim.scale_track_insert_key(tr_is, 0.0, base_sc)
+	int_anim.scale_track_insert_key(tr_is, 0.22, base_sc * Vector3(1.01, 1.015, 1.01))
+	int_anim.scale_track_insert_key(tr_is, 0.75, base_sc)
 	lib.add_animation(&"Interact", int_anim)
 
 	var cheer_anim := Animation.new()
@@ -160,6 +181,11 @@ static func _build_custom_glb_character(parent: Node3D, glb_path: String, opts: 
 	cheer_anim.position_track_insert_key(tr_cp, 0.0, Vector3.ZERO)
 	cheer_anim.position_track_insert_key(tr_cp, 0.25, Vector3(0.0, 0.08, 0.0))
 	cheer_anim.position_track_insert_key(tr_cp, 0.85, Vector3.ZERO)
+	var tr_cs := cheer_anim.add_track(Animation.TYPE_SCALE_3D)
+	cheer_anim.track_set_path(tr_cs, "CustomVisual")
+	cheer_anim.scale_track_insert_key(tr_cs, 0.0, base_sc)
+	cheer_anim.scale_track_insert_key(tr_cs, 0.25, base_sc * Vector3(1.02, 1.02, 1.02))
+	cheer_anim.scale_track_insert_key(tr_cs, 0.85, base_sc)
 	lib.add_animation(&"Cheer", cheer_anim)
 
 	ap.add_animation_library("", lib)
@@ -499,49 +525,104 @@ static func _ensure_walk_animation(ap: AnimationPlayer, skel: Skeleton3D) -> voi
 			Vector3(0.08, 0.095, 0.0),
 			Vector3(0.24, 0.095, 0.0),
 		],
+		"clavicle_l": [
+			Vector3(0.0, -0.055, 0.02),
+			Vector3(0.0, -0.028, 0.01),
+			Vector3(0.0, 0.0, 0.0),
+			Vector3(0.0, 0.028, -0.01),
+			Vector3(0.0, 0.055, -0.02),
+			Vector3(0.0, 0.028, -0.01),
+			Vector3(0.0, 0.0, 0.0),
+			Vector3(0.0, -0.028, 0.01),
+			Vector3(0.0, -0.055, 0.02),
+		],
+		"clavicle_r": [
+			Vector3(0.0, -0.055, -0.02),
+			Vector3(0.0, -0.028, -0.01),
+			Vector3(0.0, 0.0, 0.0),
+			Vector3(0.0, 0.028, 0.01),
+			Vector3(0.0, 0.055, 0.02),
+			Vector3(0.0, 0.028, 0.01),
+			Vector3(0.0, 0.0, 0.0),
+			Vector3(0.0, -0.028, -0.01),
+			Vector3(0.0, -0.055, -0.02),
+		],
 		"upperarm_l": [
-			Vector3(0.20, 0.08, -0.60),
-			Vector3(0.11, 0.08, -0.60),
-			Vector3(0.0, 0.08, -0.60),
-			Vector3(-0.13, 0.08, -0.60),
-			Vector3(-0.24, 0.08, -0.60),
-			Vector3(-0.13, 0.08, -0.60),
-			Vector3(0.0, 0.08, -0.60),
-			Vector3(0.11, 0.08, -0.60),
-			Vector3(0.20, 0.08, -0.60),
+			Vector3(0.36, 0.06, -0.56),
+			Vector3(0.22, 0.07, -0.57),
+			Vector3(0.02, 0.08, -0.58),
+			Vector3(-0.22, 0.10, -0.56),
+			Vector3(-0.42, 0.12, -0.54),
+			Vector3(-0.24, 0.10, -0.56),
+			Vector3(0.02, 0.08, -0.58),
+			Vector3(0.22, 0.07, -0.57),
+			Vector3(0.36, 0.06, -0.56),
 		],
 		"upperarm_r": [
-			Vector3(-0.24, -0.08, 0.60),
-			Vector3(-0.13, -0.08, 0.60),
-			Vector3(0.0, -0.08, 0.60),
-			Vector3(0.11, -0.08, 0.60),
-			Vector3(0.20, -0.08, 0.60),
-			Vector3(0.11, -0.08, 0.60),
-			Vector3(0.0, -0.08, 0.60),
-			Vector3(-0.13, -0.08, 0.60),
-			Vector3(-0.24, -0.08, 0.60),
+			Vector3(-0.42, -0.12, 0.54),
+			Vector3(-0.24, -0.10, 0.56),
+			Vector3(0.02, -0.08, 0.58),
+			Vector3(0.22, -0.07, 0.57),
+			Vector3(0.36, -0.06, 0.56),
+			Vector3(0.22, -0.07, 0.57),
+			Vector3(0.02, -0.08, 0.58),
+			Vector3(-0.22, -0.10, 0.56),
+			Vector3(-0.42, -0.12, 0.54),
 		],
 		"lowerarm_l": [
-			Vector3(-0.18, -0.44, 0.0),
-			Vector3(-0.22, -0.44, 0.0),
-			Vector3(-0.28, -0.44, 0.0),
-			Vector3(-0.35, -0.44, 0.0),
-			Vector3(-0.40, -0.44, 0.0),
-			Vector3(-0.34, -0.44, 0.0),
-			Vector3(-0.26, -0.44, 0.0),
-			Vector3(-0.21, -0.44, 0.0),
-			Vector3(-0.18, -0.44, 0.0),
+			Vector3(-0.14, -0.40, 0.0),
+			Vector3(-0.20, -0.42, 0.0),
+			Vector3(-0.30, -0.44, 0.0),
+			Vector3(-0.44, -0.46, 0.0),
+			Vector3(-0.54, -0.48, 0.0),
+			Vector3(-0.42, -0.46, 0.0),
+			Vector3(-0.28, -0.43, 0.0),
+			Vector3(-0.18, -0.41, 0.0),
+			Vector3(-0.14, -0.40, 0.0),
 		],
 		"lowerarm_r": [
-			Vector3(-0.40, 0.44, 0.0),
-			Vector3(-0.34, 0.44, 0.0),
-			Vector3(-0.26, 0.44, 0.0),
-			Vector3(-0.21, 0.44, 0.0),
-			Vector3(-0.18, 0.44, 0.0),
-			Vector3(-0.22, 0.44, 0.0),
-			Vector3(-0.28, 0.44, 0.0),
-			Vector3(-0.35, 0.44, 0.0),
-			Vector3(-0.40, 0.44, 0.0),
+			Vector3(-0.54, 0.48, 0.0),
+			Vector3(-0.42, 0.46, 0.0),
+			Vector3(-0.28, 0.43, 0.0),
+			Vector3(-0.18, 0.41, 0.0),
+			Vector3(-0.14, 0.40, 0.0),
+			Vector3(-0.20, 0.42, 0.0),
+			Vector3(-0.30, 0.44, 0.0),
+			Vector3(-0.44, 0.46, 0.0),
+			Vector3(-0.54, 0.48, 0.0),
+		],
+		"hand_l": [
+			Vector3(0.08, 0.04, 0.05),
+			Vector3(0.04, 0.02, 0.04),
+			Vector3(0.0, 0.0, 0.02),
+			Vector3(-0.06, -0.03, 0.04),
+			Vector3(-0.10, -0.04, 0.06),
+			Vector3(-0.05, -0.02, 0.04),
+			Vector3(0.0, 0.0, 0.02),
+			Vector3(0.05, 0.02, 0.04),
+			Vector3(0.08, 0.04, 0.05),
+		],
+		"hand_r": [
+			Vector3(-0.10, 0.04, -0.06),
+			Vector3(-0.05, 0.02, -0.04),
+			Vector3(0.0, 0.0, -0.02),
+			Vector3(0.05, -0.02, -0.04),
+			Vector3(0.08, -0.04, -0.05),
+			Vector3(0.04, -0.02, -0.04),
+			Vector3(0.0, 0.0, -0.02),
+			Vector3(-0.06, 0.03, -0.04),
+			Vector3(-0.10, 0.04, -0.06),
+		],
+		"head": [
+			Vector3(0.0, -0.026, 0.0),
+			Vector3(0.01, -0.014, 0.0),
+			Vector3(0.0, 0.0, 0.0),
+			Vector3(0.01, 0.014, 0.0),
+			Vector3(0.0, 0.026, 0.0),
+			Vector3(0.01, 0.014, 0.0),
+			Vector3(0.0, 0.0, 0.0),
+			Vector3(0.01, -0.014, 0.0),
+			Vector3(0.0, -0.026, 0.0),
 		],
 	}
 	for bone_name in bone_eulers:

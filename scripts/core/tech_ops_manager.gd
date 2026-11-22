@@ -442,6 +442,176 @@ const INCIDENT_DEFS: Dictionary = {
 	}
 }
 
+# --- Ufficio Postale Torino Nord (Carriera Post-Drone & Furgone EV) ---
+const POSTE_VAN_STEPS: Array[Dictionary] = [
+	{
+		"step": 1,
+		"id": "chassis",
+		"title": "Fase 1/6 · Telaio & Sospensioni EV Rinforzate",
+		"desc": "Posa il telaio modulare in alluminio ad alta portata nella Baia Costruzione Furgone Postale.",
+		"materials": {"aluminum": 4, "copper": 2},
+		"cost_eur": 0.0,
+		"rc_reward": 5
+	},
+	{
+		"step": 2,
+		"id": "cargo_box",
+		"title": "Fase 2/6 · Scocca Cargo Isolata Poste Torino",
+		"desc": "Monta il vano portapacchi ad alta capacità con pannelli leggeri e guide scorrevoli.",
+		"materials": {"aluminum": 3, "composites": 2},
+		"cost_eur": 0.0,
+		"rc_reward": 5
+	},
+	{
+		"step": 3,
+		"id": "cab_glass",
+		"title": "Fase 3/6 · Cabina Operatore & Vetri Panoramici",
+		"desc": "Installa cabina ergonomica, parabrezza temperato e specchietti grandangolari.",
+		"materials": {"silicon": 2, "composites": 2},
+		"cost_eur": 0.0,
+		"rc_reward": 6
+	},
+	{
+		"step": 4,
+		"id": "ev_drivetrain",
+		"title": "Fase 4/6 · Batteria Litio & 4 Ruote Motrici EV",
+		"desc": "Integra pacco batterie ad alta autonomia, inverter al rame e pneumatici rinforzati.",
+		"materials": {"rare_earths": 2, "copper": 3},
+		"cost_eur": 450.0,
+		"rc_reward": 8
+	},
+	{
+		"step": 5,
+		"id": "smart_rack",
+		"title": "Fase 5/6 · Scanner RFID, Inverter & Porte Logistiche",
+		"desc": "Collega lettori smart parcel RFID, centralina telematica e portelloni automatizzati.",
+		"materials": {"circuits": 3, "silicon": 2},
+		"cost_eur": 0.0,
+		"rc_reward": 8
+	},
+	{
+		"step": 6,
+		"id": "poste_livery",
+		"title": "Fase 6/6 · Livrea Ufficiale Poste Nord & Collaudo Flotta",
+		"desc": "Completa la verniciatura giallo-blu e omologa il TO-Posta Furgone EV su strada!",
+		"materials": {},
+		"cost_eur": 300.0,
+		"rc_reward": 18
+	}
+]
+
+const POSTE_PROJECT_ORDER: Array[String] = [
+	"proj_rfid_sorting",
+	"proj_smart_charging",
+	"proj_route_ai",
+	"proj_drone_handoff"
+]
+
+const POSTE_PROJECTS: Dictionary = {
+	"proj_rfid_sorting": {
+		"id": "proj_rfid_sorting",
+		"title": "Smistamento Rapido RFID",
+		"cost_eur": 550.0,
+		"cost_rc": 10,
+		"desc": "Elimina gli errori di tracciamento alle Poste Nord (+25% ricavi rotte furgone)."
+	},
+	"proj_smart_charging": {
+		"id": "proj_smart_charging",
+		"title": "Colonnine Fast-Charge EV",
+		"cost_eur": 700.0,
+		"cost_rc": 12,
+		"desc": "Ricarica rapida in baia postale (-30% durata spedizioni flotta furgone)."
+	},
+	"proj_route_ai": {
+		"id": "proj_route_ai",
+		"title": "AI Instradamento Torino",
+		"cost_eur": 950.0,
+		"cost_rc": 18,
+		"desc": "Ottimizzazione dinamica semafori e traffico (+35% ricavi rotte postali)."
+	},
+	"proj_drone_handoff": {
+		"id": "proj_drone_handoff",
+		"title": "Hub Interscambio Drone-Furgone",
+		"cost_eur": 1200.0,
+		"cost_rc": 22,
+		"desc": "Sinergia automatica Lab Droni <-> Poste Nord (+€ 160/g e +8 🔬 RC/g)."
+	}
+}
+
+const POSTE_ROUTE_ORDER: Array[String] = [
+	"route_nord_mercato",
+	"route_ogr_enterprise",
+	"route_val_di_susa"
+]
+
+const POSTE_ROUTES: Dictionary = {
+	"route_nord_mercato": {
+		"id": "route_nord_mercato",
+		"title": "Navetta Mercato Nord & Valdocco",
+		"duration_mins": 60,
+		"reward_eur": 540.0,
+		"reward_rc": 8,
+		"reward_rep": 8,
+		"desc": "Giro pacchi tracciati tra Mercato Nord, San Carlo e Borgo Valdocco."
+	},
+	"route_ogr_enterprise": {
+		"id": "route_ogr_enterprise",
+		"title": "Consegna Prioritaria OGR & San Carlo",
+		"duration_mins": 95,
+		"reward_eur": 840.0,
+		"reward_rc": 14,
+		"reward_rep": 12,
+		"desc": "Trasporto hardware protetto e corrispondenza direzionale per il polo OGR."
+	},
+	"route_val_di_susa": {
+		"id": "route_val_di_susa",
+		"title": "Espresso Interurbano Valle di Susa & Incubatore",
+		"duration_mins": 130,
+		"reward_eur": 1240.0,
+		"reward_rc": 20,
+		"reward_rep": 16,
+		"desc": "Collegamento merci ad alta portata tra Miniera Alpina, Incubatore e Poste Nord."
+	}
+}
+
+const POSTE_EXPRESS_TARGETS: Array[Dictionary] = [
+	{"id": "studio_casa", "title": "Studio Tech · Via del Borgo", "pos": Vector3(0.0, 0.0, 4.0)},
+	{"id": "officina_bellini", "title": "Officina Bellini (Viale Est)", "pos": Vector3(82.0, 0.0, 27.5)},
+	{"id": "coworking_ogr", "title": "OGR Tech Hub Torino", "pos": Vector3(96.0, 0.0, 2.8)},
+	{"id": "incubatore_i3p", "title": "Incubatore Startup Torino", "pos": Vector3(-13.5, 0.0, 50.0)}
+]
+
+# --- TorinoGram Photo Landmark Hunt ---
+const PHOTO_LANDMARK_ORDER: Array[String] = [
+	"mole_antonelliana",
+	"fiume_po",
+	"fontana_sancarlo",
+	"touret_torino",
+	"ufficio_postale",
+	"miniera_alpina",
+	"ogr_hub"
+]
+
+const PHOTO_LANDMARKS: Dictionary = {
+	"mole_antonelliana": {"id": "mole_antonelliana", "title": "Mole Antonelliana Oltre-Po", "pos": Vector3(44.0, 32.0, 140.0), "max_dist": 215.0, "min_dot": 0.56, "eur": 240.0, "rep": 12, "rc": 8},
+	"fiume_po": {"id": "fiume_po", "title": "Murazzi & Ponti sul Po", "pos": Vector3(16.0, 0.5, 70.0), "max_dist": 85.0, "min_dot": 0.55, "eur": 150.0, "rep": 8, "rc": 5},
+	"fontana_sancarlo": {"id": "fontana_sancarlo", "title": "Fontana Piazza San Carlo", "pos": Vector3(0.0, 1.5, 21.0), "max_dist": 55.0, "min_dot": 0.62, "eur": 120.0, "rep": 6, "rc": 4},
+	"touret_torino": {"id": "touret_torino", "title": "Toret Storico di Torino", "pos": Vector3(-6.8, 0.9, 16.8), "max_dist": 45.0, "min_dot": 0.60, "eur": 110.0, "rep": 5, "rc": 4},
+	"ufficio_postale": {"id": "ufficio_postale", "title": "Ufficio Postale Torino Nord", "pos": Vector3(64.8, 2.2, 6.2), "max_dist": 55.0, "min_dot": 0.60, "eur": 140.0, "rep": 7, "rc": 5},
+	"miniera_alpina": {"id": "miniera_alpina", "title": "Miniera Alpina Val di Susa", "pos": Vector3(-46.0, 2.5, -24.0), "max_dist": 65.0, "min_dot": 0.58, "eur": 180.0, "rep": 9, "rc": 6},
+	"ogr_hub": {"id": "ogr_hub", "title": "OGR Tech Hub Torino", "pos": Vector3(106.0, 3.0, 2.5), "max_dist": 65.0, "min_dot": 0.58, "eur": 190.0, "rep": 10, "rc": 6}
+}
+
+# --- Torino Tech Bike Sprint (5 Varchi) ---
+const BIKE_SPRINT_GATES: Array[Vector3] = [
+	Vector3(0.0, 0.0, 26.0),
+	Vector3(0.0, 0.0, 56.0),
+	Vector3(26.0, 0.0, 62.8),
+	Vector3(49.0, 0.0, 42.0),
+	Vector3(22.0, 0.0, 18.0)
+]
+const BIKE_SPRINT_PAR_SEC: float = 75.0
+
 # --- Stato Persistente ---
 var post_ogr_quest_started: bool = false
 var research_credits: int = 0
@@ -455,6 +625,9 @@ var total_rc_earned: int = 0
 
 var robots: Dictionary = {}
 var conveyor_installed: bool = false
+var conveyor_total_collected: int = 0
+var _conveyor_tick_accum: float = 0.0
+var _conveyor_rr_idx: int = 0
 var _node_cooldowns: Dictionary = {}
 
 var drone_assembly_step: int = 0 # 0..7 (7 = drone completato e collaudato)
@@ -462,6 +635,20 @@ var drone_built: bool = false
 var drone_auto_logistics: bool = false
 var active_drone_mission: Dictionary = {} # {"id": String, "remaining_mins": int, "total_mins": int}
 var completed_drone_missions_count: int = 0
+
+var poste_van_step: int = 0 # 0..6 (6 = furgone EV costruito e omologato)
+var poste_van_built: bool = false
+var poste_projects: Array[String] = []
+var active_poste_route: Dictionary = {} # {"id": String, "remaining_mins": int, "total_mins": int}
+var completed_poste_routes: int = 0
+var active_poste_express: Dictionary = {} # {"id": String, "title": String, "pos": Vector3, "time_left": float, "streak": int}
+var poste_express_completed_count: int = 0
+
+var photo_album: Dictionary = {} # landmark_id -> {"day": int, "hour": int}
+var bike_sprint_active: bool = false
+var bike_sprint_gate_idx: int = 0
+var bike_sprint_elapsed_sec: float = 0.0
+var bike_sprint_best_sec: float = 0.0
 
 var unlocked_departments: Array[String] = []
 var active_incidents: Dictionary = {} # inc_id -> Dictionary
@@ -532,6 +719,7 @@ func _default_robot_state(slot: int) -> Dictionary:
 	}
 
 func reset() -> void:
+	_reset_v19_state()
 	post_ogr_quest_started = false
 	research_credits = 0
 	carried_materials.clear()
@@ -1814,18 +2002,25 @@ func travel_by_bus(stop_id: String) -> bool:
 func _on_time_tick(_h: int, _m: int, _d: int) -> void:
 	_tick_robots(1)
 	_tick_drone_mission(1)
+	tick_poste_route_minutes(1)
 
 func _on_day_passed(new_day: int) -> void:
 	var dept_eur := calculate_departments_daily_revenue()
 	var dept_rc := calculate_departments_daily_rc()
+	var poste_eur := get_poste_daily_revenue()
+	var poste_rc := get_poste_daily_rc()
+	var tot_eur := dept_eur + poste_eur
+	var tot_rc := dept_rc + poste_rc
 	if dept_eur > 0.0:
 		EconomyManager.earn(dept_eur, "Rendita Operativa Dipartimenti Aziendali (Giorno %d)" % new_day)
-	if dept_rc > 0:
-		add_research_credits(dept_rc, "Ricerca Quotidiana Dipartimenti (Giorno %d)" % new_day)
-	if dept_eur > 0.0 or dept_rc > 0:
+	if poste_eur > 0.0:
+		EconomyManager.earn(poste_eur, "Flotta EV & Hub Poste Torino Nord (Giorno %d)" % new_day)
+	if tot_rc > 0:
+		add_research_credits(tot_rc, "Ricerca Quotidiana Dipartimenti & Poste (Giorno %d)" % new_day)
+	if tot_eur > 0.0 or tot_rc > 0:
 		EventBus.notification_posted.emit(
-			"Report Giornaliero Dipartimenti",
-			"I tuoi dipartimenti hanno generato +€ %0.2f e +%d 🔬 Crediti di Ricerca!" % [dept_eur, dept_rc],
+			"Report Giornaliero Azienda & Poste",
+			"Rendita odierna: +€ %0.2f e +%d 🔬 Crediti di Ricerca!" % [tot_eur, tot_rc],
 			"success"
 		)
 
@@ -1839,23 +2034,499 @@ func _on_day_passed(new_day: int) -> void:
 			var pick: String = pool[randi() % pool.size()]
 			trigger_incident(pick)
 
-## Avanza la produzione dei robot e delle missioni drone durante le ore di sonno!
+## Avanza la produzione dei robot, del nastro trasportatore e delle missioni durante le ore di sonno!
 func simulate_sleep_hours(hours: float) -> Dictionary:
 	var mins := maxi(0, int(roundf(hours * 60.0)))
 	if mins <= 0:
 		return {"robot_units": 0, "extracted": 0, "robot_rc": 0}
 	var rob_res := _tick_robots(mins)
 	_tick_drone_mission(mins)
+	tick_poste_route_minutes(mins)
+	var conv_res := tick_conveyor_realtime(float(mins) * 0.45)
 	var units := int(rob_res.get("units", 0))
 	return {
 		"robot_units": units,
 		"extracted": units,
-		"robot_rc": int(rob_res.get("rc", 0))
+		"robot_rc": int(rob_res.get("rc", 0)) + int(conv_res.get("rc_gained", 0))
 	}
 
 # ==============================================================================
 # SERIALIZZAZIONE SALVATAGGIO
 # ==============================================================================
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(GameManager) or GameManager.current_state != GameManager.GameState.FIRST_PERSON:
+		return
+	tick_conveyor_realtime(delta)
+	_tick_poste_express(delta)
+	if bike_sprint_active:
+		bike_sprint_elapsed_sec += delta
+
+func get_conveyor_interval_seconds() -> float:
+	var active_robots := 0
+	for slot in [1, 2]:
+		if is_robot_built(slot):
+			var st := get_robot_state(slot)
+			if not bool(st.get("jammed", false)) and float(st.get("condition", 100.0)) > 15.0:
+				active_robots += 1
+	var interval := 22.0 - 2.0 * float(active_robots)
+	if get_tech_rank("tech_automation") >= 3:
+		interval -= 2.5
+	if is_department_unlocked("dept_hardware"):
+		interval -= 1.5
+	if active_incidents.has("inc_power_dip"):
+		interval *= 1.5
+	return maxf(10.5, interval)
+
+func _pull_one_material_from_robots() -> String:
+	for slot in [1, 2]:
+		if not is_robot_built(slot):
+			continue
+		var r: Dictionary = robots.get(slot, {})
+		for bucket_key in ["hopper", "stored", "storage"]:
+			if r.has(bucket_key) and r[bucket_key] is Dictionary:
+				var bucket: Dictionary = r[bucket_key]
+				for k in MATERIAL_ORDER:
+					var qty := int(bucket.get(k, 0))
+					if qty > 0:
+						bucket[k] = qty - 1
+						return k
+	return ""
+
+func tick_conveyor_realtime(delta: float) -> Dictionary:
+	if not conveyor_installed or delta <= 0.0:
+		return {"collected": 0, "rc_gained": 0}
+	_conveyor_tick_accum += delta
+	var interval := get_conveyor_interval_seconds()
+	var collected := 0
+	var rc_gained := 0
+	var last_mat := ""
+	var pool: Array[String] = ["copper", "silicon", "aluminum", "circuits"]
+	if get_tech_rank("tech_extraction") >= 1:
+		pool.append("rare_earths")
+		pool.append("composites")
+	while _conveyor_tick_accum >= interval:
+		_conveyor_tick_accum -= interval
+		var mat_id := _pull_one_material_from_robots()
+		if mat_id == "":
+			mat_id = pool[_conveyor_rr_idx % pool.size()]
+			_conveyor_rr_idx += 1
+		materials_storage[mat_id] = get_stored_count(mat_id) + 1
+		conveyor_total_collected += 1
+		collected += 1
+		last_mat = mat_id
+		if conveyor_total_collected % 3 == 0:
+			rc_gained += 1
+	if collected > 0:
+		if rc_gained > 0:
+			add_research_credits(rc_gained, "Nastro Trasportatore Automatico")
+		if is_instance_valid(EventBus):
+			EventBus.materials_changed.emit()
+			EventBus.tech_ops_updated.emit()
+			if conveyor_total_collected == 1 or conveyor_total_collected % 10 == 0:
+				EventBus.notification_posted.emit(
+					"Nastro Miniera (+%d %s)" % [collected, get_material_short(last_mat)],
+					"Silo & Rullo Automatico hanno stoccato %d materiali totali." % conveyor_total_collected,
+					"info"
+				)
+	return {"collected": collected, "rc_gained": rc_gained, "material": last_mat}
+
+# ==============================================================================
+# UFFICIO POSTALE TORINO NORD — FURGONE EV, PROGETTI, SPEDIZIONI & ESPRESSO
+# ==============================================================================
+
+func can_unlock_poste_career() -> bool:
+	return drone_built
+
+func get_current_poste_van_step_info() -> Dictionary:
+	if poste_van_step >= POSTE_VAN_STEPS.size():
+		return {}
+	return POSTE_VAN_STEPS[poste_van_step]
+
+func advance_poste_van_step() -> bool:
+	if not can_unlock_poste_career():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Appalto Poste Bloccato",
+				"Completa prima il TO-Drone MK1 al Lab Droni di Borgo Po per sbloccare l'appalto con Poste Torino Nord!",
+				"warning"
+			)
+		return false
+	if poste_van_built or poste_van_step >= POSTE_VAN_STEPS.size():
+		return false
+	var step_def: Dictionary = POSTE_VAN_STEPS[poste_van_step]
+	var req_mats: Dictionary = step_def.get("materials", {})
+	var cost_eur := float(step_def.get("cost_eur", 0.0))
+	for mk in req_mats:
+		if get_stored_count(str(mk)) < int(req_mats[mk]):
+			if is_instance_valid(SoundManager):
+				SoundManager.play_ui_error()
+			if is_instance_valid(EventBus):
+				EventBus.notification_posted.emit(
+					"Materiali Insufficienti",
+					"Servono x%d %s in magazzino per '%s'." % [int(req_mats[mk]), get_material_short(str(mk)), str(step_def["title"])],
+					"warning"
+				)
+			return false
+	if cost_eur > 0.0 and not EconomyManager.can_afford(cost_eur):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Fondi Insufficienti", "Servono € %0.2f per completare questa fase del Furgone EV." % cost_eur, "warning")
+		return false
+	for mk in req_mats:
+		materials_storage[str(mk)] = maxi(0, get_stored_count(str(mk)) - int(req_mats[mk]))
+	if cost_eur > 0.0:
+		EconomyManager.spend(cost_eur, "Poste Nord Furgone EV: " + str(step_def["title"]))
+	poste_van_step += 1
+	var rc_gain := int(step_def.get("rc_reward", 5))
+	add_research_credits(rc_gain, "Costruzione Furgone Postale: " + str(step_def["title"]))
+	if poste_van_step >= POSTE_VAN_STEPS.size():
+		poste_van_built = true
+		GameManager.reputation_points += 20
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_success()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"TO-Posta Furgone EV Completato!",
+				"Il nuovo furgone elettrico postale è operativo (+€ 120/g · +20 Rep · Rotte flotta sbloccate)!",
+				"success"
+			)
+	else:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Furgone Postale %d/6 Assemblato!" % poste_van_step,
+				"%s completata (+%d 🔬 RC)." % [str(step_def["title"]), rc_gain],
+				"success"
+			)
+	if is_instance_valid(EventBus):
+		EventBus.materials_changed.emit()
+		EventBus.tech_ops_updated.emit()
+	SaveManager.request_auto_save()
+	return true
+
+func is_poste_project_done(proj_id: String) -> bool:
+	return proj_id in poste_projects
+
+func complete_poste_project(proj_id: String) -> bool:
+	if not can_unlock_poste_career() or not POSTE_PROJECTS.has(proj_id) or is_poste_project_done(proj_id):
+		return false
+	var def: Dictionary = POSTE_PROJECTS[proj_id]
+	var cost_eur := float(def.get("cost_eur", 500.0))
+	var cost_rc := int(def.get("cost_rc", 10))
+	if not EconomyManager.can_afford(cost_eur) or research_credits < cost_rc:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Requisiti Insufficienti", "Servono € %0.0f e %d 🔬 RC per '%s'." % [cost_eur, cost_rc, str(def["title"])], "warning")
+		return false
+	EconomyManager.spend(cost_eur, "Progetto Poste Nord: " + str(def["title"]))
+	research_credits -= cost_rc
+	poste_projects.append(proj_id)
+	GameManager.reputation_points += 8
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.research_credits_changed.emit(research_credits, -cost_rc, "Progetto Poste Nord")
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit("Progetto Poste Completato!", "%s attivo: %s" % [str(def["title"]), str(def["desc"])], "success")
+	SaveManager.request_auto_save()
+	return true
+
+func get_poste_route_payout_mult() -> float:
+	var m := 1.0
+	if is_poste_project_done("proj_rfid_sorting"):
+		m += 0.25
+	if is_poste_project_done("proj_route_ai"):
+		m += 0.35
+	return m
+
+func get_poste_route_duration_mult() -> float:
+	return 0.70 if is_poste_project_done("proj_smart_charging") else 1.0
+
+func get_poste_daily_revenue() -> float:
+	var tot := 120.0 if poste_van_built else 0.0
+	if is_poste_project_done("proj_drone_handoff"):
+		tot += 160.0
+	return tot
+
+func get_poste_daily_rc() -> int:
+	return 8 if is_poste_project_done("proj_drone_handoff") else 0
+
+func start_poste_route(route_id: String) -> bool:
+	if not poste_van_built or not POSTE_ROUTES.has(route_id) or not active_poste_route.is_empty():
+		return false
+	var def: Dictionary = POSTE_ROUTES[route_id]
+	var dur := maxi(25, int(roundf(float(def.get("duration_mins", 60)) * get_poste_route_duration_mult())))
+	active_poste_route = {
+		"id": route_id,
+		"title": str(def["title"]),
+		"remaining_mins": dur,
+		"total_mins": dur
+	}
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit("Spedizione Furgone EV Avviata", "%s (%d min)" % [str(def["title"]), dur], "info")
+	SaveManager.request_auto_save()
+	return true
+
+func tick_poste_route_minutes(mins: int) -> bool:
+	if active_poste_route.is_empty() or mins <= 0:
+		return false
+	var rem := int(active_poste_route.get("remaining_mins", 0)) - mins
+	active_poste_route["remaining_mins"] = maxi(0, rem)
+	if rem <= 0:
+		_complete_active_poste_route()
+		return true
+	return false
+
+func _complete_active_poste_route() -> void:
+	if active_poste_route.is_empty():
+		return
+	var rid := str(active_poste_route.get("id", ""))
+	var def: Dictionary = POSTE_ROUTES.get(rid, {})
+	var mult := get_poste_route_payout_mult()
+	var eur := float(def.get("reward_eur", 540.0)) * mult
+	var rc := int(def.get("reward_rc", 8))
+	var rep := int(def.get("reward_rep", 8))
+	active_poste_route.clear()
+	completed_poste_routes += 1
+	EconomyManager.earn(eur, "Trasporti Poste Nord: " + str(def.get("title", rid)))
+	add_research_credits(rc, "Logistica Poste Nord")
+	GameManager.reputation_points += rep
+	if is_instance_valid(SoundManager):
+		SoundManager.play_cash_register()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"Rotta Postale Completata!",
+			"%s: +€ %0.0f · +%d 🔬 RC · +%d Rep!" % [str(def.get("title", "Poste Nord")), eur, rc, rep],
+			"success"
+		)
+	SaveManager.request_auto_save()
+
+func start_poste_express() -> Dictionary:
+	if not can_unlock_poste_career() or not active_poste_express.is_empty():
+		return {}
+	var tgt: Dictionary = POSTE_EXPRESS_TARGETS[poste_express_completed_count % POSTE_EXPRESS_TARGETS.size()]
+	var ppos: Vector3 = tgt["pos"]
+	active_poste_express = {
+		"id": str(tgt["id"]),
+		"title": str(tgt["title"]),
+		"pos": ppos,
+		"time_left": 120.0
+	}
+	if is_instance_valid(GameManager):
+		GameManager.set_waypoint("poste_express", "Espresso Poste: " + str(tgt["title"]), ppos)
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"Corsa Espresso Poste Avviata!",
+			"Corri verso %s entro 120s per incassare il premio prioritario!" % str(tgt["title"]),
+			"info"
+		)
+	return active_poste_express
+
+func _tick_poste_express(delta: float) -> void:
+	if active_poste_express.is_empty() or delta <= 0.0:
+		return
+	var left := float(active_poste_express.get("time_left", 0.0)) - delta
+	active_poste_express["time_left"] = left
+	if is_instance_valid(GameManager.player_node):
+		var target_pos: Vector3 = active_poste_express.get("pos", Vector3.ZERO)
+		var flat_d := Vector2(GameManager.player_node.global_position.x - target_pos.x, GameManager.player_node.global_position.z - target_pos.z).length()
+		if flat_d <= 3.8:
+			complete_poste_express()
+			return
+	if left <= 0.0:
+		var failed_title := str(active_poste_express.get("title", ""))
+		active_poste_express.clear()
+		if is_instance_valid(GameManager):
+			GameManager.clear_waypoint()
+		if is_instance_valid(EventBus):
+			EventBus.tech_ops_updated.emit()
+			EventBus.notification_posted.emit("Tempo Espresso Scaduto", "Consegna prioritaria per %s annullata." % failed_title, "warning")
+
+func complete_poste_express() -> Dictionary:
+	if active_poste_express.is_empty():
+		return {"ok": false}
+	var tgt_title := str(active_poste_express.get("title", "Cliente"))
+	active_poste_express.clear()
+	poste_express_completed_count += 1
+	var eur := 185.0 + float(mini(5, poste_express_completed_count - 1)) * 15.0
+	EconomyManager.earn(eur, "Consegna Espresso Poste: " + tgt_title)
+	add_research_credits(6, "Espresso Poste Nord")
+	GameManager.reputation_points += 8
+	if is_instance_valid(GameManager):
+		GameManager.clear_waypoint()
+	if is_instance_valid(SoundManager):
+		SoundManager.play_cash_register()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"Pacco Espresso Consegnato!",
+			"Destinatario %s: +€ %0.0f · +6 🔬 RC · +8 Rep!" % [tgt_title, eur],
+			"success"
+		)
+	SaveManager.request_auto_save()
+	return {"ok": true, "eur": eur, "rc": 6}
+
+# ==============================================================================
+# TORINOGRAM PHOTO LANDMARK HUNT & BIKE SPRINT
+# ==============================================================================
+
+func try_capture_torinogram_photo(cam: Camera3D, player_pos: Vector3) -> Dictionary:
+	if is_instance_valid(SoundManager) and SoundManager.has_method("play_camera_shutter"):
+		SoundManager.play_camera_shutter()
+	if cam == null:
+		return {"ok": false, "reason": "no_camera"}
+	var fwd := (-cam.global_transform.basis.z).normalized()
+	var origin := cam.global_position
+	var best_id := ""
+	var best_dot := -1.0
+	var touret_spots := [
+		Vector3(-6.8, 0.9, 16.8),
+		Vector3(-42.8, 0.9, 24.5),
+		Vector3(-51.8, 0.9, -9.2),
+		Vector3(74.2, 0.9, 25.0),
+		Vector3(86.8, 0.9, 4.8),
+		Vector3(11.8, 0.9, 62.6)
+	]
+	for lid in PHOTO_LANDMARK_ORDER:
+		var def: Dictionary = PHOTO_LANDMARKS[lid]
+		var target_pos: Vector3 = def["pos"]
+		if lid == "touret_torino":
+			var near_t := target_pos
+			var near_d := 1e9
+			for tp in touret_spots:
+				var d := player_pos.distance_to(tp)
+				if d < near_d:
+					near_d = d
+					near_t = tp
+			target_pos = near_t
+		var dist := origin.distance_to(target_pos)
+		if dist > float(def["max_dist"]) or dist < 0.8:
+			continue
+		var dir := (target_pos - origin).normalized()
+		var dot := fwd.dot(dir)
+		if dot >= float(def["min_dot"]) and dot > best_dot:
+			best_dot = dot
+			best_id = lid
+	if best_id == "":
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Inquadra un Monumento", "Centra Mole, Po, Toret, Fontana, Poste, Miniera o OGR nell'obiettivo.", "info")
+		return {"ok": false, "reason": "no_landmark_framed"}
+	var ldef: Dictionary = PHOTO_LANDMARKS[best_id]
+	var is_new := not photo_album.has(best_id)
+	if is_new:
+		photo_album[best_id] = {"day": CalendarSystem.current_day, "hour": CalendarSystem.current_hour}
+		var eur := float(ldef["eur"])
+		var rc := int(ldef["rc"])
+		var rep := int(ldef["rep"])
+		EconomyManager.earn(eur, "TorinoGram Foto: " + str(ldef["title"]))
+		add_research_credits(rc, "Fotografia Civica TorinoGram")
+		GameManager.reputation_points += rep
+		if is_instance_valid(EventBus):
+			EventBus.tech_ops_updated.emit()
+			EventBus.notification_posted.emit(
+				"Scatto TorinoGram! (%d/%d)" % [photo_album.size(), PHOTO_LANDMARK_ORDER.size()],
+				"%s catturato: +€ %0.0f · +%d 🔬 RC · +%d Rep!" % [str(ldef["title"]), eur, rc, rep],
+				"success"
+			)
+		SaveManager.request_auto_save()
+		return {"ok": true, "new": true, "id": best_id, "title": str(ldef["title"]), "eur": eur, "rc": rc}
+	if is_instance_valid(EventBus):
+		EventBus.notification_posted.emit("Foto Salvata in Galleria", "%s già fotografato (%d/%d)." % [str(ldef["title"]), photo_album.size(), PHOTO_LANDMARK_ORDER.size()], "info")
+	return {"ok": true, "new": false, "id": best_id, "title": str(ldef["title"])}
+
+func start_bike_sprint() -> bool:
+	bike_sprint_active = true
+	bike_sprint_gate_idx = 0
+	bike_sprint_elapsed_sec = 0.0
+	if is_instance_valid(GameManager):
+		GameManager.set_waypoint("bike_sprint", "Varco Sprint 1/%d" % BIKE_SPRINT_GATES.size(), BIKE_SPRINT_GATES[0])
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"Torino Tech Bike Sprint Via!",
+			"Attraversa tutti i %d portali olografici entro %.0fs!" % [BIKE_SPRINT_GATES.size(), BIKE_SPRINT_PAR_SEC],
+			"info"
+		)
+	return true
+
+func cancel_bike_sprint() -> void:
+	if not bike_sprint_active:
+		return
+	bike_sprint_active = false
+	bike_sprint_gate_idx = 0
+	if is_instance_valid(GameManager):
+		GameManager.clear_waypoint()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+
+func advance_bike_sprint_gate() -> Dictionary:
+	if not bike_sprint_active:
+		return {"ok": false}
+	bike_sprint_gate_idx += 1
+	if bike_sprint_gate_idx >= BIKE_SPRINT_GATES.size():
+		bike_sprint_active = false
+		var t_sec := maxf(0.1, bike_sprint_elapsed_sec)
+		var under_par := t_sec <= BIKE_SPRINT_PAR_SEC
+		var eur := 220.0 if under_par else 110.0
+		var new_best := (bike_sprint_best_sec <= 0.0 or t_sec < bike_sprint_best_sec)
+		if new_best:
+			bike_sprint_best_sec = t_sec
+			eur += 60.0
+		EconomyManager.earn(eur, "Torino Tech Bike Sprint")
+		add_research_credits(5, "Telemetria Bike Sprint")
+		GameManager.reputation_points += 12 if under_par else 5
+		if is_instance_valid(GameManager):
+			GameManager.clear_waypoint()
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_success()
+		if is_instance_valid(EventBus):
+			EventBus.tech_ops_updated.emit()
+			EventBus.notification_posted.emit(
+				"Bike Sprint Completato! (%.1fs)" % t_sec,
+				"%s +€ %0.0f · +5 🔬 RC · Record: %.1fs" % [("Nuovo Record!" if new_best else "Ottimo tempo!"), eur, bike_sprint_best_sec],
+				"success"
+			)
+		SaveManager.request_auto_save()
+		return {"ok": true, "finished": true, "time_sec": t_sec, "eur": eur}
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_instance_valid(GameManager):
+		GameManager.set_waypoint("bike_sprint", "Varco Sprint %d/%d" % [bike_sprint_gate_idx + 1, BIKE_SPRINT_GATES.size()], BIKE_SPRINT_GATES[bike_sprint_gate_idx])
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+	return {"ok": true, "finished": false, "gate": bike_sprint_gate_idx}
+
+func _reset_v19_state() -> void:
+	conveyor_total_collected = 0
+	_conveyor_tick_accum = 0.0
+	_conveyor_rr_idx = 0
+	poste_van_step = 0
+	poste_van_built = false
+	poste_projects.clear()
+	active_poste_route.clear()
+	completed_poste_routes = 0
+	active_poste_express.clear()
+	poste_express_completed_count = 0
+	photo_album.clear()
+	bike_sprint_active = false
+	bike_sprint_gate_idx = 0
+	bike_sprint_elapsed_sec = 0.0
+	bike_sprint_best_sec = 0.0
 
 func serialize() -> Dictionary:
 	return {
@@ -1869,11 +2540,20 @@ func serialize() -> Dictionary:
 		"total_rc_earned": total_rc_earned,
 		"robots": robots.duplicate(true),
 		"conveyor_installed": conveyor_installed,
+		"conveyor_total_collected": conveyor_total_collected,
 		"drone_assembly_step": drone_assembly_step,
 		"drone_built": drone_built,
 		"drone_auto_logistics": drone_auto_logistics,
 		"active_drone_mission": active_drone_mission.duplicate(true),
 		"completed_drone_missions_count": completed_drone_missions_count,
+		"poste_van_step": poste_van_step,
+		"poste_van_built": poste_van_built,
+		"poste_projects": poste_projects.duplicate(),
+		"active_poste_route": active_poste_route.duplicate(true),
+		"completed_poste_routes": completed_poste_routes,
+		"poste_express_completed_count": poste_express_completed_count,
+		"photo_album": photo_album.duplicate(true),
+		"bike_sprint_best_sec": bike_sprint_best_sec,
 		"unlocked_departments": unlocked_departments.duplicate(),
 		"active_incidents": active_incidents.duplicate(true),
 		"owned_vehicles": owned_vehicles.duplicate(),
@@ -1884,6 +2564,7 @@ func serialize() -> Dictionary:
 
 func deserialize(data: Dictionary) -> void:
 	reset()
+	_reset_v19_state()
 	post_ogr_quest_started = bool(data.get("post_ogr_quest_started", false))
 	research_credits = maxi(0, int(data.get("research_credits", 0)))
 
@@ -1918,6 +2599,7 @@ func deserialize(data: Dictionary) -> void:
 				robots[slot] = st
 
 	conveyor_installed = bool(data.get("conveyor_installed", false))
+	conveyor_total_collected = maxi(0, int(data.get("conveyor_total_collected", 0)))
 	drone_assembly_step = clampi(int(data.get("drone_assembly_step", 0)), 0, DRONE_STEPS.size())
 	drone_built = bool(data.get("drone_built", drone_assembly_step >= DRONE_STEPS.size()))
 	drone_auto_logistics = bool(data.get("drone_auto_logistics", false))
@@ -1926,6 +2608,23 @@ func deserialize(data: Dictionary) -> void:
 	if adm is Dictionary:
 		active_drone_mission = adm.duplicate(true)
 	completed_drone_missions_count = maxi(0, int(data.get("completed_drone_missions_count", 0)))
+
+	poste_van_step = clampi(int(data.get("poste_van_step", 0)), 0, POSTE_VAN_STEPS.size())
+	poste_van_built = bool(data.get("poste_van_built", poste_van_step >= POSTE_VAN_STEPS.size()))
+	poste_projects.clear()
+	for pp in data.get("poste_projects", []):
+		var ps := str(pp)
+		if POSTE_PROJECTS.has(ps) and not (ps in poste_projects):
+			poste_projects.append(ps)
+	var apr = data.get("active_poste_route", {})
+	if apr is Dictionary:
+		active_poste_route = apr.duplicate(true)
+	completed_poste_routes = maxi(0, int(data.get("completed_poste_routes", 0)))
+	poste_express_completed_count = maxi(0, int(data.get("poste_express_completed_count", 0)))
+	var pa = data.get("photo_album", {})
+	if pa is Dictionary:
+		photo_album = pa.duplicate(true)
+	bike_sprint_best_sec = maxf(0.0, float(data.get("bike_sprint_best_sec", 0.0)))
 
 	unlocked_departments.clear()
 	for d in data.get("unlocked_departments", []):

@@ -19,6 +19,8 @@ var pickaxe_hit_stream: AudioStreamWAV = null
 var pickaxe_crit_stream: AudioStreamWAV = null
 var bike_bell_stream: AudioStreamWAV = null
 var drink_water_stream: AudioStreamWAV = null
+var water_splash_stream: AudioStreamWAV = null
+var camera_shutter_stream: AudioStreamWAV = null
 var _last_footstep_variant: int = -1
 var _use_alt_player: bool = false
 
@@ -159,6 +161,22 @@ func play_drink_water() -> void:
 	foley_player.volume_db = -7.5
 	foley_player.play()
 
+func play_water_splash() -> void:
+	if water_splash_stream == null:
+		return
+	foley_player.stream = water_splash_stream
+	foley_player.pitch_scale = randf_range(0.92, 1.06)
+	foley_player.volume_db = -6.0
+	foley_player.play()
+
+func play_camera_shutter() -> void:
+	if camera_shutter_stream == null:
+		return
+	ui_player.stream = camera_shutter_stream
+	ui_player.pitch_scale = randf_range(0.98, 1.02)
+	ui_player.volume_db = -6.5
+	ui_player.play()
+
 ## Parametri fisici per superficie (zero sinusoidi pure: solo impulsi filtrati, risonatori Biquad smorzati e micro-grana)
 func _footstep_params(surface: String) -> Dictionary:
 	match surface:
@@ -226,6 +244,51 @@ func _generate_jump_and_lands() -> void:
 	pickaxe_crit_stream = _make_pickaxe_sound(rng, true)
 	bike_bell_stream = _make_bike_bell_sound()
 	drink_water_stream = _make_drink_water_sound(rng)
+	water_splash_stream = _make_splash_sound(rng)
+	camera_shutter_stream = _make_shutter_sound(rng)
+
+func _make_splash_sound(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var rate := float(FOOTSTEP_MIX_RATE)
+	var dur := 0.44
+	var n := int(dur * rate)
+	var samples := PackedFloat32Array()
+	samples.resize(n)
+	var sum_sq := 0.0
+	var hp_a := exp(-TAU * 380.0 / rate)
+	var lp_a := 1.0 - exp(-TAU * 2400.0 / rate)
+	var hp := 0.0
+	var lp := 0.0
+	var prev_w := 0.0
+	for i in range(n):
+		var t := float(i) / rate
+		var env := minf(t / 0.015, 1.0) * exp(-t / 0.14)
+		var w := rng.randf_range(-1.0, 1.0)
+		hp = hp_a * (hp + w - prev_w)
+		prev_w = w
+		lp += lp_a * (hp - lp)
+		var sub := sin(TAU * lerpf(165.0, 62.0, minf(t * 5.0, 1.0)) * t) * exp(-t / 0.09) * 0.45
+		var s := lp * env * 0.85 + sub
+		samples[i] = s
+		sum_sq += s * s
+	return _finalize_wav(samples, n, sum_sq, 0.16, 0.005, 0.03)
+
+func _make_shutter_sound(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var rate := float(FOOTSTEP_MIX_RATE)
+	var dur := 0.14
+	var n := int(dur * rate)
+	var samples := PackedFloat32Array()
+	samples.resize(n)
+	var sum_sq := 0.0
+	for i in range(n):
+		var t := float(i) / rate
+		var click1 := exp(-t / 0.008) * sin(TAU * 2450.0 * t)
+		var t2 := maxf(0.0, t - 0.048)
+		var click2 := (exp(-t2 / 0.012) * sin(TAU * 1850.0 * t2)) if t > 0.048 else 0.0
+		var mech := rng.randf_range(-0.3, 0.3) * (exp(-t / 0.01) + (exp(-t2 / 0.01) if t > 0.048 else 0.0))
+		var s := click1 * 0.6 + click2 * 0.5 + mech
+		samples[i] = s
+		sum_sq += s * s
+	return _finalize_wav(samples, n, sum_sq, 0.14, 0.001, 0.01)
 
 func _make_pickaxe_sound(rng: RandomNumberGenerator, is_crit: bool) -> AudioStreamWAV:
 	var rate := float(FOOTSTEP_MIX_RATE)

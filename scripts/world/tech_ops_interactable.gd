@@ -212,6 +212,35 @@ func get_prompt() -> String:
 			var pass_tag := "Abbonamento Attivo ✔" if TechOpsManager.has_vehicle("bus_pass") else "Corsa € 2,00"
 			return "[E] 🚌 %s (%s)" % [str(sdef.get("name", "Fermata GTT")), pass_tag]
 
+		"npc_poste":
+			if not TechOpsManager.can_unlock_poste_career():
+				return "[E] Parla con Direttore Poste Nord (Appalto post-Drone)"
+			return "[E] Parla con Direttore Poste Nord (Flotta EV & Progetti)"
+
+		"poste_terminal":
+			if not TechOpsManager.can_unlock_poste_career():
+				return "[E] Terminale Poste Nord (Completa prima il TO-Drone MK1!)"
+			if not TechOpsManager.active_poste_route.is_empty():
+				return "[E] Terminale Poste Nord · Spedizione in corso (%d min)" % int(TechOpsManager.active_poste_route.get("remaining_mins", 0))
+			return "[E] Terminale Logistica Poste Nord (Furgone EV %d/6 · %d Progetti)" % [TechOpsManager.poste_van_step, TechOpsManager.poste_projects.size()]
+
+		"poste_van_bay":
+			if not TechOpsManager.can_unlock_poste_career():
+				return "[E] Baia Furgone EV Poste (Sbloccata dopo TO-Drone MK1)"
+			if TechOpsManager.poste_van_built:
+				return "[E] TO-Posta Furgone EV (%d rotte · Pronto al servizio)" % TechOpsManager.completed_poste_routes
+			var pstep := TechOpsManager.get_current_poste_van_step_info()
+			var preqs := _format_reqs(pstep.get("materials", {}))
+			var peuro := float(pstep.get("cost_eur", 0.0))
+			var cost_tag := ""
+			if preqs != "" and peuro > 0.0:
+				cost_tag = " [%s, € %.0f]" % [preqs, peuro]
+			elif preqs != "":
+				cost_tag = " [%s]" % preqs
+			elif peuro > 0.0:
+				cost_tag = " [€ %.0f]" % peuro
+			return "[E] 🚐 %s%s" % [str(pstep.get("title", "Costruisci Furgone Postale")), cost_tag]
+
 	return prompt_message
 
 func _format_reqs(reqs: Dictionary) -> String:
@@ -397,6 +426,20 @@ func _on_interact(_player: Node) -> void:
 		"bus_stop":
 			_open_bus_stop_dialogue()
 
+		"npc_poste":
+			VillageCharacters.play_interact(self)
+			_open_poste_npc_dialogue()
+
+		"poste_terminal":
+			_open_poste_terminal_dialogue()
+
+		"poste_van_bay":
+			if TechOpsManager.poste_van_built:
+				_open_poste_terminal_dialogue()
+				return
+			TechOpsManager.advance_poste_van_step()
+			_refresh_visuals()
+
 func _open_processing_dialogue() -> void:
 	var lines := [
 		"Raffineria & Frantoio Miniera Alpina — Crediti di Ricerca: 🔬 %d RC | Materiali in magazzino: %d unità." % [
@@ -522,6 +565,60 @@ func _open_bus_stop_dialogue() -> void:
 	choices.append({"text": "Resta a questa fermata", "action": "close"})
 	EventBus.dialogue_started.emit("Fermata Autobus GTT Torino", lines, choices)
 
+func _open_poste_npc_dialogue() -> void:
+	if not TechOpsManager.can_unlock_poste_career():
+		var lines_locked := [
+			"Benvenuto all'Ufficio Postale Torino Nord! Sono il Direttore Logistico del polo postale.",
+			"Al momento il nostro appalto di elettrificazione e consegne tech è riservato alle aziende che hanno già dimostrato sul campo capacità autonome collaudate.",
+			"Completa l'assemblaggio e il collaudo del TO-Drone MK1 al Lab Droni Torino (Borgo Po): poi potrai lavorare sui nostri progetti e costruire nella Baia Est il nuovo Furgone Elettrico TO-Posta EV!"
+		]
+		EventBus.dialogue_started.emit("Direttore Poste Torino Nord", lines_locked, [{"text": "Perfetto, torno appena pronto col Drone!", "action": "close"}])
+		return
+	var lines := [
+		"Ottimo lavoro con il TO-Drone MK1! Ora sei Partner Ufficiale dell'Ufficio Postale Torino Nord.",
+		"Nella Baia Costruzione Furgone EV qui a destra puoi assemblare pezzo per pezzo il nuovo Furgone Elettrico Postale (%d/6 fasi completate)." % TechOpsManager.poste_van_step,
+		"Al Terminale Logistico puoi inoltre finanziare progetti RFID/EV AI e inviare rotte di trasporto oppure partire con una Corsa Espresso immediata!"
+	]
+	EventBus.dialogue_started.emit("Direttore Poste Torino Nord", lines, [
+		{"text": "Apri Terminale Gestione Poste & Furgone", "action": "close"}
+	])
+
+func _open_poste_terminal_dialogue() -> void:
+	if not TechOpsManager.can_unlock_poste_career():
+		EventBus.dialogue_started.emit(
+			"Terminale Logistica Poste Torino Nord",
+			["Accesso Operativo Riservato — Completa prima il TO-Drone MK1 (7/7) al Lab Droni Torino per sbloccare questo secondo ramo professionale!"],
+			[{"text": "Chiudi", "action": "close"}]
+		)
+		return
+	var van_str := "OPERATIVO ✔ (%d rotte completate)" % TechOpsManager.completed_poste_routes if TechOpsManager.poste_van_built else ("In costruzione nella Baia (%d/6 fasi)" % TechOpsManager.poste_van_step)
+	var lines := [
+		"Terminale Logistico Ufficio Postale Torino Nord — Furgone EV: %s | Progetti completati: %d/4." % [van_str, TechOpsManager.poste_projects.size()],
+		"Lavora ai progetti postali per velocizzare e potenziare la flotta, assembla il TO-Posta Furgone EV nella baia o avvia rotte e consegne espresso."
+	]
+	var choices: Array = []
+	if not TechOpsManager.poste_van_built:
+		var sdef := TechOpsManager.get_current_poste_van_step_info()
+		choices.append({"text": "🚐 Assembla %s" % str(sdef.get("title", "Fase Furgone")), "action": "poste_van_advance"})
+	elif TechOpsManager.active_poste_route.is_empty():
+		for rid in TechOpsManager.POSTE_ROUTE_ORDER:
+			var rdef: Dictionary = TechOpsManager.POSTE_ROUTES[rid]
+			choices.append({
+				"text": "🚚 Avvia %s (+€ %.0f · +%d 🔬 RC)" % [str(rdef["title"]), float(rdef["reward_eur"]) * TechOpsManager.get_poste_route_payout_mult(), int(rdef["reward_rc"])],
+				"action": "poste_route_" + rid
+			})
+	if TechOpsManager.active_poste_express.is_empty():
+		choices.append({"text": "⚡ Avvia Corsa Espresso Pacco Prioritario (+€ 185 · 120s)", "action": "poste_express_start"})
+	for pid in TechOpsManager.POSTE_PROJECT_ORDER:
+		if not TechOpsManager.is_poste_project_done(pid):
+			var pdef: Dictionary = TechOpsManager.POSTE_PROJECTS[pid]
+			choices.append({
+				"text": "⚙ Progetto %s (€ %.0f · %d 🔬 RC)" % [str(pdef["title"]), float(pdef["cost_eur"]), int(pdef["cost_rc"])],
+				"action": "poste_proj_" + pid
+			})
+	choices.append({"text": "Chiudi Terminale", "action": "close"})
+	EventBus.dialogue_started.emit("Terminale Poste Torino Nord", lines, choices)
+
 func _refresh_visuals() -> void:
 	if not is_instance_valid(TechOpsManager):
 		return
@@ -550,6 +647,15 @@ func _refresh_visuals() -> void:
 					part.visible = (step >= i) and not TechOpsManager.drone_built
 		"drone_helipad":
 			vnode.visible = TechOpsManager.drone_built or TechOpsManager.drone_assembly_step >= 6
+		"poste_van_bay":
+			var pstep := TechOpsManager.poste_van_step
+			for pi in range(1, 7):
+				var ppart := vnode.get_node_or_null("Part%d" % pi) as Node3D
+				if ppart:
+					ppart.visible = (pstep >= pi)
+			var ghost_van := get_node_or_null(ghost_root_path) as Node3D if not ghost_root_path.is_empty() else (get_node_or_null("GhostRoot") as Node3D)
+			if ghost_van:
+				ghost_van.visible = not TechOpsManager.poste_van_built
 		"vehicle":
 			if vehicle_id == "bike":
 				var mounted := (TechOpsManager.active_vehicle == "bike")

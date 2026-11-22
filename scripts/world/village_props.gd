@@ -987,20 +987,89 @@ static func add_market_stall(sm: StyleMesh, pos: Vector3, rot: float = 0.0, awni
 
 static func add_post_office(sm: StyleMesh, center: Vector3, rot: float = 0.0) -> void:
 	var m := StyleMesh.new()
-	var w := 7.6
-	var d := 5.6
-	var h := 4.4
-	m.box("ashlar", Vector3(0, 0.32, 0), Vector3(w + 0.12, 0.64, d + 0.12))
-	m.box("plaster_ochre", Vector3(0, 0.64 + (h - 0.64) * 0.5, 0), Vector3(w, h - 0.64, d), {"col": true})
-	m.box("stone_trim", Vector3(0, h + 0.08, 0), Vector3(w + 0.24, 0.16, d + 0.24))
-	m.hip_roof("roof_slate", Vector3(0, h + 0.16, 0), w + 0.45, d + 0.45, 1.35)
-	m.box("fabric_blue", Vector3(0, 2.75, d * 0.5 + 0.05), Vector3(w - 0.6, 0.55, 0.08))
-	m.box("safety_yellow", Vector3(0, 2.50, d * 0.5 + 0.06), Vector3(w - 0.6, 0.14, 0.09))
-	m.box("iron", Vector3(0, 1.25, d * 0.5 + 0.04), Vector3(2.2, 2.30, 0.08))
-	m.box("glass_exterior", Vector3(0, 1.25, d * 0.5 + 0.06), Vector3(1.9, 2.05, 0.04))
-	m.box("stone_trim", Vector3(0, 0.08, d * 0.5 + 0.35), Vector3(2.8, 0.16, 0.70), {"col": true, "surface": "stone"})
-	for wx in [-2.35, 2.35]:
-		_add_window(m, Vector3(wx, 1.55, d * 0.5), 0.0, "fabric_blue", "")
+	var w := 9.2
+	var d := 7.2
+	var h := 4.1
+	var wt := 0.24
+	var door_w := 2.8
+	var side_w := (w - door_w) * 0.5
+
+	# Pavimento interno + pedana d'ingresso + zoccolatura esterna
+	m.box("tile_gray", Vector3(0, 0.02, 0), Vector3(w, 0.04, d), {"col": true, "surface": "tile"})
+	m.box("stone_trim", Vector3(0, 0.02, d * 0.5 + 0.22), Vector3(door_w + 0.5, 0.04, 0.44), {"col": true, "surface": "stone"})
+	m.box("ashlar", Vector3(-w * 0.5 + 0.02, 0.24, 0), Vector3(0.08, 0.48, d + 0.08))
+	m.box("ashlar", Vector3(w * 0.5 - 0.02, 0.24, 0), Vector3(0.08, 0.48, d + 0.08))
+
+	# Soffitto e travi con plafoniere LED
+	m.box("plaster_rough", Vector3(0, h + 0.06, 0), Vector3(w + 0.16, 0.12, d + 0.16), {"col": true})
+	m.box("stone_trim", Vector3(0, h + 0.16, 0), Vector3(w + 0.28, 0.14, d + 0.28))
+	m.hip_roof("roof_slate", Vector3(0, h + 0.22, 0), w + 0.55, d + 0.55, 1.45)
+	for lx in [-2.3, 1.9]:
+		m.box("iron", Vector3(lx, h - 0.03, 0.2), Vector3(0.30, 0.06, 2.2))
+		m.box("led_white", Vector3(lx, h - 0.065, 0.2), Vector3(0.22, 0.025, 2.05))
+
+	# Pareti perimetrali con portale aperto (+Z centro X=0 larghezza 2.8m)
+	m.box("plaster_ochre", Vector3(0, h * 0.5, -d * 0.5 + wt * 0.5), Vector3(w, h, wt), {"col": true})
+	m.box("plaster_ochre", Vector3(-w * 0.5 + wt * 0.5, h * 0.5, 0), Vector3(wt, h, d - wt * 2.0), {"col": true})
+	m.box("plaster_ochre", Vector3(w * 0.5 - wt * 0.5, h * 0.5, 0), Vector3(wt, h, d - wt * 2.0), {"col": true})
+
+	# Parete frontale (+Z) divisa ai lati dell'ingresso aperto con vetrine
+	for sx_sign: float in [-1.0, 1.0]:
+		var px: float = sx_sign * (door_w * 0.5 + side_w * 0.5)
+		m.box("plaster_ochre", Vector3(px, 0.48, d * 0.5 - wt * 0.5), Vector3(side_w, 0.96, wt), {"col": true})
+		m.box("plaster_ochre", Vector3(px, 2.95, d * 0.5 - wt * 0.5), Vector3(side_w, 2.30, wt), {"col": true})
+		m.box("iron", Vector3(px, 1.38, d * 0.5 - wt * 0.5), Vector3(side_w - 0.36, 0.86, 0.06))
+		m.box("glass_exterior", Vector3(px, 1.38, d * 0.5 - wt * 0.5), Vector3(side_w - 0.46, 0.76, 0.03))
+		m.box("iron", Vector3(px, 0.96, d * 0.5 - wt * 0.5), Vector3(side_w - 0.28, 0.06, 0.14))
+	# Architrave superiore ingresso aperto + Fascione blu/giallo Poste Torino Nord
+	m.box("plaster_ochre", Vector3(0, 3.25, d * 0.5 - wt * 0.5), Vector3(door_w + 0.16, 1.70, wt), {"col": true})
+	m.box("iron", Vector3(0, 2.36, d * 0.5 - wt * 0.5), Vector3(door_w + 0.08, 0.10, wt + 0.06))
+	m.box("poste_blue", Vector3(0, 3.12, d * 0.5 + 0.05), Vector3(w - 0.5, 0.62, 0.08))
+	m.box("poste_yellow", Vector3(0, 2.78, d * 0.5 + 0.06), Vector3(w - 0.5, 0.14, 0.09))
+	# Buca lettere rossa/gialla storica esterna a sinistra dell'ingresso
+	m.box("iron", Vector3(-1.95, 0.62, d * 0.5 + 0.20), Vector3(0.34, 1.24, 0.28), {"col": true})
+	m.box("tin_red", Vector3(-1.95, 1.10, d * 0.5 + 0.22), Vector3(0.38, 0.48, 0.32))
+	m.box("poste_yellow", Vector3(-1.95, 1.22, d * 0.5 + 0.39), Vector3(0.24, 0.05, 0.03))
+
+	# INTERNI — Zona Sportello & Smistamento (lato Ovest)
+	m.box("poste_blue", Vector3(-2.35, 0.48, 0.10), Vector3(2.90, 0.92, 0.68), {"col": true})
+	m.box("stone_counter", Vector3(-2.35, 0.97, 0.10), Vector3(3.04, 0.07, 0.78), {"col": true})
+	m.box("poste_yellow", Vector3(-2.35, 0.88, 0.46), Vector3(2.88, 0.10, 0.04))
+	# Vetro protezione sportello + bilancia pacchi + monitor terminale banco
+	m.box("steel", Vector3(-2.85, 1.38, 0.25), Vector3(0.05, 0.76, 0.05))
+	m.box("steel", Vector3(-1.85, 1.38, 0.25), Vector3(0.05, 0.76, 0.05))
+	m.box("glass_cool", Vector3(-2.35, 1.42, 0.25), Vector3(0.96, 0.62, 0.02))
+	m.box("iron_dark", Vector3(-1.25, 1.04, 0.05), Vector3(0.38, 0.05, 0.34))
+	m.box("poste_yellow", Vector3(-1.25, 1.15, 0.05), Vector3(0.28, 0.18, 0.24))
+	m.box("gaming_black", Vector3(-3.10, 1.24, -0.05), Vector3(0.46, 0.32, 0.04))
+	m.box("cyan_accent", Vector3(-3.10, 1.24, -0.02), Vector3(0.40, 0.24, 0.02))
+
+	# Scaffalatura pacchi smistamento lungo parete Ovest e Fondo-Ovest
+	for rack_p: Vector3 in [Vector3(-4.10, 0.04, -1.65), Vector3(-2.45, 0.04, -3.05)]:
+		var is_z: bool = rack_p.x < -3.5
+		var rw := 0.56 if is_z else 2.20
+		var rd := 2.40 if is_z else 0.56
+		m.box("iron", rack_p + Vector3(0, 1.05, 0), Vector3(rw, 2.10, rd), {"col": true})
+		for sy in [0.56, 1.18, 1.80]:
+			m.box("wood_plank", rack_p + Vector3(0, sy, 0), Vector3(rw - 0.04, 0.05, rd - 0.04))
+		# Pacchi & buste smistate sugli scaffali
+		for pi in range(3):
+			var off_v := Vector3(0, 0.72, -0.68 + float(pi) * 0.68) if is_z else Vector3(-0.68 + float(pi) * 0.68, 0.72, 0)
+			var pmat: String = ["paper_bag", "poste_yellow", "poste_blue"][pi]
+			m.box(pmat, rack_p + off_v, Vector3(0.36, 0.28, 0.38))
+			m.box("paper_bag", rack_p + off_v + Vector3(0, 0.62, 0), Vector3(0.32, 0.24, 0.34))
+
+	# INTERNI — Piazzola Baia Assemblaggio Furgone Postale EV (lato Est X=+2.15, Z=-0.4)
+	var bay_c := Vector3(2.15, 0.04, -0.45)
+	m.box("concrete", bay_c + Vector3(0, 0.015, 0), Vector3(3.40, 0.03, 4.70), {"col": true, "surface": "metal"})
+	m.box("safety_yellow", bay_c + Vector3(-1.66, 0.032, 0), Vector3(0.10, 0.01, 4.66))
+	m.box("safety_yellow", bay_c + Vector3(1.66, 0.032, 0), Vector3(0.10, 0.01, 4.66))
+	m.box("safety_yellow", bay_c + Vector3(0, 0.032, 2.30), Vector3(3.42, 0.01, 0.10))
+	m.box("safety_yellow", bay_c + Vector3(0, 0.032, -2.30), Vector3(3.42, 0.01, 0.10))
+	# Banco diagnostica logistica & colonnina ricarica rapida EV in baia Est
+	m.box("poste_blue", bay_c + Vector3(1.42, 0.72, -1.90), Vector3(0.36, 1.44, 0.42), {"col": true})
+	m.box("cyan_accent", bay_c + Vector3(1.22, 1.08, -1.90), Vector3(0.04, 0.34, 0.26))
+
 	_merge_transformed(sm, m, center, rot)
 
 # ------------------------------------------------------------------ Pizzeria Da Mario v1.4 (forno a legna cupolato & tavoli rossi)
@@ -1603,16 +1672,51 @@ static func add_conveyor_structure(sm: StyleMesh, start_pos: Vector3, end_pos: V
 	var mid := (start_pos + end_pos) * 0.5
 	var yaw := atan2(delta.x, delta.z)
 	var m := StyleMesh.new()
-	m.box("metal", Vector3(0, 0.56, 0), Vector3(0.72, 0.10, length), {"col": true, "surface": "metal"})
-	m.box("iron_dark", Vector3(0, 0.62, 0), Vector3(0.52, 0.03, length - 0.08))
-	m.box("safety_yellow", Vector3(-0.34, 0.68, 0), Vector3(0.05, 0.16, length))
-	m.box("safety_yellow", Vector3(0.34, 0.68, 0), Vector3(0.05, 0.16, length))
-	var legs := maxi(2, int(floor(length / 2.2)) + 1)
+	m.box("metal", Vector3(0, 0.56, 0), Vector3(0.76, 0.10, length), {"col": true, "surface": "metal"})
+	m.box("iron_dark", Vector3(0, 0.625, 0), Vector3(0.54, 0.032, length - 0.08))
+	m.box("safety_yellow", Vector3(-0.36, 0.70, 0), Vector3(0.055, 0.18, length))
+	m.box("safety_yellow", Vector3(0.36, 0.70, 0), Vector3(0.055, 0.18, length))
+	# Rulli guida fissi inferiori e traverse antiscivolo
+	var rib_count := maxi(3, int(floor(length / 0.85)))
+	for ri in range(rib_count):
+		var rz := -length * 0.45 + (float(ri) / float(maxi(1, rib_count - 1))) * (length * 0.90)
+		m.box("metal", Vector3(0, 0.645, rz), Vector3(0.48, 0.015, 0.05))
+	var legs := maxi(2, int(floor(length / 2.0)) + 1)
 	for li in range(legs):
 		var z := -length * 0.44 + (float(li) / float(maxi(1, legs - 1))) * (length * 0.88)
-		m.box("iron_dark", Vector3(-0.28, 0.28, z), Vector3(0.08, 0.56, 0.08))
-		m.box("iron_dark", Vector3(0.28, 0.28, z), Vector3(0.08, 0.56, 0.08))
+		m.box("iron_dark", Vector3(-0.30, 0.28, z), Vector3(0.08, 0.56, 0.08))
+		m.box("iron_dark", Vector3(0.30, 0.28, z), Vector3(0.08, 0.56, 0.08))
+		m.box("metal", Vector3(0, 0.22, z), Vector3(0.56, 0.05, 0.05))
 	_merge_transformed(sm, m, Vector3(mid.x, 0.0, mid.z), yaw)
+
+static func add_conveyor_roller_mesh() -> ArrayMesh:
+	var m := StyleMesh.new()
+	_merge_rotated_x_cyl(m, Vector3.ZERO, 0.045, 0.52, 10, "steel", "safety_yellow")
+	m.box("iron_dark", Vector3(0, 0.048, 0), Vector3(0.48, 0.016, 0.028))
+	m.box("iron_dark", Vector3(0, -0.048, 0), Vector3(0.48, 0.016, 0.028))
+	return m.to_mesh(Callable(VillageMaterials, "mat"))
+
+static func add_conveyor_feeder_silo(sm: StyleMesh, pos: Vector3) -> void:
+	var m := StyleMesh.new()
+	# Tramoggia & silo alimentatore di cava collegato ai Robot MK1/MK2 e al letto nastro (-51.0, 0, -19.2)
+	m.box("concrete", Vector3(0, 0.10, 0), Vector3(1.85, 0.20, 1.85), {"col": true, "surface": "stone"})
+	for lx in [-0.72, 0.72]:
+		for lz in [-0.72, 0.72]:
+			m.box("iron_dark", Vector3(lx, 0.85, lz), Vector3(0.11, 1.48, 0.11), {"col": true})
+	# Tramoggia piramidale rovescia + corpo superiore
+	m.hexa("metal", [
+		Vector3(-0.38, 0.78, -0.38), Vector3(0.38, 0.78, -0.38), Vector3(0.38, 0.78, 0.38), Vector3(-0.38, 0.78, 0.38),
+		Vector3(-0.84, 1.62, -0.84), Vector3(0.84, 1.62, -0.84), Vector3(0.84, 1.62, 0.84), Vector3(-0.84, 1.62, 0.84),
+	])
+	m.box("safety_yellow", Vector3(0, 1.66, 0), Vector3(1.78, 0.12, 1.78))
+	m.box("iron_dark", Vector3(0, 1.82, 0), Vector3(1.48, 0.22, 1.48))
+	m.blob("quarry_rock", Vector3(0, 1.86, 0), Vector3(0.55, 0.22, 0.55), 4, 6, 0.22, 91)
+	m.blob("ore_copper", Vector3(0.16, 1.95, 0.08), Vector3(0.22, 0.16, 0.20), 4, 6, 0.20, 93)
+	# Bocca scarico sul nastro (+X) & scivolo collettore dai pad Robot (-Z)
+	m.box("safety_yellow", Vector3(0.54, 0.82, 0.0), Vector3(0.46, 0.24, 0.56))
+	m.box("metal", Vector3(0.0, 1.42, -1.35), Vector3(0.52, 0.22, 1.45))
+	m.box("cyan_accent", Vector3(-0.68, 1.24, 0.68), Vector3(0.28, 0.42, 0.14))
+	_merge_transformed(sm, m, pos, 0.0)
 
 static func add_quarry_cabin(sm: StyleMesh, pos: Vector3, rot: float = 0.0) -> void:
 	var m := StyleMesh.new()
@@ -1782,6 +1886,156 @@ static func add_first_person_pickaxe_rig(camera: Node3D) -> Node3D:
 	arm.add_child(pick_mi)
 
 	return rig
+
+static func add_first_person_phone_rig(camera: Node3D) -> Node3D:
+	var rig := Node3D.new()
+	rig.name = "FirstPersonPhoneRig"
+	rig.visible = false
+	camera.add_child(rig)
+
+	var vp := SubViewport.new()
+	vp.name = "PhoneViewport"
+	vp.size = Vector2i(360, 640)
+	vp.transparent_bg = false
+	vp.disable_3d = true
+	vp.gui_embed_subwindows = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	rig.add_child(vp)
+
+	var pivot := Node3D.new()
+	pivot.name = "PhonePivot"
+	pivot.position = Vector3(0.24, -0.34, -0.35)
+	pivot.rotation = Vector3(-0.08, -0.20, 0.04)
+	rig.add_child(pivot)
+
+	# Mano e polso che reggono il telefono in prima persona (palmo sul retro Z<= -0.007 e dita sui bordi laterali)
+	var hand_sm := StyleMesh.new()
+	hand_sm.capsule_seg("shirt_sky", Vector3(0.08, -0.26, 0.22), Vector3(0.032, -0.138, 0.065), 0.044, 0.036, 10)
+	hand_sm.capsule_seg("skin_warm", Vector3(0.032, -0.138, 0.065), Vector3(0.012, -0.074, -0.024), 0.032, 0.026, 10)
+	# Palmo sul retro del telefono (max Z = -0.007, mai davanti allo schermo!)
+	hand_sm.box("skin_warm", Vector3(0.008, -0.015, -0.018), Vector3(0.072, 0.082, 0.022))
+	# Pollice laterale lungo il bordo destro della scocca
+	hand_sm.capsule_seg("skin_warm", Vector3(0.049, -0.018, -0.008), Vector3(0.052, 0.030, 0.002), 0.011, 0.009, 6)
+	# Dita laterali che avvolgono il bordo sinistro senza coprire il display
+	for fi in range(3):
+		var fy := 0.005 + float(fi) * 0.022
+		hand_sm.capsule_seg("skin_warm", Vector3(-0.040, fy, -0.014), Vector3(-0.051, fy, 0.001), 0.009, 0.008, 6)
+	# Telaio metallico smartphone arrotondato + tasti laterali + isola fotocamera posteriore
+	hand_sm.box("phone_chassis", Vector3(0.0, 0.022, 0.0), Vector3(0.094, 0.172, 0.010))
+	hand_sm.box("steel", Vector3(0.049, 0.045, 0.0), Vector3(0.003, 0.024, 0.004))
+	hand_sm.box("steel", Vector3(-0.049, 0.052, 0.0), Vector3(0.003, 0.034, 0.004))
+	hand_sm.box("phone_glass", Vector3(0.0, 0.022, 0.0048), Vector3(0.088, 0.164, 0.002))
+	var chassis_mi := MeshInstance3D.new()
+	chassis_mi.name = "PhoneHandMesh"
+	chassis_mi.mesh = hand_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	chassis_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(chassis_mi)
+
+	# Schermo attivo collegato in tempo reale alla SubViewport dello smartphone
+	var screen_mi := MeshInstance3D.new()
+	screen_mi.name = "ScreenMesh"
+	screen_mi.position = Vector3(0.0, 0.022, 0.0066)
+	screen_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.084, 0.154)
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.albedo_texture = vp.get_texture()
+	smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	qm.material = smat
+	screen_mi.mesh = qm
+	pivot.add_child(screen_mi)
+
+	return rig
+
+static func build_segmented_poste_van_visual() -> Node3D:
+	var root := Node3D.new()
+
+	# Part1: Telaio portante rinforzato, sospensioni & 4 ruote EV
+	var p1 := MeshInstance3D.new()
+	p1.name = "Part1"
+	var sm1 := StyleMesh.new()
+	for wx in [-0.82, 0.82]:
+		for wz in [-1.22, 1.22]:
+			_merge_rotated_x_cyl(sm1, Vector3(wx, 0.30, wz), 0.30, 0.22, 14, "tire", "steel")
+	sm1.box("iron_dark", Vector3(0, 0.38, 0), Vector3(1.52, 0.14, 3.45))
+	sm1.box("metal", Vector3(0, 0.30, -1.22), Vector3(1.66, 0.08, 0.10))
+	sm1.box("metal", Vector3(0, 0.30, 1.22), Vector3(1.66, 0.08, 0.10))
+	p1.mesh = sm1.to_mesh(Callable(VillageMaterials, "mat"))
+	p1.visible = false
+	root.add_child(p1)
+
+	# Part2: Pacco Batterie ad alta densità & Drivetrain Elettrico Posteriore
+	var p2 := MeshInstance3D.new()
+	p2.name = "Part2"
+	var sm2 := StyleMesh.new()
+	sm2.box("poste_blue", Vector3(0, 0.44, -0.12), Vector3(1.36, 0.22, 2.05))
+	sm2.box("cyan_accent", Vector3(-0.70, 0.46, -0.12), Vector3(0.05, 0.10, 1.85))
+	sm2.box("cyan_accent", Vector3(0.70, 0.46, -0.12), Vector3(0.05, 0.10, 1.85))
+	sm2.cyl("copper", Vector3(0, 0.48, 1.18), 0.22, 0.22, 0.44, 12)
+	p2.mesh = sm2.to_mesh(Callable(VillageMaterials, "mat"))
+	p2.visible = false
+	root.add_child(p2)
+
+	# Part3: Cassone Cargo Postale & Scaffalature Interne Porta-Pacchi
+	var p3 := MeshInstance3D.new()
+	p3.name = "Part3"
+	var sm3 := StyleMesh.new()
+	sm3.box("poste_cargo", Vector3(0, 1.22, -0.52), Vector3(1.78, 1.48, 2.52))
+	sm3.box("poste_cargo", Vector3(0, 1.98, -0.52), Vector3(1.66, 0.08, 2.42))
+	sm3.box("iron_dark", Vector3(0, 1.20, -1.79), Vector3(0.05, 1.38, 0.04))
+	sm3.box("iron", Vector3(0, 0.46, -0.52), Vector3(1.80, 0.10, 2.48))
+	p3.mesh = sm3.to_mesh(Callable(VillageMaterials, "mat"))
+	p3.visible = false
+	root.add_child(p3)
+
+	# Part4: Cabina Aerodinamica, Parabrezza Panoramico & Specchietti
+	var p4 := MeshInstance3D.new()
+	p4.name = "Part4"
+	var sm4 := StyleMesh.new()
+	sm4.box("poste_cargo", Vector3(0, 0.72, 1.25), Vector3(1.74, 0.62, 1.05))
+	sm4.hexa("poste_cargo", [
+		Vector3(-0.84, 1.02, 0.80), Vector3(0.84, 1.02, 0.80), Vector3(0.82, 1.02, 1.48), Vector3(-0.82, 1.02, 1.48),
+		Vector3(-0.76, 1.88, 0.82), Vector3(0.76, 1.88, 0.82), Vector3(0.74, 1.72, 1.28), Vector3(-0.74, 1.72, 1.28),
+	])
+	sm4.box("glass_cool", Vector3(0, 1.40, 1.38), Vector3(1.44, 0.56, 0.06))
+	sm4.box("glass_exterior", Vector3(0, 1.38, 1.12), Vector3(1.72, 0.48, 0.52))
+	for sx in [-0.94, 0.94]:
+		sm4.box("iron", Vector3(sx, 1.32, 1.26), Vector3(0.10, 0.22, 0.10))
+	sm4.box("iron", Vector3(0, 0.38, 1.79), Vector3(1.74, 0.16, 0.12))
+	p4.mesh = sm4.to_mesh(Callable(VillageMaterials, "mat"))
+	p4.visible = false
+	root.add_child(p4)
+
+	# Part5: Modulo Telematica GPS, Radar NFC & Antenna Tetto
+	var p5 := MeshInstance3D.new()
+	p5.name = "Part5"
+	var sm5 := StyleMesh.new()
+	sm5.box("iron_dark", Vector3(0, 2.08, -0.30), Vector3(0.92, 0.14, 1.10))
+	sm5.box("cyan_accent", Vector3(0, 2.16, -0.30), Vector3(0.68, 0.06, 0.84))
+	sm5.cyl("steel", Vector3(0, 2.34, 0.10), 0.04, 0.02, 0.42, 8)
+	sm5.ellipsoid("server_glow", Vector3(0, 2.55, 0.10), Vector3(0.08, 0.08, 0.08), 5, 8)
+	p5.mesh = sm5.to_mesh(Callable(VillageMaterials, "mat"))
+	p5.visible = false
+	root.add_child(p5)
+
+	# Part6: Livrea Ufficiale Poste Torino EV (Bande Blu/Gialle, LED & Fari)
+	var p6 := MeshInstance3D.new()
+	p6.name = "Part6"
+	var sm6 := StyleMesh.new()
+	sm6.box("poste_yellow", Vector3(0, 1.20, -0.52), Vector3(1.81, 0.28, 2.30))
+	sm6.box("poste_blue", Vector3(0, 0.98, -0.52), Vector3(1.81, 0.14, 2.34))
+	sm6.box("poste_yellow", Vector3(0, 0.80, 1.25), Vector3(1.77, 0.14, 0.92))
+	sm6.box("poste_blue", Vector3(0, 2.02, 1.05), Vector3(0.95, 0.12, 0.36))
+	sm6.box("lamp_glow", Vector3(-0.62, 0.72, 1.78), Vector3(0.24, 0.16, 0.04))
+	sm6.box("lamp_glow", Vector3(0.62, 0.72, 1.78), Vector3(0.24, 0.16, 0.04))
+	sm6.box("fabric_red", Vector3(-0.72, 0.68, -1.80), Vector3(0.18, 0.24, 0.04))
+	sm6.box("fabric_red", Vector3(0.72, 0.68, -1.80), Vector3(0.18, 0.24, 0.04))
+	p6.mesh = sm6.to_mesh(Callable(VillageMaterials, "mat"))
+	p6.visible = false
+	root.add_child(p6)
+
+	return root
 
 static func add_fountain_particles(parent: Node3D, node_name: String, pos: Vector3, is_pond: bool = false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -2135,118 +2389,254 @@ static func add_toret_fountain(parent: Node3D, node_name: String, pos: Vector3, 
 
 	return root
 
-static func add_mole_antonelliana(sm: StyleMesh, pos: Vector3, rot_y: float = 0.34, total_height: float = 68.0) -> void:
+static func add_mole_antonelliana(sm: StyleMesh, pos: Vector3, rot_y: float = 0.34, total_height: float = 78.0) -> void:
 	var m := StyleMesh.new()
-	var s := total_height / 68.0
+	var s := total_height / 78.0
 
-	# 1. Terrazzamento urbano & basamento neoclassico sul prato oltre il Po
-	m.box("ashlar", Vector3(0.0, 0.45 * s, 0.0), Vector3(48.0 * s, 1.20 * s, 48.0 * s), {"col": true, "surface": "stone"})
-	m.box("stone_trim", Vector3(0.0, 1.50 * s, 0.0), Vector3(23.0 * s, 1.00 * s, 23.0 * s), {"col": true, "surface": "stone"})
-	# Due palazzetti torinesi bassi ai fianchi per incastonare la Mole nello skyline urbano
-	m.box("plaster_ochre", Vector3(-18.5 * s, 3.8 * s, -6.0 * s), Vector3(8.5 * s, 5.8 * s, 7.5 * s))
-	m.gable("roof_terracotta", "plaster_ochre", Vector3(-18.5 * s, 6.7 * s, -6.0 * s), 8.9 * s, 7.9 * s, 2.2 * s, true)
-	m.box("plaster_cream", Vector3(18.5 * s, 3.6 * s, -8.0 * s), Vector3(8.2 * s, 5.4 * s, 7.2 * s))
-	m.gable("roof_terracotta", "plaster_cream", Vector3(18.5 * s, 6.3 * s, -8.0 * s), 8.6 * s, 7.6 * s, 2.0 * s, true)
+	# 1. Podio monumentale & scalinata classica verso il Po (-Z)
+	m.box("ashlar", Vector3(0.0, 0.55 * s, 0.0), Vector3(26.0 * s, 1.10 * s, 26.0 * s), {"col": true, "surface": "stone"})
+	m.box("stone_trim", Vector3(0.0, 1.45 * s, 0.0), Vector3(22.4 * s, 0.75 * s, 22.4 * s), {"col": true, "surface": "stone"})
+	m.box("stone_trim", Vector3(0.0, 1.25 * s, -11.8 * s), Vector3(13.6 * s, 0.55 * s, 2.2 * s))
+	m.box("stone_trim", Vector3(0.0, 1.72 * s, -11.0 * s), Vector3(13.2 * s, 0.45 * s, 1.4 * s))
 
-	# 2. Aula quadrata in laterizio & pronao esastilo verso Torino (-Z)
-	m.box("brick_ogr", Vector3(0.0, 9.75 * s, 0.0), Vector3(16.0 * s, 15.5 * s, 16.0 * s))
-	for cx in [-7.8 * s, 7.8 * s]:
-		for cz in [-7.8 * s, 7.8 * s]:
-			m.box("stone_trim", Vector3(cx, 9.75 * s, cz), Vector3(1.1 * s, 15.6 * s, 1.1 * s))
-	m.box("stone_trim", Vector3(0.0, 9.5 * s, 0.0), Vector3(16.8 * s, 0.85 * s, 16.8 * s))
-	m.box("stone_trim", Vector3(0.0, 17.5 * s, 0.0), Vector3(17.8 * s, 1.10 * s, 17.8 * s))
+	# 2. Aula quadrata inferiore in laterizio rosso & lesene d'angolo
+	m.box("brick_ogr", Vector3(0.0, 10.2 * s, 0.0), Vector3(16.2 * s, 16.6 * s, 16.2 * s))
+	for cx in [-7.9 * s, 7.9 * s]:
+		for cz in [-7.9 * s, 7.9 * s]:
+			m.box("stone_trim", Vector3(cx, 10.2 * s, cz), Vector3(1.15 * s, 16.8 * s, 1.15 * s))
+	# Fascia marcapiano intermedia & cornicione aggettante classico
+	m.box("stone_trim", Vector3(0.0, 10.2 * s, 0.0), Vector3(17.1 * s, 0.80 * s, 17.1 * s))
+	m.box("stone_trim", Vector3(0.0, 18.6 * s, 0.0), Vector3(18.0 * s, 1.15 * s, 18.0 * s))
 
-	# Finestrature verticali luminose su tutte e 4 le facciate
-	for wx in [-4.5 * s, 0.0, 4.5 * s]:
-		m.box("lamp_glow", Vector3(wx, 12.6 * s, -8.06 * s), Vector3(1.35 * s, 4.4 * s, 0.14 * s))
-		m.box("lamp_glow", Vector3(wx, 12.6 * s, 8.06 * s), Vector3(1.35 * s, 4.4 * s, 0.14 * s))
-		m.box("glass_exterior", Vector3(wx, 5.6 * s, -8.06 * s), Vector3(1.35 * s, 3.6 * s, 0.14 * s))
-		m.box("glass_exterior", Vector3(wx, 5.6 * s, 8.06 * s), Vector3(1.35 * s, 3.6 * s, 0.14 * s))
-	for wz in [-4.5 * s, 0.0, 4.5 * s]:
-		m.box("lamp_glow", Vector3(-8.06 * s, 12.6 * s, wz), Vector3(0.14 * s, 4.4 * s, 1.35 * s))
-		m.box("lamp_glow", Vector3(8.06 * s, 12.6 * s, wz), Vector3(0.14 * s, 4.4 * s, 1.35 * s))
+	# Triple gallerie finestrate su tutte e 4 le facciate (piano basso vetro, piano alto calde e luminose)
+	for wx in [-4.6 * s, -1.6 * s, 1.6 * s, 4.6 * s]:
+		m.box("stone_trim", Vector3(wx, 5.8 * s, -8.14 * s), Vector3(1.35 * s, 4.4 * s, 0.22 * s))
+		m.box("glass_exterior", Vector3(wx, 5.8 * s, -8.18 * s), Vector3(1.02 * s, 3.8 * s, 0.16 * s))
+		m.box("stone_trim", Vector3(wx, 5.8 * s, 8.14 * s), Vector3(1.35 * s, 4.4 * s, 0.22 * s))
+		m.box("glass_exterior", Vector3(wx, 5.8 * s, 8.18 * s), Vector3(1.02 * s, 3.8 * s, 0.16 * s))
+		m.box("stone_trim", Vector3(wx, 14.3 * s, -8.14 * s), Vector3(1.42 * s, 5.2 * s, 0.24 * s))
+		m.box("lamp_glow", Vector3(wx, 14.3 * s, -8.20 * s), Vector3(1.05 * s, 4.6 * s, 0.14 * s))
+		m.box("stone_trim", Vector3(wx, 14.3 * s, 8.14 * s), Vector3(1.42 * s, 5.2 * s, 0.24 * s))
+		m.box("lamp_glow", Vector3(wx, 14.3 * s, 8.20 * s), Vector3(1.05 * s, 4.6 * s, 0.14 * s))
+	for wz in [-4.6 * s, -1.6 * s, 1.6 * s, 4.6 * s]:
+		m.box("stone_trim", Vector3(-8.14 * s, 14.3 * s, wz), Vector3(0.24 * s, 5.2 * s, 1.42 * s))
+		m.box("lamp_glow", Vector3(-8.20 * s, 14.3 * s, wz), Vector3(0.14 * s, 4.6 * s, 1.05 * s))
+		m.box("stone_trim", Vector3(8.14 * s, 14.3 * s, wz), Vector3(0.24 * s, 5.2 * s, 1.42 * s))
+		m.box("lamp_glow", Vector3(8.20 * s, 14.3 * s, wz), Vector3(0.14 * s, 4.6 * s, 1.05 * s))
 
-	# Pronao esastilo su facciata -Z
-	m.box("stone_trim", Vector3(0.0, 2.2 * s, -9.4 * s), Vector3(13.2 * s, 0.6 * s, 3.0 * s))
+	# Pronao esastilo corinzio verso Torino (-Z) con capitelli e timpano scolpito
+	m.box("stone_trim", Vector3(0.0, 2.2 * s, -9.8 * s), Vector3(13.6 * s, 0.65 * s, 3.4 * s))
 	for ci in range(6):
-		var px := lerpf(-5.2 * s, 5.2 * s, float(ci) / 5.0)
-		m.cyl("stone_trim", Vector3(px, 2.5 * s, -10.3 * s), 0.44 * s, 0.36 * s, 10.6 * s, 8)
-	m.box("stone_trim", Vector3(0.0, 13.4 * s, -9.4 * s), Vector3(13.2 * s, 0.9 * s, 3.2 * s))
-	m.gable("roof_slate", "stone_trim", Vector3(0.0, 13.85 * s, -9.4 * s), 13.4 * s, 3.2 * s, 2.9 * s, true)
+		var px := lerpf(-5.4 * s, 5.4 * s, float(ci) / 5.0)
+		m.box("stone_trim", Vector3(px, 2.75 * s, -10.8 * s), Vector3(0.95 * s, 0.55 * s, 0.95 * s))
+		m.cyl("stone_trim", Vector3(px, 2.95 * s, -10.8 * s), 0.36 * s, 0.30 * s, 11.2 * s, 10)
+		m.box("stone_trim", Vector3(px, 14.15 * s, -10.8 * s), Vector3(0.92 * s, 0.45 * s, 0.92 * s))
+	m.box("stone_trim", Vector3(0.0, 14.8 * s, -9.8 * s), Vector3(13.8 * s, 1.05 * s, 3.6 * s))
+	m.gable("roof_slate", "stone_trim", Vector3(0.0, 15.32 * s, -9.8 * s), 14.2 * s, 3.7 * s, 3.1 * s, true)
 
-	# 3. Loggiato colonnato superiore (peristilio)
-	m.box("brick_ogr", Vector3(0.0, 20.5 * s, 0.0), Vector3(11.6 * s, 5.2 * s, 11.6 * s))
-	m.box("lamp_glow", Vector3(0.0, 20.6 * s, -5.85 * s), Vector3(9.4 * s, 3.6 * s, 0.16 * s))
-	m.box("lamp_glow", Vector3(0.0, 20.6 * s, 5.85 * s), Vector3(9.4 * s, 3.6 * s, 0.16 * s))
-	m.box("lamp_glow", Vector3(-5.85 * s, 20.6 * s, 0.0), Vector3(0.16 * s, 3.6 * s, 9.4 * s))
-	m.box("lamp_glow", Vector3(5.85 * s, 20.6 * s, 0.0), Vector3(0.16 * s, 3.6 * s, 9.4 * s))
-	for gi in range(5):
-		var g_off := lerpf(-5.6 * s, 5.6 * s, float(gi) / 4.0)
-		m.cyl("stone_trim", Vector3(g_off, 18.0 * s, -6.8 * s), 0.34 * s, 0.28 * s, 5.0 * s, 8)
-		m.cyl("stone_trim", Vector3(g_off, 18.0 * s, 6.8 * s), 0.34 * s, 0.28 * s, 5.0 * s, 8)
-		if gi > 0 and gi < 4:
-			m.cyl("stone_trim", Vector3(-6.8 * s, 18.0 * s, g_off), 0.34 * s, 0.28 * s, 5.0 * s, 8)
-			m.cyl("stone_trim", Vector3(6.8 * s, 18.0 * s, g_off), 0.34 * s, 0.28 * s, 5.0 * s, 8)
-	m.box("stone_trim", Vector3(0.0, 23.0 * s, 0.0), Vector3(15.2 * s, 1.0 * s, 15.2 * s))
+	# 3. Doppio Peristilio Neoclassico (28 colonnine slanciate perimetranti + nucleo caldo)
+	m.box("brick_ogr", Vector3(0.0, 22.8 * s, 0.0), Vector3(12.2 * s, 7.6 * s, 12.2 * s))
+	m.box("lamp_glow", Vector3(0.0, 22.8 * s, -6.16 * s), Vector3(10.2 * s, 5.4 * s, 0.14 * s))
+	m.box("lamp_glow", Vector3(0.0, 22.8 * s, 6.16 * s), Vector3(10.2 * s, 5.4 * s, 0.14 * s))
+	m.box("lamp_glow", Vector3(-6.16 * s, 22.8 * s, 0.0), Vector3(0.14 * s, 5.4 * s, 10.2 * s))
+	m.box("lamp_glow", Vector3(6.16 * s, 22.8 * s, 0.0), Vector3(0.14 * s, 5.4 * s, 10.2 * s))
+	for gi in range(7):
+		var g_off := lerpf(-6.6 * s, 6.6 * s, float(gi) / 6.0)
+		m.cyl("stone_trim", Vector3(g_off, 19.1 * s, -7.2 * s), 0.24 * s, 0.20 * s, 7.2 * s, 8)
+		m.cyl("stone_trim", Vector3(g_off, 19.1 * s, 7.2 * s), 0.24 * s, 0.20 * s, 7.2 * s, 8)
+		if gi > 0 and gi < 6:
+			m.cyl("stone_trim", Vector3(-7.2 * s, 19.1 * s, g_off), 0.24 * s, 0.20 * s, 7.2 * s, 8)
+			m.cyl("stone_trim", Vector3(7.2 * s, 19.1 * s, g_off), 0.24 * s, 0.20 * s, 7.2 * s, 8)
+	# Balconata intermedia & cornicione d'imposta della cupola
+	m.box("stone_trim", Vector3(0.0, 22.6 * s, 0.0), Vector3(15.2 * s, 0.55 * s, 15.2 * s))
+	m.box("stone_trim", Vector3(0.0, 26.6 * s, 0.0), Vector3(16.0 * s, 1.05 * s, 16.0 * s))
 
-	# 4. Grande cupola parabolica a padiglione quadrato (Y = 23.5..43.5m)
+	# 4. Iconica Cupola a Padiglione Quadrato Antonelliana (16 segmenti fluidi + 8 costoloni bianchi + abbaini)
 	var rib_nw: Array[Vector3] = []
 	var rib_ne: Array[Vector3] = []
 	var rib_se: Array[Vector3] = []
 	var rib_sw: Array[Vector3] = []
+	var rib_n: Array[Vector3] = []
+	var rib_s: Array[Vector3] = []
+	var rib_w: Array[Vector3] = []
+	var rib_e: Array[Vector3] = []
 	var rib_r: Array[float] = []
-	var cupola_steps := 10
+	var mid_r: Array[float] = []
+	var cupola_steps := 16
+	var y_base := 27.1 * s
+	var y_crown := 50.8 * s
 	for i in range(cupola_steps):
 		var t0 := float(i) / float(cupola_steps)
 		var t1 := float(i + 1) / float(cupola_steps)
-		var y0 := lerpf(23.5 * s, 43.5 * s, t0)
-		var y1 := lerpf(23.5 * s, 43.5 * s, t1)
-		var hw0 := (1.45 + 5.35 * pow(1.0 - t0, 1.65)) * s
-		var hw1 := (1.45 + 5.35 * pow(1.0 - t1, 1.65)) * s
+		var y0 := lerpf(y_base, y_crown, t0)
+		var y1 := lerpf(y_base, y_crown, t1)
+		var hw0 := (1.50 + 6.05 * pow(1.0 - t0, 1.48)) * s
+		var hw1 := (1.50 + 6.05 * pow(1.0 - t1, 1.48)) * s
 		var pts := [
 			Vector3(-hw0, y0, -hw0), Vector3(hw0, y0, -hw0), Vector3(hw0, y0, hw0), Vector3(-hw0, y0, hw0),
 			Vector3(-hw1, y1, -hw1), Vector3(hw1, y1, -hw1), Vector3(hw1, y1, hw1), Vector3(-hw1, y1, hw1)
 		]
 		var skip_faces := ["ny", "py"] if i < cupola_steps - 1 else ["ny"]
-		m.hexa("roof_slate", pts, "", skip_faces)
-		if i == 3 or i == 6 or i == 9:
-			m.box("stone_trim", Vector3(0.0, y0, 0.0), Vector3(hw0 * 2.08, 0.38 * s, hw0 * 2.08))
+		m.hexa("mole_copper", pts, "", skip_faces)
+		if i in [4, 8, 12]:
+			m.box("stone_trim", Vector3(0.0, y0, 0.0), Vector3(hw0 * 2.04, 0.34 * s, hw0 * 2.04))
+		# Abbaini verticali illuminati su tutti e 4 i versanti curvi
+		if i in [2, 6, 10]:
+			var dw := hw0 * 0.42
+			var dy := (y0 + y1) * 0.5
+			var hz := (hw0 + hw1) * 0.5
+			for off_s in [-dw, 0.0, dw]:
+				if absf(off_s) < 0.1 * s and i == 10:
+					continue
+				m.box("lamp_glow", Vector3(off_s, dy, -hz - 0.05 * s), Vector3(0.55 * s, 1.15 * s, 0.12 * s))
+				m.box("lamp_glow", Vector3(off_s, dy, hz + 0.05 * s), Vector3(0.55 * s, 1.15 * s, 0.12 * s))
+				m.box("lamp_glow", Vector3(-hz - 0.05 * s, dy, off_s), Vector3(0.12 * s, 1.15 * s, 0.55 * s))
+				m.box("lamp_glow", Vector3(hz + 0.05 * s, dy, off_s), Vector3(0.12 * s, 1.15 * s, 0.55 * s))
 		rib_nw.append(Vector3(-hw0, y0, -hw0))
 		rib_ne.append(Vector3(hw0, y0, -hw0))
 		rib_se.append(Vector3(hw0, y0, hw0))
 		rib_sw.append(Vector3(-hw0, y0, hw0))
-		rib_r.append(lerpf(0.32, 0.18, t0) * s)
-	var top_hw := 1.45 * s
-	var top_y := 43.5 * s
-	rib_nw.append(Vector3(-top_hw, top_y, -top_hw))
-	rib_ne.append(Vector3(top_hw, top_y, -top_hw))
-	rib_se.append(Vector3(top_hw, top_y, top_hw))
-	rib_sw.append(Vector3(-top_hw, top_y, top_hw))
-	rib_r.append(0.16 * s)
-	m.tube_path("stone_trim", rib_nw, rib_r, 6, false, 1.0)
-	m.tube_path("stone_trim", rib_ne, rib_r, 6, false, 1.0)
-	m.tube_path("stone_trim", rib_se, rib_r, 6, false, 1.0)
-	m.tube_path("stone_trim", rib_sw, rib_r, 6, false, 1.0)
+		rib_n.append(Vector3(0.0, y0, -hw0))
+		rib_s.append(Vector3(0.0, y0, hw0))
+		rib_w.append(Vector3(-hw0, y0, 0.0))
+		rib_e.append(Vector3(hw0, y0, 0.0))
+		rib_r.append(lerpf(0.28, 0.14, t0) * s)
+		mid_r.append(lerpf(0.20, 0.10, t0) * s)
 
-	# 5. Tempietto / Lanterna illuminata (Y = 43.5..51.5m)
-	m.box("stone_trim", Vector3(0.0, 43.8 * s, 0.0), Vector3(3.6 * s, 0.6 * s, 3.6 * s))
-	m.cyl("lamp_glow", Vector3(0.0, 44.1 * s, 0.0), 0.92 * s, 0.88 * s, 5.0 * s, 10)
+	var top_hw := 1.50 * s
+	rib_nw.append(Vector3(-top_hw, y_crown, -top_hw))
+	rib_ne.append(Vector3(top_hw, y_crown, -top_hw))
+	rib_se.append(Vector3(top_hw, y_crown, top_hw))
+	rib_sw.append(Vector3(-top_hw, y_crown, top_hw))
+	rib_n.append(Vector3(0.0, y_crown, -top_hw))
+	rib_s.append(Vector3(0.0, y_crown, top_hw))
+	rib_w.append(Vector3(-top_hw, y_crown, 0.0))
+	rib_e.append(Vector3(top_hw, y_crown, 0.0))
+	rib_r.append(0.14 * s)
+	mid_r.append(0.10 * s)
+	for rb in [rib_nw, rib_ne, rib_se, rib_sw]:
+		m.tube_path("stone_trim", rb, rib_r, 6, false, 1.0)
+	for mrb in [rib_n, rib_s, rib_w, rib_e]:
+		m.tube_path("stone_trim", mrb, mid_r, 6, false, 1.0)
+
+	# 5. Tempietto a due ordini & Lanterna illuminata (Y = 50.8..60.0m)
+	m.box("stone_trim", Vector3(0.0, 51.1 * s, 0.0), Vector3(3.8 * s, 0.65 * s, 3.8 * s))
+	m.cyl("lamp_glow", Vector3(0.0, 51.4 * s, 0.0), 1.02 * s, 0.96 * s, 5.2 * s, 12)
 	for li in range(8):
 		var la := TAU * float(li) / 8.0
-		var col_p := Vector3(cos(la) * 1.40 * s, 44.1 * s, sin(la) * 1.40 * s)
-		m.cyl("stone_trim", col_p, 0.16 * s, 0.14 * s, 5.0 * s, 8)
-	m.cyl("stone_trim", Vector3(0.0, 49.1 * s, 0.0), 1.65 * s, 0.72 * s, 2.4 * s, 8)
+		var col_p := Vector3(cos(la) * 1.48 * s, 51.4 * s, sin(la) * 1.48 * s)
+		m.cyl("stone_trim", col_p, 0.14 * s, 0.12 * s, 5.2 * s, 8)
+	m.cyl("stone_trim", Vector3(0.0, 56.6 * s, 0.0), 1.72 * s, 0.88 * s, 1.6 * s, 10)
+	m.cyl("lamp_glow", Vector3(0.0, 58.2 * s, 0.0), 0.68 * s, 0.64 * s, 2.2 * s, 10)
+	m.cyl("stone_trim", Vector3(0.0, 60.4 * s, 0.0), 1.05 * s, 0.42 * s, 1.8 * s, 10)
 
-	# 6. Guglia slanciata & Stella dorata in cima (Y = 51.5..68.0m)
-	m.cyl("stone_trim", Vector3(0.0, 51.5 * s, 0.0), 0.72 * s, 0.14 * s, 14.5 * s, 8)
-	m.cyl("brass", Vector3(0.0, 55.5 * s, 0.0), 0.66 * s, 0.66 * s, 0.35 * s, 8)
-	m.cyl("brass", Vector3(0.0, 60.5 * s, 0.0), 0.44 * s, 0.44 * s, 0.30 * s, 8)
-	m.box("brass", Vector3(0.0, 67.0 * s, 0.0), Vector3(1.75 * s, 0.24 * s, 0.24 * s))
-	m.box("brass", Vector3(0.0, 67.0 * s, 0.0), Vector3(0.24 * s, 2.00 * s, 0.24 * s))
-	m.box("brass", Vector3(0.0, 67.0 * s, 0.0), Vector3(0.24 * s, 0.24 * s, 1.75 * s))
-	m.ellipsoid("lamp_glow", Vector3(0.0, 67.0 * s, 0.0), Vector3(0.45 * s, 0.45 * s, 0.45 * s), 5, 8)
+	# 6. Guglia verticale acuminata & Stella dorata radiosa a 12 punte (Y = 62.2..78.0m)
+	m.cyl("stone_trim", Vector3(0.0, 62.2 * s, 0.0), 0.46 * s, 0.10 * s, 13.8 * s, 10)
+	m.cyl("mole_gold", Vector3(0.0, 66.5 * s, 0.0), 0.56 * s, 0.56 * s, 0.30 * s, 10)
+	m.cyl("mole_gold", Vector3(0.0, 71.5 * s, 0.0), 0.38 * s, 0.38 * s, 0.26 * s, 10)
+	# Stella di Torino luminosa a 3 assi + punte diagonali
+	var star_c := Vector3(0.0, 76.8 * s, 0.0)
+	m.box("mole_gold", star_c, Vector3(2.20 * s, 0.22 * s, 0.22 * s))
+	m.box("mole_gold", star_c, Vector3(0.22 * s, 2.45 * s, 0.22 * s))
+	m.box("mole_gold", star_c, Vector3(0.22 * s, 0.22 * s, 2.20 * s))
+	m.box("mole_gold", star_c, Vector3(1.65 * s, 0.18 * s, 0.18 * s), {"rot": PI * 0.25})
+	m.box("mole_gold", star_c, Vector3(1.65 * s, 0.18 * s, 0.18 * s), {"rot": -PI * 0.25})
+	m.ellipsoid("lamp_glow", star_c, Vector3(0.55 * s, 0.55 * s, 0.55 * s), 5, 10)
 
 	_merge_transformed(sm, m, pos, rot_y)
+
+static func add_cypress_tree(sm: StyleMesh, pos: Vector3, height: float = 7.2) -> void:
+	var h := maxf(height, 3.0)
+	sm.cyl("bark", pos, 0.18, 0.10, h * 0.28, 6)
+	sm.ellipsoid("leaves_dark", pos + Vector3(0, h * 0.42, 0), Vector3(0.66, h * 0.28, 0.66), 5, 8)
+	sm.ellipsoid("leaves_dark", pos + Vector3(0, h * 0.68, 0), Vector3(0.48, h * 0.26, 0.48), 5, 8)
+	sm.cyl("leaves_dark", pos + Vector3(0, h * 0.72, 0), 0.34, 0.04, h * 0.28, 7)
+
+static func add_extended_river_bridge(sm: StyleMesh, bx: float, playable: bool = true) -> void:
+	var m := StyleMesh.new()
+	var col_opt := {"col": playable, "surface": "stone"}
+	# Spalla nord & sud + arcate in pietra sul Po (Z = 64.5 .. 78.8)
+	m.box("cobble", Vector3(bx, 0.42, 71.5), Vector3(6.6, 0.52, 13.8), col_opt)
+	m.box("stone_trim", Vector3(bx, 0.12, 65.2), Vector3(6.8, 0.32, 1.8), col_opt)
+	m.box("stone_trim", Vector3(bx, 0.12, 77.8), Vector3(6.8, 0.32, 1.8), col_opt)
+	# Parapetti in muratura & lampioni di ponte
+	m.box("ashlar", Vector3(bx - 3.15, 1.05, 71.5), Vector3(0.38, 0.84, 13.6), {"col": playable})
+	m.box("ashlar", Vector3(bx + 3.15, 1.05, 71.5), Vector3(0.38, 0.84, 13.6), {"col": playable})
+	m.box("stone_trim", Vector3(bx - 3.15, 1.50, 71.5), Vector3(0.46, 0.10, 13.8))
+	m.box("stone_trim", Vector3(bx + 3.15, 1.50, 71.5), Vector3(0.46, 0.10, 13.8))
+	for pz in [66.0, 71.5, 77.0]:
+		m.cyl("stone_dark", Vector3(bx - 1.8, -0.55, pz), 1.0, 1.15, 1.15, 10)
+		m.cyl("stone_dark", Vector3(bx + 1.8, -0.55, pz), 1.0, 1.15, 1.15, 10)
+		m.cyl("iron", Vector3(bx - 3.15, 1.55, pz), 0.055, 0.04, 1.55, 6)
+		m.cyl("iron", Vector3(bx + 3.15, 1.55, pz), 0.055, 0.04, 1.55, 6)
+		m.ellipsoid("lamp_glow", Vector3(bx - 3.15, 3.20, pz), Vector3(0.18, 0.22, 0.18), 5, 8)
+		m.ellipsoid("lamp_glow", Vector3(bx + 3.15, 3.20, pz), Vector3(0.18, 0.22, 0.18), 5, 8)
+	_merge_transformed(sm, m, Vector3.ZERO, 0.0)
+
+static func add_oltrepo_horizon(sm: StyleMesh) -> void:
+	# Lungo Po meridionale / Oltrepò Torinese & Collina (Z = 78 .. 178, lascia libera la visuale verso Mole (44, 0, 140))
+	# Viale & muretto lungo sponda sud del Po (Z = 77.5 .. 82.0)
+	sm.box("slabs", Vector3(40.0, -0.02, 79.2), Vector3(230.0, 0.08, 3.8), {"col": true, "surface": "stone"})
+	sm.box("wall_garden", Vector3(40.0, 0.48, 77.3), Vector3(230.0, 0.96, 0.42), {"col": true, "surface": "stone"})
+
+	# Colline verdi della Collina Torinese ai lati e sullo sfondo oltre la Mole (niente ostruzioni davanti a (44, 140))
+	for hm in [
+		[Vector3(-56.0, -0.5, 134.0), Vector3(38.0, 14.0, 32.0)],
+		[Vector3(-12.0, -0.5, 166.0), Vector3(44.0, 19.0, 30.0)],
+		[Vector3(106.0, -0.5, 132.0), Vector3(42.0, 16.0, 34.0)],
+		[Vector3(145.0, -0.5, 154.0), Vector3(46.0, 22.0, 36.0)],
+		[Vector3(46.0, -0.5, 184.0), Vector3(68.0, 24.0, 28.0)],
+	]:
+		sm.ellipsoid("hill_green", hm[0], hm[1], 8, 14)
+
+	# Fila panoramica di palazzetti piemontesi & ville d'epoca sull'Oltrepò (Z = 85 .. 138, fuori dal cono visivo mole)
+	var houses_op := [
+		[Vector3(-68.0, 0.0, 88.0), 10.0, 7.5, 3, "plaster_cream", "roof_terracotta", 0.05],
+		[Vector3(-54.0, 0.0, 90.0), 11.0, 7.0, 3, "plaster_ochre", "roof_slate", -0.04],
+		[Vector3(-39.0, 0.0, 87.5), 9.5, 7.2, 2, "plaster_rose", "roof_terracotta", 0.08],
+		[Vector3(-22.0, 0.0, 91.0), 12.0, 8.0, 3, "plaster_cream", "roof_slate", 0.0],
+		[Vector3(-4.0, 0.0, 89.0), 9.6, 7.0, 2, "plaster_sage", "roof_terracotta", -0.06],
+		[Vector3(24.0, 0.0, 88.0), 8.2, 6.2, 2, "plaster_ochre", "roof_terracotta", 0.14],
+		[Vector3(64.0, 0.0, 89.5), 9.4, 7.0, 2, "plaster_cream", "roof_slate", -0.10],
+		[Vector3(82.0, 0.0, 87.0), 11.2, 7.4, 3, "plaster_rose", "roof_terracotta", 0.04],
+		[Vector3(98.0, 0.0, 91.0), 10.4, 7.2, 3, "plaster_ochre", "roof_slate", -0.08],
+		[Vector3(118.0, 0.0, 88.5), 9.8, 6.8, 2, "plaster_cream", "roof_terracotta", 0.02],
+		[Vector3(-42.0, 0.0, 114.0), 11.0, 8.0, 3, "plaster_terracotta", "roof_terracotta", 0.22],
+		[Vector3(-12.0, 0.0, 122.0), 10.5, 7.5, 2, "plaster_cream", "roof_slate", -0.15],
+		[Vector3(78.0, 0.0, 116.0), 11.0, 8.0, 3, "plaster_ochre", "roof_terracotta", -0.18],
+		[Vector3(108.0, 0.0, 124.0), 10.2, 7.6, 2, "plaster_sage", "roof_slate", 0.12],
+	]
+	for h in houses_op:
+		add_house(sm, h[0], float(h[1]), float(h[2]), int(h[3]), {"wall": h[4], "roof": h[5], "rot": float(h[6])})
+
+	# Villa della Regina / Chiesa Gran Madre stilizzata sulle prime pendici dell'Oltrepò (X=-16, Z=102)
+	sm.box("ashlar", Vector3(-16.0, 0.9, 102.0), Vector3(14.0, 1.8, 12.0))
+	sm.box("plaster_cream", Vector3(-16.0, 5.2, 102.0), Vector3(11.0, 6.8, 9.5))
+	sm.cyl("stone_trim", Vector3(-16.0, 8.6, 102.0), 4.0, 3.8, 3.2, 14)
+	sm.ellipsoid("roof_slate", Vector3(-16.0, 11.8, 102.0), Vector3(3.9, 3.2, 3.9), 8, 14)
+	sm.cyl("stone_trim", Vector3(-16.0, 14.8, 102.0), 0.9, 0.7, 1.8, 8)
+	sm.cyl("roof_terracotta", Vector3(-16.0, 16.6, 102.0), 0.95, 0.05, 1.6, 8)
+
+	# Filari di alberi & cipressi collinari lungo tutta la riva sud del Po e le pendici oltre il fiume
+	for tx_i in range(-86, 152, 9):
+		var fx := float(tx_i)
+		var seed_t := absf(fx) * 3.0
+		if fx > 8.0 and fx < 38.0:
+			# Lascia ampia prospettiva visiva su ponte e Mole tra i tronchi
+			if int(tx_i) % 18 == 0:
+				add_cypress_tree(sm, Vector3(fx, 0.0, 82.8), 7.8)
+			continue
+		add_tree(sm, Vector3(fx, 0.0, 82.6), int(seed_t) + 5, 1.25)
+		if int(tx_i) % 18 == 0:
+			add_cypress_tree(sm, Vector3(fx + 4.2, 0.0, 96.5), 8.2)
+	for ct in [
+		Vector3(-60.0, 0.0, 106.0), Vector3(-48.0, 0.0, 108.0), Vector3(-28.0, 0.0, 105.0),
+		Vector3(-6.0, 0.0, 108.0), Vector3(68.0, 0.0, 106.0), Vector3(88.0, 0.0, 104.0),
+		Vector3(114.0, 0.0, 108.0), Vector3(132.0, 0.0, 104.0),
+		Vector3(12.0, 0.0, 134.0), Vector3(66.0, 0.0, 138.0), Vector3(82.0, 0.0, 142.0),
+	]:
+		add_tree(sm, ct, int(absf(ct.x) + ct.z), 1.38)
+		add_cypress_tree(sm, ct + Vector3(3.2, 0.0, 2.4), 8.6)
 
 static func add_mine_safety_rack(sm: StyleMesh, pos: Vector3, rot: float = 0.0) -> void:
 	var m := StyleMesh.new()

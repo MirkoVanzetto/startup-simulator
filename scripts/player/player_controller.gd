@@ -42,6 +42,25 @@ func _ready() -> void:
 	ground_ray.enabled = true
 	add_child(ground_ray)
 	_ensure_tool_rig()
+	_ensure_phone_rig()
+
+const PhoneUIScript := preload("res://scripts/ui/phone_ui.gd")
+const RESPAWN_PLAZA_POS := Vector3(0.0, 0.25, 16.0)
+const PHONE_HOLD_POS := Vector3(0.16, -0.075, -0.28)
+const PHONE_HOLD_ROT := Vector3(-0.04, -0.18, 0.02)
+const PHONE_HOLSTER_POS := Vector3(0.24, -0.46, -0.32)
+const PHONE_HOLSTER_ROT := Vector3(0.65, -0.35, 0.20)
+
+var _phone_rig: Node3D = null
+var _phone_pivot: Node3D = null
+var _phone_screen_mesh: MeshInstance3D = null
+var _phone_viewport: SubViewport = null
+var _phone_ui: PhoneUI = null
+var _phone_open: bool = false
+var _phone_anim: float = 0.0
+var _rescue_cooldown: float = 0.0
+var _sprint_course_cache: Node3D = null
+var _sprint_pulse_t: float = 0.0
 
 var _bike_cockpit: Node3D = null
 var _bike_handlebar: Node3D = null
@@ -65,6 +84,171 @@ var _pickaxe_cam_kick: float = 0.0
 const PICKAXE_REST_POS := Vector3(0.32, -0.27, -0.45)
 const PICKAXE_REST_ROT := Vector3(-0.12, 0.14, 0.06)
 
+func _ensure_phone_rig() -> void:
+	if _phone_rig == null or not is_instance_valid(_phone_rig):
+		var cam_node: Node3D = camera if is_instance_valid(camera) else (get_node_or_null("Neck/Camera3D") as Node3D)
+		if cam_node != null:
+			_phone_rig = cam_node.get_node_or_null("FirstPersonPhoneRig") as Node3D
+			if _phone_rig == null:
+				_phone_rig = VillageProps.add_first_person_phone_rig(cam_node)
+			_phone_pivot = _phone_rig.get_node_or_null("PhonePivot") as Node3D
+			_phone_screen_mesh = _phone_rig.get_node_or_null("PhonePivot/ScreenMesh") as MeshInstance3D
+			_phone_viewport = _phone_rig.get_node_or_null("PhoneViewport") as SubViewport
+	if _phone_viewport and is_instance_valid(_phone_viewport):
+		_phone_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_phone_ui = _phone_viewport.get_node_or_null("PhoneUI") as PhoneUI
+		if _phone_ui == null:
+			_phone_ui = PhoneUIScript.new()
+			_phone_ui.name = "PhoneUI"
+			_phone_viewport.add_child(_phone_ui)
+			_phone_ui.close_requested.connect(func(): set_phone_open(false))
+			_phone_ui.photo_snap_requested.connect(_on_phone_photo_snap)
+		if _phone_screen_mesh and _phone_screen_mesh.material_override is StandardMaterial3D:
+			var smat := _phone_screen_mesh.material_override as StandardMaterial3D
+			if smat.albedo_texture == null:
+				smat.albedo_texture = _phone_viewport.get_texture()
+	if _phone_rig and is_instance_valid(_phone_rig):
+		_phone_rig.visible = _phone_open or _phone_anim > 0.01
+
+func is_phone_open() -> bool:
+	return _phone_open
+
+func toggle_phone() -> bool:
+	return set_phone_open(not _phone_open)
+
+func set_phone_open(open: bool) -> bool:
+	_ensure_phone_rig()
+	if _phone_open == open:
+		return _phone_open
+	_phone_open = open
+	if _phone_open:
+		if _phone_rig:
+			_phone_rig.visible = true
+		if _phone_ui:
+			_phone_ui.refresh_all()
+		if GameManager.current_state == GameManager.GameState.FIRST_PERSON:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+	else:
+		if GameManager.current_state == GameManager.GameState.FIRST_PERSON:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+	_sync_tool_rig_visibility()
+	return _phone_open
+
+func _on_phone_photo_snap() -> void:
+	if is_instance_valid(TechOpsManager) and is_instance_valid(camera):
+		TechOpsManager.try_capture_torinogram_photo(camera, global_position)
+		if _phone_ui:
+			_phone_ui.refresh_all()
+
+func _project_mouse_to_phone_viewport(mouse_pos: Vector2) -> Vector2:
+	if not _phone_open or not is_instance_valid(camera) or not is_instance_valid(_phone_screen_mesh):
+		return Vector2(-1.0, -1.0)
+	var ray_origin := camera.project_ray_origin(mouse_pos)
+	var ray_dir := camera.project_ray_normal(mouse_pos)
+	var xform := _phone_screen_mesh.global_transform
+	var plane_normal := xform.basis.z.normalized()
+	var denom := ray_dir.dot(plane_normal)
+	if absf(denom) < 0.0001:
+		return Vector2(-1.0, -1.0)
+	var t := (xform.origin - ray_origin).dot(plane_normal) / denom
+	if t <= 0.0 or t > 1.5:
+		return Vector2(-1.0, -1.0)
+	var hit_world := ray_origin + ray_dir * t
+	var local_hit := xform.affine_inverse() * hit_world
+	var qm := _phone_screen_mesh.mesh as QuadMesh
+	var qsize := qm.size if qm else Vector2(0.084, 0.154)
+	var u := (local_hit.x / qsize.x) + 0.5
+	var v := 0.5 - (local_hit.y / qsize.y)
+	if u < -0.04 or u > 1.04 or v < -0.04 or v > 1.04:
+		return Vector2(-1.0, -1.0)
+	return Vector2(clampf(u, 0.0, 1.0) * 360.0, clampf(v, 0.0, 1.0) * 640.0)
+
+func _forward_phone_pointer(vp_pos: Vector2, pressed: bool, is_button: bool) -> void:
+	if not is_instance_valid(_phone_viewport) or vp_pos.x < 0.0:
+		return
+	var mv := InputEventMouseMotion.new()
+	mv.position = vp_pos
+	mv.global_position = vp_pos
+	_phone_viewport.push_input(mv)
+	if is_button:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_BUTTON_LEFT
+		mb.pressed = pressed
+		mb.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		mb.position = vp_pos
+		mb.global_position = vp_pos
+		_phone_viewport.push_input(mb)
+
+func _update_phone_pose(delta: float) -> void:
+	if GameManager.current_state != GameManager.GameState.FIRST_PERSON and _phone_open:
+		_phone_open = false
+		_sync_tool_rig_visibility()
+	var target_a := 1.0 if _phone_open else 0.0
+	_phone_anim = move_toward(_phone_anim, target_a, delta * 6.5)
+	if _phone_rig and is_instance_valid(_phone_rig):
+		_phone_rig.visible = _phone_anim > 0.01
+	if _phone_pivot and is_instance_valid(_phone_pivot):
+		var s := _phone_anim * _phone_anim * (3.0 - 2.0 * _phone_anim)
+		var horiz := Vector2(velocity.x, velocity.z).length()
+		var bob_y := sin(_pickaxe_bob_t) * 0.003 * clampf(horiz / walk_speed, 0.0, 1.2)
+		_phone_pivot.position = PHONE_HOLSTER_POS.lerp(PHONE_HOLD_POS + Vector3(0.0, bob_y, 0.0), s)
+		_phone_pivot.rotation = PHONE_HOLSTER_ROT.lerp(PHONE_HOLD_ROT, s)
+
+func check_void_or_river_rescue() -> String:
+	if _rescue_cooldown > 0.0:
+		return ""
+	# 1. Caduta nel Fiume Po -> salvataggio sui Murazzi con spruzzo d'acqua
+	if global_position.z >= 65.5 and global_position.z <= 77.5 and global_position.x >= -112.0 and global_position.x <= 192.0:
+		if global_position.y <= -0.36:
+			_rescue_cooldown = 1.1
+			var safe_x := clampf(global_position.x, -42.0, 74.0)
+			global_position = Vector3(safe_x, 0.25, 64.2)
+			velocity = Vector3.ZERO
+			_peak_fall_speed = 0.0
+			if is_instance_valid(SoundManager) and SoundManager.has_method("play_water_splash"):
+				SoundManager.play_water_splash()
+			if is_instance_valid(EventBus):
+				EventBus.notification_posted.emit("Salvataggio dal Fiume Po", "Sei risalito sulla passeggiata in pietra dei Murazzi!", "info")
+			return "river_po"
+	# 2. Caduta sotto la mappa (vuoto) -> respawn automatico in Piazza San Carlo
+	if global_position.y < -3.5:
+		_rescue_cooldown = 1.1
+		global_position = RESPAWN_PLAZA_POS
+		velocity = Vector3.ZERO
+		rotation.y = 0.0
+		_peak_fall_speed = 0.0
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Respawn Piazza San Carlo", "Sei stato riportato in sicurezza nella piazza centrale di Torino.", "warning")
+		return "void_plaza"
+	return ""
+
+func _update_bike_sprint_world(delta: float) -> void:
+	if _sprint_course_cache == null or not is_instance_valid(_sprint_course_cache):
+		_sprint_course_cache = get_tree().root.find_child("BikeSprintCourse", true, false) as Node3D
+	var active := is_instance_valid(TechOpsManager) and TechOpsManager.bike_sprint_active
+	if _sprint_course_cache and is_instance_valid(_sprint_course_cache):
+		_sprint_course_cache.visible = active
+		if active:
+			_sprint_pulse_t += delta
+			var cur_idx := TechOpsManager.bike_sprint_gate_idx
+			for gi in range(TechOpsManager.BIKE_SPRINT_GATES.size()):
+				var ring := _sprint_course_cache.get_node_or_null("BikeSprintRing_%d" % gi) as Node3D
+				if ring:
+					ring.visible = (gi >= cur_idx)
+					ring.scale = Vector3.ONE * (1.0 + 0.07 * sin(_sprint_pulse_t * 5.0)) if gi == cur_idx else Vector3.ONE * 0.85
+	if active and GameManager.current_state == GameManager.GameState.FIRST_PERSON:
+		var idx := TechOpsManager.bike_sprint_gate_idx
+		if idx >= 0 and idx < TechOpsManager.BIKE_SPRINT_GATES.size():
+			var gp: Vector3 = TechOpsManager.BIKE_SPRINT_GATES[idx]
+			if Vector2(global_position.x - gp.x, global_position.z - gp.z).length() <= 3.1:
+				TechOpsManager.advance_bike_sprint_gate()
+
 func _ensure_tool_rig() -> void:
 	if _tool_rig == null or not is_instance_valid(_tool_rig):
 		var cam_node: Node3D = camera if is_instance_valid(camera) else (get_node_or_null("Neck/Camera3D") as Node3D)
@@ -80,7 +264,7 @@ func _ensure_tool_rig() -> void:
 	_sync_tool_rig_visibility()
 
 func _sync_tool_rig_visibility() -> void:
-	var show_rig := is_instance_valid(TechOpsManager) and TechOpsManager.is_pickaxe_equipped() and GameManager.current_state == GameManager.GameState.FIRST_PERSON
+	var show_rig := (not _phone_open) and is_instance_valid(TechOpsManager) and TechOpsManager.is_pickaxe_equipped() and GameManager.current_state == GameManager.GameState.FIRST_PERSON
 	if _tool_rig and is_instance_valid(_tool_rig):
 		_tool_rig.visible = show_rig
 	if not show_rig and _pickaxe_phase != PickaxeSwingPhase.IDLE:
@@ -96,7 +280,7 @@ func _sync_tool_rig_visibility() -> void:
 			camera.rotation.z = 0.0
 
 func trigger_pickaxe_swing() -> bool:
-	if GameManager.current_state != GameManager.GameState.FIRST_PERSON:
+	if GameManager.current_state != GameManager.GameState.FIRST_PERSON or _phone_open:
 		return false
 	if not is_instance_valid(TechOpsManager) or not TechOpsManager.is_pickaxe_equipped():
 		return false
@@ -327,6 +511,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kev := event as InputEventKey
+		if kev.keycode == KEY_UP or event.is_action_pressed("toggle_phone"):
+			if not _phone_open:
+				set_phone_open(true)
+			elif _phone_ui and _phone_ui.current_page == "home":
+				set_phone_open(false)
+			elif _phone_ui:
+				_phone_ui.nav_dir(0, -1)
+			return
+		if _phone_open and _phone_ui:
+			if kev.keycode == KEY_DOWN:
+				_phone_ui.nav_dir(0, 1)
+				return
+			elif kev.keycode == KEY_LEFT:
+				_phone_ui.nav_dir(-1, 0)
+				return
+			elif kev.keycode == KEY_RIGHT:
+				_phone_ui.nav_dir(1, 0)
+				return
+			elif kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER:
+				_phone_ui.activate_selected()
+				return
+			elif kev.keycode == KEY_BACKSPACE:
+				_phone_ui.go_back()
+				return
 		if kev.keycode == KEY_F and is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "bike":
 			if dismount_and_park_bike():
 				return
@@ -338,13 +546,32 @@ func _unhandled_input(event: InputEvent) -> void:
 				TechOpsManager.toggle_pickaxe_equipped()
 				_sync_tool_rig_visibility()
 				return
-		
+
+	if _phone_open:
+		if event is InputEventMouseMotion:
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+				rotate_y(-event.relative.x * mouse_sensitivity)
+				neck.rotate_x(-event.relative.y * mouse_sensitivity)
+				neck.rotation.x = clamp(neck.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+			else:
+				var h_pos := _project_mouse_to_phone_viewport((event as InputEventMouseMotion).position)
+				if h_pos.x >= 0.0:
+					_forward_phone_pointer(h_pos, false, false)
+			return
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				var c_pos := _project_mouse_to_phone_viewport(mb.position)
+				if c_pos.x >= 0.0:
+					_forward_phone_pointer(c_pos, mb.pressed, true)
+					return
+
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		neck.rotate_x(-event.relative.y * mouse_sensitivity)
 		neck.rotation.x = clamp(neck.rotation.x, deg_to_rad(-85), deg_to_rad(85))
-		
-	if event.is_action_pressed("interact"):
+
+	if not _phone_open and event.is_action_pressed("interact"):
 		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			if is_instance_valid(TechOpsManager) and TechOpsManager.is_pickaxe_equipped():
 				var st_val = current_target.get("station_type") if current_target != null else null
@@ -357,6 +584,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				EventBus.prompt_changed.emit(current_target.get_prompt())
 
 func _physics_process(delta: float) -> void:
+	if _rescue_cooldown > 0.0:
+		_rescue_cooldown = maxf(0.0, _rescue_cooldown - delta)
+	_update_phone_pose(delta)
+	_update_bike_sprint_world(delta)
+
 	if GameManager.current_state != GameManager.GameState.FIRST_PERSON:
 		_sync_tool_rig_visibility()
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed)
@@ -378,6 +610,7 @@ func _physics_process(delta: float) -> void:
 	# Movement input
 	_ensure_bike_cockpit()
 	_ensure_tool_rig()
+	_ensure_phone_rig()
 	var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var riding_bike := is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "bike" and GameManager.current_state == GameManager.GameState.FIRST_PERSON
 	var is_sprinting = Input.is_action_pressed("sprint") and NeedsManager.get_energy() > 0.0
@@ -405,6 +638,7 @@ func _physics_process(delta: float) -> void:
 			is_moving = false
 
 	move_and_slide()
+	check_void_or_river_rescue()
 
 	var grounded_now := is_on_floor()
 	if grounded_now and not _was_on_floor and _peak_fall_speed > 2.2:

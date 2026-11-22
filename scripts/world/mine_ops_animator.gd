@@ -20,6 +20,9 @@ var _crane_jib: Node3D = null
 var _yield_icons: Array[Node3D] = []
 var _conveyor_root: Node3D = null
 var _conveyor_ores: Array[Node3D] = []
+var _conveyor_rollers: Array[Node3D] = []
+var _drop_sparks: CPUParticles3D = null
+var _prev_ore_u: Array[float] = []
 
 const CART_START_Z := -38.8
 const CART_END_Z := -26.8
@@ -60,6 +63,12 @@ func _ready() -> void:
 			var ore := _conveyor_root.get_node_or_null("ConveyorOre_%d" % i) as Node3D
 			if ore:
 				_conveyor_ores.append(ore)
+				_prev_ore_u.append(float(i) / 5.0)
+		for ri in range(8):
+			var r := _conveyor_root.get_node_or_null("ConveyorRoller_%d" % ri) as Node3D
+			if r:
+				_conveyor_rollers.append(r)
+		_drop_sparks = _conveyor_root.get_node_or_null("ConveyorDropSparks") as CPUParticles3D
 		_conveyor_root.visible = is_instance_valid(TechOpsManager) and TechOpsManager.conveyor_installed
 
 func _process(delta: float) -> void:
@@ -101,15 +110,26 @@ func _process(delta: float) -> void:
 		var installed := is_instance_valid(TechOpsManager) and TechOpsManager.conveyor_installed
 		if _conveyor_root.visible != installed:
 			_conveyor_root.visible = installed
-		if installed and not _conveyor_ores.is_empty():
-			var n := float(_conveyor_ores.size())
-			for oi in range(_conveyor_ores.size()):
-				var ore := _conveyor_ores[oi]
-				if not is_instance_valid(ore):
-					continue
-				var u := fmod(_t * 0.18 + float(oi) / n, 1.0)
-				if u < 0.48:
-					ore.position = CONVEYOR_START.lerp(CONVEYOR_MID, u / 0.48)
-				else:
-					ore.position = CONVEYOR_MID.lerp(CONVEYOR_END, (u - 0.48) / 0.52)
-				ore.rotation.y += delta * 0.9
+		if installed:
+			for r in _conveyor_rollers:
+				if is_instance_valid(r):
+					r.rotate_x(delta * 4.8)
+			if not _conveyor_ores.is_empty():
+				var n := float(_conveyor_ores.size())
+				for oi in range(_conveyor_ores.size()):
+					var ore := _conveyor_ores[oi]
+					if not is_instance_valid(ore):
+						continue
+					var u := fmod(_t * 0.18 + float(oi) / n, 1.0)
+					if oi < _prev_ore_u.size() and u < _prev_ore_u[oi]:
+						if is_instance_valid(_drop_sparks):
+							_drop_sparks.emitting = false
+							_drop_sparks.restart()
+							_drop_sparks.emitting = true
+					if oi < _prev_ore_u.size():
+						_prev_ore_u[oi] = u
+					if u < 0.48:
+						ore.position = CONVEYOR_START.lerp(CONVEYOR_MID, u / 0.48)
+					else:
+						ore.position = CONVEYOR_MID.lerp(CONVEYOR_END, (u - 0.48) / 0.52)
+					ore.rotation.y += delta * 0.9

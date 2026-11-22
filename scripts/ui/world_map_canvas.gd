@@ -344,7 +344,7 @@ func _draw() -> void:
 				wp2,
 				Color(0.32, 0.92, 1.0, 0.82), 2.0, 6.0
 			)
-		if wp_id.begins_with("sidejob_"):
+		if wp_id.begins_with("sidejob_") or MapData.get_poi(wp_id).is_empty():
 			draw_circle(wp2, 5.5, Color(0.24, 0.96, 0.84, 0.9))
 			draw_arc(wp2, 9.5, 0.0, TAU, 24, Color(0.24, 0.96, 0.84, 0.85), 2.0)
 			_draw_label_centered(font, wp2 + Vector2(0, -14.0), "⚑ " + str(wp.get("name", "Tappa")), 10, Color(0.55, 1.0, 0.90))

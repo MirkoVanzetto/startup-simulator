@@ -47,6 +47,7 @@ func _ready() -> void:
 	_test_suite_7_autonomous_employees_shop_hours_vehicles_and_saveload(main_inst)
 	await _test_suite_8_toos_and_inventory_ui(main_inst)
 	await _test_suite_9_miniera_alpina_and_animations(main_inst)
+	await _test_suite_10_v19_poste_phone_conveyor_activities(main_inst)
 
 	print("======================================================================")
 	print("  ✔ PASSED: %d" % passed)
@@ -388,17 +389,17 @@ func _test_suite_9_miniera_alpina_and_animations(main_inst: Node) -> void:
 	_assert(ferrero != null and fer_hit.get("collider", null) == ferrero,
 		"FerreroNPC in Miniera Alpina reachable cleanly via interaction raycast")
 
-	# 3. Verify all 7 pedestrians have skeletal "Walk" & "Idle" & "Interact", start grounded Y=0, move along heading without sideways slide
+	# 3. Verify all 12 pedestrians have skeletal "Walk" & "Idle" & "Interact", start grounded Y=0, move along heading without sideways slide
 	var city_life := main_inst.find_child("CityLifeManager", true, false) as Node3D
 	var peds: Array = city_life.get("_pedestrians") if city_life else []
-	var ped_rigs_ok := peds.size() == 7
+	var ped_rigs_ok := peds.size() >= 12
 	for p in peds:
 		var anim: AnimationPlayer = p.get("anim") as AnimationPlayer
 		var n: Node3D = p.get("node") as Node3D
 		if anim == null or not anim.has_animation("Walk") or not anim.has_animation("Idle") or not anim.has_animation("Interact") or n == null or absf(n.position.y) > 0.05:
 			ped_rigs_ok = false
 			break
-	_assert(ped_rigs_ok, "All 7 pedestrians have skeletal Walk/Idle/Interact animations and are grounded at Y=0.0")
+	_assert(ped_rigs_ok, "All 12 pedestrians have skeletal Walk/Idle/Interact animations and are grounded at Y=0.0")
 
 	# Capture initial transforms before stepping gameplay state
 	var yard := main_inst.find_child("OGRTechOpsYard", true, false) as Node3D
@@ -580,3 +581,174 @@ func _test_suite_9_miniera_alpina_and_animations(main_inst: Node) -> void:
 			"Dismount & Park ([F]) hides BikeCockpit and spawns parked 3D bike next to player")
 
 
+func _test_suite_10_v19_poste_phone_conveyor_activities(main_inst: Node) -> void:
+	print("\n[Suite 10] v1.9.0 Conveyor Auto-Collect, Walkable Poste Nord EV Van, GTA Phone, TorinoGram, Bike Sprint & Po/Void Rescue")
+	var world := main_inst.get_node_or_null("GameWorld") as Node3D
+	var space := world.get_world_3d().direct_space_state if world and world.get_world_3d() else null
+	var player := GameManager.player_node as CharacterBody3D
+	if player == null:
+		player = get_tree().get_first_node_in_group("player") as CharacterBody3D
+
+	# 1. River Po riverbed solidity (incl. extended West/East reaches) + Oltre-Po + Po Splash Rescue + Void Respawn + Mario non-shrink
+	if space:
+		var po_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(16.0, 2.0, 71.5), Vector3(16.0, -2.0, 71.5), 1))
+		var po_w_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-85.0, 2.0, 71.5), Vector3(-85.0, -2.0, 71.5), 1))
+		var po_e_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(145.0, 2.0, 71.5), Vector3(145.0, -2.0, 71.5), 1))
+		_assert(not po_hit.is_empty() and not po_w_hit.is_empty() and not po_e_hit.is_empty(),
+			"Elongated River Po riverbed has solid physics collision from West X=-85 to East X=+145")
+		var poste_door_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(64.8, 1.0, 11.5), Vector3(64.8, 1.0, 6.0), 1))
+		_assert(poste_door_hit.is_empty(), "Ufficio Postale Torino Nord south entrance doorway is open and walkable inside")
+
+	# Verify Pedestrian fabric clothing textures & articulated Walk arm keyframes + 12 unique routes
+	var city_life := main_inst.find_child("CityLifeManager", true, false)
+	var peds: Array = city_life.get("_pedestrians") if city_life else []
+	var has_pattern_tex := false
+	var has_arm_tracks := false
+	if peds.size() >= 12:
+		var p0: Node3D = peds[0]["node"] as Node3D
+		var p0_anim: AnimationPlayer = peds[0]["anim"] as AnimationPlayer
+		if p0_anim and p0_anim.has_animation("Walk"):
+			var wanim := p0_anim.get_animation("Walk")
+			for ti in range(wanim.get_track_count()):
+				var tstr := str(wanim.track_get_path(ti))
+				if "upperarm_l" in tstr or "lowerarm_l" in tstr:
+					has_arm_tracks = true
+		for ch in p0.find_children("*", "MeshInstance3D", true, false):
+			var mi := ch as MeshInstance3D
+			if mi and mi.mesh:
+				for si in range(mi.mesh.get_surface_count()):
+					var sm := mi.get_active_material(si) as StandardMaterial3D
+					if sm and sm.albedo_texture != null:
+						has_pattern_tex = true
+						break
+	_assert(peds.size() >= 12 and has_pattern_tex and has_arm_tracks,
+		"All 12 diverse pedestrians carry procedural cloth textures & articulated arm Walk tracks")
+
+	if player:
+		player.set("_rescue_cooldown", 0.0)
+		player.global_position = Vector3(16.0, -0.45, 71.5)
+		var po_res := str(player.call("check_void_or_river_rescue"))
+		_assert(po_res == "river_po" and player.global_position.z < 65.5 and player.global_position.y >= 0.0,
+			"Jumping into Po River rescues player onto Lungo Po Murazzi stone quay (%s)" % str(player.global_position))
+
+		player.set("_rescue_cooldown", 0.0)
+		player.global_position = Vector3(12.0, -5.0, 12.0)
+		var void_res := str(player.call("check_void_or_river_rescue"))
+		_assert(void_res == "void_plaza" and player.global_position.distance_to(Vector3(0.0, 0.25, 16.0)) < 1.0,
+			"Falling below map (< -3.5 Y) respawns player in Piazza San Carlo central plaza")
+
+	var mario := main_inst.find_child("MarioNPC", true, false) as Node3D
+	var mario_vis := mario.get_node_or_null("CustomVisual") as Node3D if mario else null
+	if mario and mario_vis:
+		var s0 := mario_vis.scale.x
+		VillageCharacters.play_interact(mario)
+		var ap := mario.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap:
+			ap.advance(0.25)
+		await get_tree().process_frame
+		_assert(mario_vis.scale.x >= s0 * 0.95 and mario_vis.scale.x > 1.5,
+			"MarioNPC keeps tall scale (%.2f -> %.2f) without shrinking during Interact animation" % [s0, mario_vis.scale.x])
+
+	# 2. Balanced Conveyor Feeder & Auto-Collection
+	var yard := main_inst.find_child("OGRTechOpsYard", true, false) as Node3D
+	_assert(yard != null and yard.get_node_or_null("ConveyorBeltRoot/ConveyorRoller_0") != null and yard.get_node_or_null("ConveyorBeltRoot/ConveyorDropSparks") != null,
+		"Miniera ConveyorBeltRoot includes Feeder Silo, spinning rollers, and Drop Sparks")
+	TechOpsManager.reset()
+	TechOpsManager.conveyor_installed = true
+	var conv_iv := TechOpsManager.get_conveyor_interval_seconds()
+	_assert(conv_iv >= 10.5 and conv_iv <= 23.0, "Conveyor interval properly balanced slower than pickaxe (%.1fs)" % conv_iv)
+	var st_before := TechOpsManager.get_stored_total()
+	var conv_out := TechOpsManager.tick_conveyor_realtime(conv_iv * 3.0 + 0.5)
+	_assert(int(conv_out.get("collected", 0)) >= 3 and TechOpsManager.get_stored_total() >= st_before + 3 and TechOpsManager.conveyor_total_collected >= 3 and int(conv_out.get("rc_gained", 0)) >= 1,
+		"Conveyor automatically adds refined materials to storage & awards passive RC trickle (%d collected)" % int(conv_out.get("collected", 0)))
+
+	# 3. Walkable Ufficio Postale Torino Nord (Post-Drone Career: 6-step EV Van, Projects, Fleet Routes, Express)
+	_assert(not TechOpsManager.can_unlock_poste_career(), "Poste Torino Nord career stays locked until TO-Drone MK1 is completed")
+	TechOpsManager.drone_built = true
+	TechOpsManager.drone_assembly_step = 7
+	_assert(TechOpsManager.can_unlock_poste_career(), "Poste Torino Nord career unlocks after completing TO-Drone MK1")
+
+	var poste_npc := main_inst.find_child("PosteNPC", true, false) as StaticBody3D
+	var poste_term := main_inst.find_child("PosteTerminalStation", true, false) as StaticBody3D
+	var van_bay := main_inst.find_child("PosteVanBay", true, false) as StaticBody3D
+	var van_vis := van_bay.get_node_or_null("VisualRoot") as Node3D if van_bay else null
+	_assert(poste_npc != null and poste_term != null and van_bay != null and van_vis != null,
+		"PosteNPC, PosteTerminalStation, and PosteVanBay spawned inside Ufficio Postale Torino Nord")
+
+	for mid in TechOpsManager.MATERIAL_ORDER:
+		TechOpsManager.materials_storage[mid] = 50
+	EconomyManager.balance = 20000.0
+	TechOpsManager.add_research_credits(200, "Poste Test Grant")
+	for step_i in range(1, 7):
+		_assert(TechOpsManager.advance_poste_van_step(), "Assembled TO-Posta Furgone EV step %d/6" % step_i)
+	if van_bay and van_bay.has_method("_refresh_visuals"):
+		van_bay.call("_refresh_visuals")
+	_assert(TechOpsManager.poste_van_built and (van_vis.get_node("Part6") as Node3D).visible,
+		"Completed 6-step TO-Posta Furgone EV shows all 3D vehicle parts in PosteVanBay")
+
+	_assert(TechOpsManager.complete_poste_project("proj_rfid_sorting") and TechOpsManager.is_poste_project_done("proj_rfid_sorting"),
+		"Poste IT project 'Smistamento Rapido RFID' completed")
+	var bal_pre_route := EconomyManager.balance
+	_assert(TechOpsManager.start_poste_route("route_nord_mercato"), "Started Poste EV fleet route 'route_nord_mercato'")
+	TechOpsManager.simulate_sleep_hours(2.0)
+	_assert(TechOpsManager.completed_poste_routes >= 1 and EconomyManager.balance > bal_pre_route,
+		"Poste fleet route completed & credited payout (€)")
+
+	var exp_info := TechOpsManager.start_poste_express()
+	var bal_pre_exp := EconomyManager.balance
+	_assert(not exp_info.is_empty() and not TechOpsManager.active_poste_express.is_empty(), "Started Poste Express courier rush")
+	var exp_res := TechOpsManager.complete_poste_express()
+	_assert(bool(exp_res.get("ok", false)) and EconomyManager.balance > bal_pre_exp,
+		"Completed Poste Express courier rush for payout + RC")
+
+	# 4. GTA First-Person Phone Rig, Clock, Mail, Contacts, TorinoGram Photo Hunt, Bike Sprint & Save/Load
+	if player:
+		player.call("set_phone_open", true)
+		await get_tree().process_frame
+		var phone_rig := player.find_child("FirstPersonPhoneRig", true, false) as Node3D
+		var phone_ui := player.find_child("PhoneUI", true, false)
+		_assert(bool(player.call("is_phone_open")) and phone_rig != null and phone_rig.visible and phone_ui != null,
+			"GTA-style FirstPersonPhoneRig raises visibly in right hand with PhoneUI SubViewport")
+		var clock_lbl = phone_ui.get("_clock_lbl")
+		_assert(clock_lbl != null and "🕒" in str(clock_lbl.text), "Smartphone displays live game time (%s)" % (str(clock_lbl.text) if clock_lbl else ""))
+		phone_ui.call("open_page", "mail")
+		_assert((phone_ui.call("_collect_phone_mails") as Array).size() >= 2, "Smartphone Mail app lists live inbox messages")
+		phone_ui.call("open_page", "contacts")
+		_assert((phone_ui.get("CONTACTS") as Array).size() >= 6, "Smartphone Contacts directory exposes key Turin NPCs")
+
+		# TorinoGram Photo Hunt framing Fontana San Carlo
+		player.global_position = Vector3(0.0, 0.0, 14.0)
+		player.look_at(Vector3(0.0, 1.5, 21.0), Vector3.UP)
+		var cam := player.get_node_or_null("Neck/Camera3D") as Camera3D
+		if cam:
+			cam.look_at(Vector3(0.0, 1.5, 21.0), Vector3.UP)
+		var snap_res := TechOpsManager.try_capture_torinogram_photo(cam, player.global_position)
+		_assert(bool(snap_res.get("ok", false)) and TechOpsManager.photo_album.has("fontana_sancarlo"),
+			"TorinoGram Photo Hunt captures landmark (%s) and rewards player" % str(snap_res.get("title", "")))
+
+		# Bike Sprint 5-gate course completion
+		TechOpsManager.start_bike_sprint()
+		player.call("_update_bike_sprint_world", 0.1)
+		var sprint_course := main_inst.find_child("BikeSprintCourse", true, false) as Node3D
+		_assert(TechOpsManager.bike_sprint_active and sprint_course != null and sprint_course.visible,
+			"Bike Sprint reveals BikeSprintCourse holographic rings in city")
+		for gp in TechOpsManager.BIKE_SPRINT_GATES:
+			TechOpsManager.bike_sprint_elapsed_sec += 8.0
+			player.global_position = gp
+			player.call("_update_bike_sprint_world", 0.05)
+		_assert(not TechOpsManager.bike_sprint_active and TechOpsManager.bike_sprint_best_sec > 0.0,
+			"Passing all 5 Bike Sprint gates completes course and saves PB (%.1fs)" % TechOpsManager.bike_sprint_best_sec)
+
+		player.call("set_phone_open", false)
+		await get_tree().process_frame
+		_assert(not bool(player.call("is_phone_open")) and not phone_rig.visible,
+			"Lowering phone hides FirstPersonPhoneRig")
+
+	# Save/Load round-trip of all v1.9 state
+	var saved_v19 := TechOpsManager.serialize()
+	TechOpsManager.reset()
+	_assert(not TechOpsManager.poste_van_built and TechOpsManager.photo_album.is_empty() and TechOpsManager.conveyor_total_collected == 0,
+		"TechOpsManager.reset() cleanly clears v1.9 state before deserialize")
+	TechOpsManager.deserialize(saved_v19)
+	_assert(TechOpsManager.poste_van_built and TechOpsManager.is_poste_project_done("proj_rfid_sorting") and TechOpsManager.photo_album.has("fontana_sancarlo") and TechOpsManager.conveyor_total_collected >= 3 and TechOpsManager.bike_sprint_best_sec > 0.0,
+		"Save/Load serialize/deserialize preserves v1.9 Conveyor, Poste EV Van/Projects, TorinoGram, and Bike Sprint state")

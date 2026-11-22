@@ -1281,6 +1281,7 @@ func _update_ogr_display() -> void:
 
 	if is_instance_valid(TechOpsManager):
 		_append_ogr_tech_ops_cards()
+		_append_poste_nord_card()
 
 	# Contratti Enterprise attivi
 
@@ -1442,6 +1443,105 @@ func _update_ogr_display() -> void:
 		v.add_child(ml)
 		ogr_content_vbox.add_child(card)
 
+
+func _append_poste_nord_card() -> void:
+	if not is_instance_valid(TechOpsManager) or not is_instance_valid(ogr_content_vbox):
+		return
+	var p_card := _make_hub_card(Color(0.11, 0.16, 0.27, 0.95), Color(1.0, 0.84, 0.22, 0.82))
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 6)
+	p_card.add_child(pv)
+
+	var ph := Label.new()
+	if not TechOpsManager.can_unlock_poste_career():
+		ph.text = "📮 UFFICIO POSTALE TORINO NORD — GESTIONE TRASPORTI & FURGONE EV (Sbloccata dopo TO-Drone MK1)"
+	else:
+		ph.text = "📮 POSTE TORINO NORD — FURGONE EV (%d/6) · PROGETTI (%d/4) · ROTTE (%d)" % [
+			TechOpsManager.poste_van_step,
+			TechOpsManager.poste_projects.size(),
+			TechOpsManager.completed_poste_routes
+		]
+	ph.add_theme_font_size_override("font_size", 13)
+	ph.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
+	ph.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pv.add_child(ph)
+
+	if not TechOpsManager.can_unlock_poste_career():
+		var locked_lbl := Label.new()
+		locked_lbl.text = "Completa prima il TO-Drone MK1 (7/7 fasi) al Lab Droni di Borgo Po per firmare l'appalto logistico con Poste Torino Nord."
+		locked_lbl.add_theme_font_size_override("font_size", 11)
+		locked_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.94))
+		locked_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pv.add_child(locked_lbl)
+	else:
+		var van_row := HFlowContainer.new()
+		van_row.add_theme_constant_override("h_separation", 8)
+		van_row.add_theme_constant_override("v_separation", 6)
+		if not TechOpsManager.poste_van_built:
+			var step_def := TechOpsManager.get_current_poste_van_step_info()
+			var van_btn := Button.new()
+			van_btn.text = "🚐 Assembla %s" % str(step_def.get("title", "Furgone EV"))
+			van_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
+			van_btn.pressed.connect(func():
+				if TechOpsManager.advance_poste_van_step():
+					_update_ogr_display()
+					_update_top_bar()
+			)
+			van_row.add_child(van_btn)
+		else:
+			if TechOpsManager.active_poste_route.is_empty():
+				for rid in TechOpsManager.POSTE_ROUTE_ORDER:
+					var rdef: Dictionary = TechOpsManager.POSTE_ROUTES[rid]
+					var rbtn := Button.new()
+					rbtn.text = "🚚 %s (+€ %.0f · +%d RC)" % [str(rdef["title"]), float(rdef["reward_eur"]) * TechOpsManager.get_poste_route_payout_mult(), int(rdef["reward_rc"])]
+					rbtn.add_theme_color_override("font_color", Color(0.45, 0.96, 1.0))
+					var rid_c: String = str(rid)
+					rbtn.pressed.connect(func():
+						if TechOpsManager.start_poste_route(rid_c):
+							_update_ogr_display()
+					)
+					van_row.add_child(rbtn)
+			else:
+				var active_lbl := Label.new()
+				active_lbl.text = "🚚 Rotta attiva: %s (%d min rimasti)" % [str(TechOpsManager.active_poste_route.get("title", "")), int(TechOpsManager.active_poste_route.get("remaining_mins", 0))]
+				active_lbl.add_theme_font_size_override("font_size", 11)
+				active_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
+				van_row.add_child(active_lbl)
+		pv.add_child(van_row)
+
+		var proj_row := HFlowContainer.new()
+		proj_row.add_theme_constant_override("h_separation", 8)
+		proj_row.add_theme_constant_override("v_separation", 6)
+		for pid in TechOpsManager.POSTE_PROJECT_ORDER:
+			var prdef: Dictionary = TechOpsManager.POSTE_PROJECTS[pid]
+			var done := TechOpsManager.is_poste_project_done(pid)
+			var pbtn := Button.new()
+			if done:
+				pbtn.text = "✔ %s" % str(prdef["title"])
+				pbtn.disabled = true
+			else:
+				pbtn.text = "⚙ %s (€ %.0f · %d RC)" % [str(prdef["title"]), float(prdef["cost_eur"]), int(prdef["cost_rc"])]
+				pbtn.disabled = (not EconomyManager.can_afford(float(prdef["cost_eur"])) or TechOpsManager.research_credits < int(prdef["cost_rc"]))
+				pbtn.tooltip_text = str(prdef["desc"])
+				var pid_c: String = str(pid)
+				pbtn.pressed.connect(func():
+					if TechOpsManager.complete_poste_project(pid_c):
+						_update_ogr_display()
+						_update_top_bar()
+				)
+			proj_row.add_child(pbtn)
+		pv.add_child(proj_row)
+
+	var act_lbl := Label.new()
+	var conv_txt := "Nastro Miniera %s (%d mat. auto · %.1fs/ciclo)" % ["ATTIVO" if TechOpsManager.conveyor_installed else "Non installato", TechOpsManager.conveyor_total_collected, TechOpsManager.get_conveyor_interval_seconds()]
+	var photo_txt := "TorinoGram: %d/%d monumenti" % [TechOpsManager.photo_album.size(), TechOpsManager.PHOTO_LANDMARK_ORDER.size()]
+	var sprint_txt := "Bike Sprint: Record %.1fs" % TechOpsManager.bike_sprint_best_sec if TechOpsManager.bike_sprint_best_sec > 0.0 else "Bike Sprint: Avvia dal Telefono [↑]"
+	act_lbl.text = "⚙ %s  |  📷 %s  |  🚲 %s" % [conv_txt, photo_txt, sprint_txt]
+	act_lbl.add_theme_font_size_override("font_size", 11)
+	act_lbl.add_theme_color_override("font_color", Color(0.75, 0.90, 1.0))
+	act_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pv.add_child(act_lbl)
+	ogr_content_vbox.add_child(p_card)
 
 func _append_ogr_tech_ops_cards() -> void:
 	# 1. Imprevisti Attivi (se presenti)

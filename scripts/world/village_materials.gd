@@ -140,15 +140,67 @@ static func enforce_character_material_rules(smat: StandardMaterial3D, kind: Str
 		smat.rim = 0.25
 		smat.rim_tint = 0.5
 
+static var _char_fabric_tex_cache: Dictionary = {}
+
+static func _get_char_fabric_texture(pattern: String) -> ImageTexture:
+	if _char_fabric_tex_cache.has(pattern):
+		return _char_fabric_tex_cache[pattern] as ImageTexture
+	var sz := 64
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	for y in range(sz):
+		for x in range(sz):
+			var v := 0.94
+			match pattern:
+				"stripe":
+					var band := x % 8
+					v = 1.0 if band < 2 else (0.86 if (x + y) % 2 == 0 else 0.92)
+				"plaid":
+					var vx := (x % 16) < 4
+					var hy := (y % 16) < 4
+					var vthin := (x % 16 == 8) or (y % 16 == 8)
+					if vx and hy:
+						v = 0.72
+					elif vx or hy:
+						v = 0.84
+					elif vthin:
+						v = 1.0
+					else:
+						v = 0.96 if (x + y) % 2 == 0 else 0.92
+				"denim_twill":
+					var tw := (x + y) % 4
+					var grain := float(((x * 13 + y * 31) % 7)) * 0.012
+					v = (0.98 if tw == 0 else (0.90 if tw == 1 else 0.83)) + grain
+				"knit":
+					var kx := x % 6
+					var ky := (y + (kx if kx < 3 else 6 - kx)) % 6
+					v = 0.98 if ky < 2 else (0.89 if ky < 4 else 0.82)
+				"pinstripe":
+					v = 1.0 if (x % 12 == 0) else (0.85 if (x + y) % 2 == 0 else 0.89)
+				_: # "oxford"
+					var checker := (x % 2) ^ (y % 2)
+					var grid := 0.035 if (x % 8 == 0 or y % 8 == 0) else 0.0
+					v = (0.97 if checker == 0 else 0.89) - grid
+			v = clampf(v, 0.68, 1.0)
+			img.set_pixel(x, y, Color(v, v, v, 1.0))
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_char_fabric_tex_cache[pattern] = tex
+	return tex
+
 static func _build_character_pbr_material(spec: Dictionary) -> StandardMaterial3D:
 	var smat := StandardMaterial3D.new()
 	smat.albedo_color = spec.get("tint", Color.WHITE)
 	var kind: String = str(spec.get("kind", "cloth"))
 	enforce_character_material_rules(smat, kind, spec)
+	if kind == "cloth" or kind == "denim":
+		var pat: String = str(spec.get("pattern", "denim_twill" if kind == "denim" else "oxford"))
+		if pat != "":
+			smat.albedo_texture = _get_char_fabric_texture(pat)
 	return smat
 
 static func clear_cache() -> void:
 	_cache.clear()
+	_char_fabric_tex_cache.clear()
 
 static func mat(key: String) -> Material:
 	if _cache.has(key):
@@ -392,32 +444,51 @@ static func _spec_for(key: String) -> Dictionary:
 		"hat_trim":          return {"mode": "char_pbr", "kind": "leather", "tint": Color("#22262d"), "rough": 0.62, "spec_val": 0.34}
 		"hat_bezel":         return {"mode": "char_pbr", "kind": "metal", "tint": Color("#b8c2ce"), "rough": 0.26, "metal": 0.88, "spec_val": 0.80}
 		"hat_lamp":          return {"mode": "char_pbr", "kind": "lamp_emissive", "tint": Color("#fff9e6"), "emit": Color("#ffe49a"), "emit_e": 1.85}
-		"suit_navy":         return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#243248"), "rough": 0.75, "spec_val": 0.22}
-		"hoodie_teal":       return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#2a5f6f"), "rough": 0.75, "spec_val": 0.20}
-		"vest_sage":         return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#3b6647"), "rough": 0.75, "spec_val": 0.22}
-		"vest_charcoal":     return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#2b313b"), "rough": 0.75, "spec_val": 0.22}
-		"shirt_ruby":        return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#94302e"), "rough": 0.75, "spec_val": 0.22}
-		"shirt_burgundy":    return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#822b2c"), "rough": 0.75, "spec_val": 0.22}
-		"shirt_ochre":       return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#ba823c"), "rough": 0.75, "spec_val": 0.22}
-		"shirt_oatmeal":     return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#b49a74"), "rough": 0.75, "spec_val": 0.20}
-		"shirt_linen_cream": return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#cec3ae"), "rough": 0.75, "spec_val": 0.20}
-		"shirt_olive_sage":  return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#36593d"), "rough": 0.75, "spec_val": 0.20}
-		"shirt_sky":         return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#4d7094"), "rough": 0.75, "spec_val": 0.24}
-		"shirt_white":       return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#ddd8ce"), "rough": 0.75, "spec_val": 0.22}
-		"apron_white":       return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#e0d9ce"), "rough": 0.75, "spec_val": 0.20}
-		"apron_cream":       return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#dfd5c3"), "rough": 0.75, "spec_val": 0.20}
-		"apron_red":         return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#8c2623"), "rough": 0.75, "spec_val": 0.20}
-		"ribbon_red":        return {"mode": "char_pbr", "kind": "cloth", "tint": Color("#9f302c"), "rough": 0.75, "spec_val": 0.28}
-		"denim":             return {"mode": "char_pbr", "kind": "denim", "tint": Color("#2e4460"), "rough": 0.75, "spec_val": 0.20}
-		"pants_charcoal":    return {"mode": "char_pbr", "kind": "denim", "tint": Color("#262b33"), "rough": 0.75, "spec_val": 0.20}
-		"leather":           return {"mode": "char_pbr", "kind": "leather", "tint": Color("#40271b"), "rough": 0.52, "spec_val": 0.46}
-		"shoe_black":        return {"mode": "char_pbr", "kind": "leather", "tint": Color("#232428"), "rough": 0.50, "spec_val": 0.48}
-		"sneaker_white":     return {"mode": "char_pbr", "kind": "leather", "tint": Color("#d6d2c8"), "rough": 0.62, "spec_val": 0.30}
-		"belt_brass":        return {"mode": "char_pbr", "kind": "metal", "tint": Color("#cfa046"), "rough": 0.30, "metal": 0.84, "spec_val": 0.78}
-		"badge_cyan":        return {"mode": "char_pbr", "kind": "eye", "tint": Color("#2cc6e8"), "rough": 0.22, "spec_val": 0.88, "clearcoat": 0.92}
-		"gaming_black":      return {"tint": Color("#1d2026"), "rough": 0.44, "metal": 0.25, "spec_val": 0.55}
-		"cyan_accent":       return {"tint": Color("#2cc6e8"), "emit": Color("#1aa3c8"), "emit_e": 0.45, "rough": 0.28}
-		"white":             return {"tint": Color("#ece8df"), "rough": 0.78, "spec_val": 0.25}
+		"suit_navy":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "pinstripe", "tint": Color("#243248"), "rough": 0.75, "spec_val": 0.22}
+		"hoodie_teal":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "knit", "tint": Color("#2a5f6f"), "rough": 0.75, "spec_val": 0.20}
+		"vest_sage":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#3b6647"), "rough": 0.75, "spec_val": 0.22}
+		"vest_charcoal":       return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#2b313b"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_ruby":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "plaid", "tint": Color("#94302e"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_burgundy":      return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#822b2c"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_ochre":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "plaid", "tint": Color("#ba823c"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_oatmeal":       return {"mode": "char_pbr", "kind": "cloth", "pattern": "knit", "tint": Color("#b49a74"), "rough": 0.75, "spec_val": 0.20}
+		"shirt_linen_cream":   return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#cec3ae"), "rough": 0.75, "spec_val": 0.20}
+		"shirt_olive_sage":    return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#36593d"), "rough": 0.75, "spec_val": 0.20}
+		"shirt_sky":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#4d7094"), "rough": 0.75, "spec_val": 0.24}
+		"shirt_white":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#ddd8ce"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_flannel_blue":  return {"mode": "char_pbr", "kind": "cloth", "pattern": "plaid", "tint": Color("#385d82"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_stripe_mint":   return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#5c988a"), "rough": 0.75, "spec_val": 0.22}
+		"sweater_terracotta":  return {"mode": "char_pbr", "kind": "cloth", "pattern": "knit", "tint": Color("#a94a36"), "rough": 0.75, "spec_val": 0.20}
+		"sweater_mustard":     return {"mode": "char_pbr", "kind": "cloth", "pattern": "knit", "tint": Color("#c6922c"), "rough": 0.75, "spec_val": 0.20}
+		"shirt_plum":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#6e3d5c"), "rough": 0.75, "spec_val": 0.22}
+		"jacket_navy_poste":   return {"mode": "char_pbr", "kind": "cloth", "pattern": "pinstripe", "tint": Color("#1d3b70"), "rough": 0.75, "spec_val": 0.24}
+		"apron_white":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#e0d9ce"), "rough": 0.75, "spec_val": 0.20}
+		"apron_cream":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#dfd5c3"), "rough": 0.75, "spec_val": 0.20}
+		"apron_red":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#8c2623"), "rough": 0.75, "spec_val": 0.20}
+		"ribbon_red":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#9f302c"), "rough": 0.75, "spec_val": 0.28}
+		"denim":               return {"mode": "char_pbr", "kind": "denim", "pattern": "denim_twill", "tint": Color("#2e4460"), "rough": 0.75, "spec_val": 0.20}
+		"pants_charcoal":      return {"mode": "char_pbr", "kind": "denim", "pattern": "denim_twill", "tint": Color("#262b33"), "rough": 0.75, "spec_val": 0.20}
+		"pants_chino":         return {"mode": "char_pbr", "kind": "denim", "pattern": "oxford", "tint": Color("#7a6852"), "rough": 0.75, "spec_val": 0.20}
+		"pants_khaki":         return {"mode": "char_pbr", "kind": "denim", "pattern": "denim_twill", "tint": Color("#8f8264"), "rough": 0.75, "spec_val": 0.20}
+		"pants_navy":          return {"mode": "char_pbr", "kind": "denim", "pattern": "pinstripe", "tint": Color("#202d42"), "rough": 0.75, "spec_val": 0.20}
+		"leather":             return {"mode": "char_pbr", "kind": "leather", "tint": Color("#40271b"), "rough": 0.52, "spec_val": 0.46}
+		"shoe_black":          return {"mode": "char_pbr", "kind": "leather", "tint": Color("#232428"), "rough": 0.50, "spec_val": 0.48}
+		"sneaker_white":       return {"mode": "char_pbr", "kind": "leather", "tint": Color("#d6d2c8"), "rough": 0.62, "spec_val": 0.30}
+		"belt_brass":          return {"mode": "char_pbr", "kind": "metal", "tint": Color("#cfa046"), "rough": 0.30, "metal": 0.84, "spec_val": 0.78}
+		"badge_cyan":          return {"mode": "char_pbr", "kind": "eye", "tint": Color("#2cc6e8"), "rough": 0.22, "spec_val": 0.88, "clearcoat": 0.92}
+		"gaming_black":        return {"tint": Color("#1d2026"), "rough": 0.44, "metal": 0.25, "spec_val": 0.55}
+		"cyan_accent":         return {"tint": Color("#2cc6e8"), "emit": Color("#1aa3c8"), "emit_e": 0.45, "rough": 0.28}
+		"white":               return {"tint": Color("#ece8df"), "rough": 0.78, "spec_val": 0.25}
+
+		# Poste Torino Nord, Oltre-Po Collina, Mole v1.9 & GTA Smartphone
+		"poste_blue":          return {"tint": Color("#12448c"), "rough": 0.36, "metal": 0.18, "spec_val": 0.62}
+		"poste_yellow":        return {"tint": Color("#f3c316"), "rough": 0.34, "metal": 0.14, "spec_val": 0.66, "emit": Color("#d4a412"), "emit_e": 0.12}
+		"poste_cargo":         return {"tint": Color("#eef1f5"), "rough": 0.38, "metal": 0.16, "spec_val": 0.60}
+		"hill_green":          return {"tex": "grass", "tint": Color("#5d7f4b"), "uv": 0.24, "ndepth": 0.75, "rough": 0.94, "ao": 0.84, "macro": 0.22}
+		"mole_copper":         return {"tex": "corrugated_metal", "tint": Color("#38564d"), "uv": 0.42, "ndepth": 0.85, "rough": 0.60, "metal": 0.42, "spec_val": 0.58}
+		"mole_gold":           return {"tint": Color("#ffd859"), "emit": Color("#ffc633"), "emit_e": 1.65, "rough": 0.22, "metal": 0.86, "spec_val": 0.90}
+		"phone_chassis":       return {"tint": Color("#151922"), "rough": 0.28, "metal": 0.78, "spec_val": 0.82}
+		"phone_glass":         return {"tint": Color("#0b0f17"), "rough": 0.08, "spec_val": 0.92}
 
 		# Borgo Valdocco, Mercato OGR & Officina Bellini
 		"safety_yellow":     return {"mode": "char_pbr", "kind": "hat", "tint": Color("#deb022"), "rough": 0.75, "spec_val": 0.26}

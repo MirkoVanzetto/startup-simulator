@@ -113,7 +113,7 @@ const DEFAULT_SPOTS: Dictionary = {
 	"repair_cab_mercato": {"label": "Terminale POS Mercato Nord", "pos": Vector3(70.4, 0.0, 2.5), "kind": "repair"},
 	"repair_cab_borgopo": {"label": "Armadio Fibra Piazza Borgo Po", "pos": Vector3(2.8, 0.0, 54.6), "kind": "repair"},
 
-	"crate_hub_poste": {"label": "Bancale Ufficio Postale Nord", "pos": Vector3(69.6, 0.0, 8.8), "kind": "crate_pickup"},
+	"crate_hub_poste": {"label": "Bancale Ufficio Postale Nord", "pos": Vector3(70.6, 0.0, 9.2), "kind": "crate_pickup"},
 	"crate_drop_mercato": {"label": "Banco Consegne Mercato Rionale", "pos": Vector3(78.5, 0.0, -1.2), "kind": "crate_drop"},
 	"crate_hub_furgone": {"label": "Furgone Consegne Viale Est", "pos": Vector3(39.8, 0.0, 23.0), "kind": "crate_pickup"},
 	"crate_drop_officina": {"label": "Baia Scarico Officina Bellini", "pos": Vector3(78.6, 0.0, 23.6), "kind": "crate_drop"}

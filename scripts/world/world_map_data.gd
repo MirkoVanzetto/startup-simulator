@@ -280,7 +280,7 @@ static func get_roads_and_zones() -> Dictionary:
 			Rect2(Vector2(-17.8, 51.1), Vector2(8.6, 4.2)),     # Sagrato Incubatore
 			Rect2(Vector2(20.2, 51.1), Vector2(7.6, 4.2)),      # Sagrato Lab Droni
 			Rect2(Vector2(37.7, 51.1), Vector2(7.6, 4.2)),      # Sagrato Torrefazione Po
-			Rect2(Vector2(-24.0, 60.7), Vector2(80.0, 5.1))     # Promenade Murazzi Lungo Po
+			Rect2(Vector2(-46.0, 60.7), Vector2(124.0, 5.2))    # Promenade Murazzi Lungo Po
 		],
 
 		"asphalt": [
@@ -290,7 +290,7 @@ static func get_roads_and_zones() -> Dictionary:
 			Rect2(Vector2(-22.5, 55.3), Vector2(77.0, 5.4))     # Viale Lungo Po
 		],
 		"rivers": [
-			Rect2(Vector2(-32.0, 65.8), Vector2(96.0, 11.4))    # Fiume Po
+			Rect2(Vector2(-110.0, 65.8), Vector2(300.0, 11.4))  # Fiume Po esteso Ovest-Est
 		],
 		"wood_piers": [
 			Rect2(Vector2(13.8, 65.8), Vector2(4.4, 5.4))       # Molo sul Po
@@ -302,6 +302,7 @@ static func get_roads_and_zones() -> Dictionary:
 			Rect2(Vector2(12.8, 2.8), Vector2(5.4, 5.6)),
 			Rect2(Vector2(-17.8, 26.5), Vector2(6.5, 5.6)),
 			Rect2(Vector2(12.2, 33.4), Vector2(6.5, 5.6)),
+			Rect2(Vector2(60.2, 2.6), Vector2(9.2, 7.2)),      # Ufficio Postale Torino Nord (interno visitabile)
 			Rect2(Vector2(64.9, 14.1), Vector2(6.2, 4.8)),
 			Rect2(Vector2(63.6, 36.8), Vector2(5.8, 4.8)),
 			Rect2(Vector2(71.4, 36.8), Vector2(5.6, 4.8)),
@@ -316,12 +317,12 @@ static func get_roads_and_zones() -> Dictionary:
 			{"pos": Vector2(0.0, 21.0), "r": 2.2, "label": "Fontana"},
 			{"pos": Vector2(68.5, 22.8), "r": 1.1, "label": "Pozzo"},
 			{"pos": Vector2(-47.5, 26.8), "r": 4.0, "label": "Laghetto"},
-			{"pos": Vector2(-5.4, 19.2), "r": 0.65, "label": "Toret San Carlo"},
-			{"pos": Vector2(-39.8, 33.2), "r": 0.65, "label": "Toret Parco Valentino"},
-			{"pos": Vector2(-45.6, -9.8), "r": 0.65, "label": "Toret Miniera Alpina"},
-			{"pos": Vector2(69.0, 31.2), "r": 0.65, "label": "Toret Borgo Valdocco"},
-			{"pos": Vector2(82.5, 10.8), "r": 0.65, "label": "Toret Mercato Nord"},
-			{"pos": Vector2(4.4, 50.8), "r": 0.65, "label": "Toret Borgo Po"}
+			{"pos": Vector2(-6.8, 16.8), "r": 0.65, "label": "Toret San Carlo"},
+			{"pos": Vector2(-42.8, 24.5), "r": 0.65, "label": "Toret Parco Valentino"},
+			{"pos": Vector2(-51.8, -9.2), "r": 0.65, "label": "Toret Miniera Alpina"},
+			{"pos": Vector2(74.2, 25.0), "r": 0.65, "label": "Toret Borgo Valdocco"},
+			{"pos": Vector2(86.8, 4.8), "r": 0.65, "label": "Toret Mercato Nord"},
+			{"pos": Vector2(11.8, 62.6), "r": 0.65, "label": "Toret Borgo Po"}
 		],
 		"walls": [
 			# Miniera Alpina perimeter (varco Sud X=-44.5..-38.5 verso Parco Valentino)

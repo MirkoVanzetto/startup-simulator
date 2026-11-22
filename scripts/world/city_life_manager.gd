@@ -31,7 +31,8 @@ func _register_standing_npcs(street: Node3D, pizzeria: Node3D) -> void:
 		{"node": street.find_child("AndreaVialeNPC", true, false), "shop_id": ""},
 		{"node": street.find_child("FerreroNPC", true, false), "shop_id": ""},
 		{"node": street.find_child("ChiaraNPC", true, false), "shop_id": ""},
-		{"node": street.find_child("TorrefattoreNPC", true, false), "shop_id": "torrefazione"}
+		{"node": street.find_child("TorrefattoreNPC", true, false), "shop_id": "torrefazione"},
+		{"node": street.find_child("PosteNPC", true, false), "shop_id": ""}
 	]
 	for item in npc_defs:
 		var n := item["node"] as Node3D
@@ -54,45 +55,75 @@ func _spawn_walking_pedestrians() -> void:
 	var routes := [
 		{
 			"name": "Pedestrian_SanCarlo_1",
-			"waypoints": [Vector3(-3.2, 0.0, 5.5), Vector3(-3.2, 0.0, 17.5), Vector3(3.2, 0.0, 17.5), Vector3(3.2, 0.0, 5.5)],
+			"waypoints": [Vector3(-3.2, 0.0, 5.5), Vector3(-3.2, 0.0, 17.5), Vector3(3.2, 0.0, 17.5), Vector3(8.5, 0.0, 22.0), Vector3(3.2, 0.0, 25.2), Vector3(-3.2, 0.0, 22.0), Vector3(3.2, 0.0, 12.0), Vector3(3.2, 0.0, 5.5)],
 			"speed": 1.38,
 			"style": {"shirt": "shirt_sky", "pants": "denim", "shoes": "sneaker_white", "hair": "hair_brown", "hair_style": "quiff"}
 		},
 		{
 			"name": "Pedestrian_Piazza_2",
-			"waypoints": [Vector3(-7.5, 0.0, 16.5), Vector3(-7.5, 0.0, 25.0), Vector3(6.0, 0.0, 25.0), Vector3(6.0, 0.0, 16.5)],
-			"speed": 1.32,
+			"waypoints": [Vector3(-7.5, 0.0, 16.5), Vector3(-7.5, 0.0, 25.0), Vector3(6.0, 0.0, 25.0), Vector3(6.0, 0.0, 16.5), Vector3(0.0, 0.0, 14.5)],
+			"speed": 1.28,
 			"style": {"female": true, "shirt": "shirt_ruby", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_blonde", "hair_style": "ponytail"}
 		},
 		{
 			"name": "Pedestrian_Valdocco_3",
-			"waypoints": [Vector3(64.0, 0.0, 20.5), Vector3(74.5, 0.0, 20.5), Vector3(74.5, 0.0, 33.5), Vector3(64.0, 0.0, 33.5)],
-			"speed": 1.44,
-			"style": {"shirt": "hoodie_teal", "pants": "denim", "shoes": "sneaker_white", "hair": "hair_dark", "glasses": true}
+			"waypoints": [Vector3(64.0, 0.0, 20.5), Vector3(74.5, 0.0, 20.5), Vector3(79.0, 0.0, 25.0), Vector3(74.5, 0.0, 33.5), Vector3(64.0, 0.0, 33.5), Vector3(61.5, 0.0, 27.5)],
+			"speed": 1.46,
+			"style": {"shirt": "hoodie_teal", "pants": "pants_chino", "shoes": "sneaker_white", "hair": "hair_dark", "glasses": true}
 		},
 		{
 			"name": "Pedestrian_Mercato_4",
-			"waypoints": [Vector3(71.0, 0.0, 0.5), Vector3(85.0, 0.0, 0.5), Vector3(85.0, 0.0, 8.5), Vector3(71.0, 0.0, 8.5)],
-			"speed": 1.36,
-			"style": {"female": true, "shirt": "shirt_olive_sage", "pants": "denim", "shoes": "shoe_black", "hair": "hair_chestnut", "hair_style": "bob"}
+			"waypoints": [Vector3(71.0, 0.0, 0.5), Vector3(85.0, 0.0, 0.5), Vector3(90.5, 0.0, 3.2), Vector3(85.0, 0.0, 8.5), Vector3(71.0, 0.0, 10.5)],
+			"speed": 1.34,
+			"style": {"female": true, "shirt": "shirt_stripe_mint", "pants": "denim", "shoes": "shoe_black", "hair": "hair_chestnut", "hair_style": "bob"}
 		},
 		{
 			"name": "Pedestrian_LungoPo_5",
-			"waypoints": [Vector3(-14.0, 0.0, 62.5), Vector3(12.0, 0.0, 62.5), Vector3(36.0, 0.0, 62.5), Vector3(12.0, 0.0, 62.5)],
+			"waypoints": [Vector3(-16.0, 0.0, 62.5), Vector3(2.0, 0.0, 62.5), Vector3(22.0, 0.0, 62.5), Vector3(44.0, 0.0, 62.5), Vector3(28.0, 0.0, 63.4), Vector3(4.0, 0.0, 63.4)],
 			"speed": 1.48,
-			"style": {"shirt": "shirt_linen_cream", "pants": "suit_navy", "shoes": "leather", "hair": "hair_auburn"}
+			"style": {"shirt": "suit_navy", "pants": "pants_navy", "shoes": "leather", "hair": "hair_auburn"}
 		},
 		{
 			"name": "Pedestrian_Parco_6",
-			"waypoints": [Vector3(-37.5, 0.0, 34.5), Vector3(-37.5, 0.0, 21.2), Vector3(-42.5, 0.0, 21.2), Vector3(-42.5, 0.0, 9.5), Vector3(-42.5, 0.0, 21.2), Vector3(-37.5, 0.0, 21.2)],
+			"waypoints": [Vector3(-37.5, 0.0, 34.5), Vector3(-37.5, 0.0, 21.2), Vector3(-42.5, 0.0, 21.2), Vector3(-42.5, 0.0, 9.5), Vector3(-42.5, 0.0, 21.2), Vector3(-47.0, 0.0, 21.2), Vector3(-44.0, 0.0, 32.0), Vector3(-37.5, 0.0, 34.5)],
 			"speed": 1.36,
-			"style": {"shirt": "shirt_oatmeal", "pants": "denim", "shoes": "sneaker_white", "hair": "hair_chestnut", "hair_style": "quiff"}
+			"style": {"shirt": "sweater_terracotta", "pants": "pants_khaki", "shoes": "sneaker_white", "hair": "hair_chestnut", "hair_style": "quiff"}
 		},
 		{
 			"name": "Pedestrian_Miniera_7",
-			"waypoints": [Vector3(-49.5, 0.0, -11.5), Vector3(-49.5, 0.0, -16.0), Vector3(-40.5, 0.0, -16.0), Vector3(-40.5, 0.0, -11.5)],
-			"speed": 1.34,
+			"waypoints": [Vector3(-49.5, 0.0, -11.5), Vector3(-49.5, 0.0, -17.5), Vector3(-40.5, 0.0, -17.5), Vector3(-38.0, 0.0, -12.0), Vector3(-44.5, 0.0, -10.5)],
+			"speed": 1.32,
 			"style": {"shirt": "shirt_sky", "pants": "denim", "shoes": "shoe_black", "hair": "hair_dark", "hat": "hardhat", "vest": "vest_safety"}
+		},
+		{
+			"name": "Pedestrian_PoPromenade_8",
+			"waypoints": [Vector3(-14.0, 0.0, 63.8), Vector3(8.5, 0.0, 63.8), Vector3(16.0, 0.0, 66.2), Vector3(16.0, 0.0, 69.8), Vector3(16.0, 0.0, 64.0), Vector3(36.0, 0.0, 63.8), Vector3(8.0, 0.0, 62.6)],
+			"speed": 1.22,
+			"style": {"female": true, "shirt": "sweater_mustard", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_auburn", "hair_style": "ponytail"}
+		},
+		{
+			"name": "Pedestrian_PosteMercato_9",
+			"waypoints": [Vector3(64.8, 0.0, 11.4), Vector3(64.8, 0.0, 7.6), Vector3(64.8, 0.0, 11.4), Vector3(76.5, 0.0, 11.4), Vector3(79.0, 0.0, 16.0), Vector3(79.0, 0.0, 11.4), Vector3(70.5, 0.0, 11.4)],
+			"speed": 1.40,
+			"style": {"shirt": "shirt_flannel_blue", "pants": "pants_chino", "shoes": "leather", "hair": "hair_salt", "glasses": true}
+		},
+		{
+			"name": "Pedestrian_OGRPlaza_10",
+			"waypoints": [Vector3(82.0, 0.0, 2.75), Vector3(92.0, 0.0, 2.75), Vector3(94.5, 0.0, 1.2), Vector3(90.5, 0.0, 4.8), Vector3(79.5, 0.0, 3.5), Vector3(74.5, 0.0, -1.5), Vector3(82.0, 0.0, -1.0)],
+			"speed": 1.52,
+			"style": {"shirt": "shirt_plum", "pants": "pants_navy", "shoes": "sneaker_white", "hair": "hair_dark", "hair_style": "quiff", "glasses": true}
+		},
+		{
+			"name": "Pedestrian_BorgoPoEast_11",
+			"waypoints": [Vector3(4.0, 0.0, 49.0), Vector3(13.0, 0.0, 49.0), Vector3(24.0, 0.0, 52.8), Vector3(41.5, 0.0, 52.8), Vector3(44.5, 0.0, 53.5), Vector3(16.0, 0.0, 53.0)],
+			"speed": 1.35,
+			"style": {"female": true, "shirt": "shirt_linen_cream", "pants": "pants_khaki", "shoes": "shoe_black", "hair": "hair_brown", "hair_style": "bob"}
+		},
+		{
+			"name": "Pedestrian_ViaDelBorgo_12",
+			"waypoints": [Vector3(-1.8, 0.0, 4.2), Vector3(-2.5, 0.0, 14.0), Vector3(2.8, 0.0, 18.0), Vector3(6.8, 0.0, 27.5), Vector3(-2.0, 0.0, 27.0), Vector3(-4.5, 0.0, 15.0), Vector3(2.2, 0.0, 5.2)],
+			"speed": 1.26,
+			"style": {"shirt": "shirt_ochre", "pants": "denim", "shoes": "sneaker_white", "hair": "hair_brown", "hair_style": "short"}
 		}
 	]
 
@@ -129,7 +160,9 @@ func _spawn_walking_pedestrians() -> void:
 			"target_idx": 1,
 			"speed": spd,
 			"pause_timer": 0.0,
-			"state": "Walk"
+			"state": "Walk",
+			"step_count": 0,
+			"seed": _pedestrians.size()
 		})
 
 func _spawn_moving_traffic() -> void:
@@ -254,7 +287,13 @@ func _update_pedestrians(delta: float) -> void:
 		var pause := float(p["pause_timer"])
 		if pause > 0.0:
 			p["pause_timer"] = pause - delta
-			_set_ped_anim(p, "Idle", 1.0)
+			if bool(p.get("doing_gesture", false)):
+				var anim := p.get("anim", null) as AnimationPlayer
+				if anim != null and not anim.is_playing():
+					p["doing_gesture"] = false
+					_set_ped_anim(p, "Idle", 1.0)
+			else:
+				_set_ped_anim(p, "Idle", 1.0)
 			continue
 		var wps: Array = p["waypoints"]
 		var tidx := int(p["target_idx"])
@@ -266,10 +305,22 @@ func _update_pedestrians(delta: float) -> void:
 		var spd := float(p["speed"])
 		if dist <= spd * delta + 0.08:
 			node.position = Vector3(tgt.x, 0.0, tgt.z)
+			var step_n := int(p.get("step_count", 0)) + 1
+			var seed_v := int(p.get("seed", 0))
+			p["step_count"] = step_n
 			p["target_idx"] = (tidx + 1) % wps.size()
-			p["pause_timer"] = 0.95
-			_set_ped_anim(p, "Idle", 1.0)
+			var dur_lut := [0.65, 1.35, 0.90, 2.35, 1.15, 2.75]
+			p["pause_timer"] = float(dur_lut[(step_n + seed_v) % dur_lut.size()])
+			var anim := p.get("anim", null) as AnimationPlayer
+			if (step_n + seed_v) % 4 == 0 and anim != null and anim.has_animation("Interact"):
+				p["doing_gesture"] = true
+				p["state"] = "Interact"
+				anim.play("Interact", 0.14)
+			else:
+				p["doing_gesture"] = false
+				_set_ped_anim(p, "Idle", 1.0)
 		else:
+			p["doing_gesture"] = false
 			var dir := to_tgt / dist
 			var target_yaw := atan2(dir.x, dir.z)
 			node.rotation.y = lerp_angle(node.rotation.y, target_yaw, minf(1.0, delta * 9.5))

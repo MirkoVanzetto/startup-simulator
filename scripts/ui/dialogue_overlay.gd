@@ -226,7 +226,20 @@ func _on_choice_clicked(action: String) -> void:
 			_close_dialogue()
 			if is_instance_valid(TechOpsManager):
 				TechOpsManager.fast_travel_to_bus_stop("bus_miniera")
+		"poste_van_advance":
+			_close_dialogue()
+			if is_instance_valid(TechOpsManager):
+				TechOpsManager.advance_poste_van_step()
+		"poste_express_start":
+			_close_dialogue()
+			if is_instance_valid(TechOpsManager):
+				TechOpsManager.start_poste_express()
 		"close", _:
+			var act_s := str(action)
+			if act_s.begins_with("poste_route_") and is_instance_valid(TechOpsManager):
+				TechOpsManager.start_poste_route(act_s.substr("poste_route_".length()))
+			elif act_s.begins_with("poste_proj_") and is_instance_valid(TechOpsManager):
+				TechOpsManager.complete_poste_project(act_s.substr("poste_proj_".length()))
 			_close_dialogue()
 
 

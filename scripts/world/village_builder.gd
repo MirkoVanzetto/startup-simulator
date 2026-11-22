@@ -125,8 +125,8 @@ static func build_village(street: Node3D) -> void:
 	# 1. Terreno e pavimentazioni a strati non sovrapposti (tutti top a Y=0.0, spessore sotto Y=0)
 	var terrain_sm := StyleMesh.new()
 	# Prato di base esteso da Miniera Alpina & Parco (-78) a OGR Est (+134), diviso attorno al letto del Fiume Po (Z=65.8..77.2)
-	terrain_sm.box("grass", Vector3(28.0, -0.24, 1.9), Vector3(212.0, 0.40, 127.8), {"col": true, "surface": "grass"})
-	terrain_sm.box("grass", Vector3(32.0, -0.24, 138.6), Vector3(248.0, 0.40, 122.8), {"col": true, "surface": "grass"})
+	terrain_sm.box("grass", Vector3(40.0, -0.24, 1.9), Vector3(300.0, 0.40, 127.8), {"col": true, "surface": "grass"})
+	terrain_sm.box("grass", Vector3(40.0, -0.24, 138.6), Vector3(300.0, 0.40, 122.8), {"col": true, "surface": "grass"})
 	# Via del Borgo (Z: 2.5 .. 13.5, X: -4.2 .. 4.2) top Y=0.0
 	terrain_sm.box("cobble", Vector3(0, -0.05, 8.0), Vector3(8.4, 0.10, 11.2), {"col": true, "surface": "stone"})
 	# Piazzetta San Carlo (Z: 13.5 .. 27.5, X: -10.5 .. 10.5) top Y=0.0
@@ -195,14 +195,33 @@ static func build_village(street: Node3D) -> void:
 	terrain_sm.beveled_curb_block("stone_trim", Vector3(50.2, 0.0, 55.12), 8.4, 0.36, 0.14, 0.0)
 
 	# Promenade pedonale sui Murazzi / Lungo Po + Balustrade + Molo sul Po in legno + Fiume Po
-	terrain_sm.box("slabs", Vector3(16.0, -0.04, 63.25), Vector3(80.0, 0.08, 5.1), {"col": true, "surface": "stone"})
-	terrain_sm.box("ashlar", Vector3(32.0, -0.45, 65.85), Vector3(200.0, 0.85, 0.6))
-	terrain_sm.box("ashlar", Vector3(32.0, -0.45, 77.25), Vector3(200.0, 0.85, 0.8))
-	terrain_sm.box("stone_dark", Vector3(32.0, -0.66, 71.5), Vector3(200.0, 0.24, 11.8))
-	terrain_sm.box("water", Vector3(32.0, -0.32, 71.5), Vector3(200.0, 0.06, 11.4))
-	# Balustrade lungofiume divise all'imbocco del Molo sul Po (X=13.8..18.2 aperto!)
-	_add_garden_wall(terrain_sm, Vector3(-5.1, 0.50, 65.8), Vector3(37.8, 1.0, 0.42))
-	_add_garden_wall(terrain_sm, Vector3(37.1, 0.50, 65.8), Vector3(37.8, 1.0, 0.42))
+	terrain_sm.box("slabs", Vector3(16.0, -0.04, 63.25), Vector3(124.0, 0.08, 5.2), {"col": true, "surface": "stone"})
+	terrain_sm.box("ashlar", Vector3(40.0, -0.45, 65.85), Vector3(300.0, 0.85, 0.7), {"col": true, "surface": "stone"})
+	terrain_sm.box("ashlar", Vector3(40.0, -0.45, 77.25), Vector3(300.0, 0.85, 0.85), {"col": true, "surface": "stone"})
+	terrain_sm.box("stone_dark", Vector3(40.0, -0.62, 71.5), Vector3(300.0, 0.36, 12.2), {"col": true, "surface": "stone"})
+	terrain_sm.box("water", Vector3(40.0, -0.32, 71.5), Vector3(300.0, 0.06, 11.4))
+	# Balustrade Murazzi divise ai varchi del Molo sul Po (X=13.8..18.2) e dei Ponti (-32 e +52)
+	_add_garden_wall(terrain_sm, Vector3(-39.6, 0.50, 65.8), Vector3(8.8, 1.0, 0.42))
+	_add_garden_wall(terrain_sm, Vector3(-7.5, 0.50, 65.8), Vector3(42.6, 1.0, 0.42))
+	_add_garden_wall(terrain_sm, Vector3(33.5, 0.50, 65.8), Vector3(30.6, 1.0, 0.42))
+	_add_garden_wall(terrain_sm, Vector3(65.6, 0.50, 65.8), Vector3(20.8, 1.0, 0.42))
+	# Banchina bassa Murazzi & scaletta panoramica + attracco barche lungo il Po
+	terrain_sm.box("slabs", Vector3(4.5, -0.24, 66.55), Vector3(12.0, 0.24, 1.2), {"col": true, "surface": "stone"})
+	terrain_sm.box("ashlar", Vector3(-1.2, -0.10, 66.45), Vector3(1.8, 0.20, 0.9), {"col": true, "surface": "stone"})
+	terrain_sm.box("ashlar", Vector3(40.0, -0.28, 76.65), Vector3(240.0, 0.20, 0.9), {"col": true, "surface": "stone"})
+	for bx_dock in [5.5, 31.5]:
+		terrain_sm.box("wood", Vector3(bx_dock, -0.22, 68.1), Vector3(2.8, 0.24, 1.05))
+		terrain_sm.box("poste_yellow", Vector3(bx_dock, -0.08, 68.1), Vector3(2.5, 0.06, 0.88))
+		terrain_sm.box("wood_dark", Vector3(bx_dock - 1.55, -0.12, 67.3), Vector3(0.14, 0.55, 0.14))
+		terrain_sm.box("wood_dark", Vector3(bx_dock + 1.55, -0.12, 67.3), Vector3(0.14, 0.55, 0.14))
+	for px_po in [-22.0, -10.0, 4.0, 29.0, 42.0, 62.0]:
+		terrain_sm.box("wood", Vector3(px_po, 0.44, 64.9), Vector3(1.8, 0.10, 0.52), {"col": true, "surface": "wood"})
+		terrain_sm.box("metal_dark", Vector3(px_po - 0.72, 0.22, 64.9), Vector3(0.10, 0.44, 0.46))
+		terrain_sm.box("metal_dark", Vector3(px_po + 0.72, 0.22, 64.9), Vector3(0.10, 0.44, 0.46))
+		terrain_sm.cyl("metal_dark", Vector3(px_po + 1.6, 1.65, 65.15), 0.06, 0.09, 3.3, 8)
+		terrain_sm.box("lamp_warm", Vector3(px_po + 1.6, 3.42, 65.15), Vector3(0.32, 0.34, 0.32))
+		terrain_sm.box("terracotta", Vector3(px_po - 1.7, 0.26, 65.15), Vector3(0.68, 0.52, 0.68), {"col": true, "surface": "stone"})
+		terrain_sm.box("grass_warm", Vector3(px_po - 1.7, 0.56, 65.15), Vector3(0.56, 0.14, 0.56))
 	# Molo sul Po (asse X=16.0, Z=65.8..71.2, superficie legno per passi!) + barchetta ormeggiata
 	terrain_sm.box("wood_light", Vector3(16.0, 0.02, 68.5), Vector3(4.4, 0.08, 5.4), {"col": true, "surface": "wood"})
 	for px_m in [14.0, 18.0]:
@@ -691,7 +710,95 @@ static func build_village(street: Node3D) -> void:
 
 	# Piazza del Mercato Nord, Ufficio Postale & Coworking OGR Torino
 	VillageProps.add_post_office(houses_sm, Vector3(64.8, 0, 6.2), 0.0)
-	_add_sign(street, "UFFICIO POSTALE TORINO NORD", Vector3(64.8, 2.75, 9.10), 0.0, 24, Color(1.0, 0.90, 0.25))
+	_add_sign(street, "UFFICIO POSTALE TORINO NORD", Vector3(64.8, 3.85, 10.0), 0.0, 24, Color(1.0, 0.90, 0.25))
+	var poste_light := OmniLight3D.new()
+	poste_light.name = "PosteInteriorLight"
+	poste_light.position = Vector3(64.8, 3.55, 6.0)
+	poste_light.light_color = Color(1.0, 0.94, 0.82)
+	poste_light.light_energy = 1.65
+	poste_light.omni_range = 10.5
+	street.add_child(poste_light)
+	# Terminale Poste Nord (interno lato sportello ovest X=63.4, Z=6.2)
+	var poste_term := StaticBody3D.new()
+	poste_term.name = "PosteTerminalStation"
+	poste_term.collision_layer = 3
+	poste_term.set_script(TECH_OPS_SCRIPT)
+	poste_term.set("station_type", "poste_terminal")
+	poste_term.set("station_title", "Terminale Logistica & Progetti Poste Nord")
+	poste_term.set("prompt_message", "[E] Terminale Ufficio Postale Torino Nord")
+	poste_term.position = Vector3(63.4, 1.0, 6.2)
+	var pt_col := CollisionShape3D.new()
+	var pt_box := BoxShape3D.new()
+	pt_box.size = Vector3(0.9, 1.2, 0.8)
+	pt_col.shape = pt_box
+	poste_term.add_child(pt_col)
+	var pt_vis := Node3D.new()
+	pt_vis.name = "VisualRoot"
+	var pt_sm := StyleMesh.new()
+	pt_sm.box("poste_blue", Vector3(0.0, -0.05, 0.0), Vector3(0.68, 0.28, 0.48))
+	pt_sm.box("screen_glow", Vector3(0.0, 0.28, 0.02), Vector3(0.56, 0.34, 0.05))
+	VillageProps.spawn_mesh_and_collisions(pt_vis, "PosteTermMesh", pt_sm, "metal")
+	poste_term.add_child(pt_vis)
+	street.add_child(poste_term)
+	# Direttore Poste Torino Nord dietro lo sportello ovest (X=62.5, Z=4.9)
+	_spawn_npc(street, "PosteNPC", Vector3(62.5, 0.04, 4.9), PI * 0.22, TECH_OPS_SCRIPT, {
+		"role": "poste",
+		"shirt": "jacket_navy_poste",
+		"pants": "pants_navy",
+		"hair": "hair_brown",
+		"skin": "skin",
+		"glasses": true
+	}, "Direttore Poste Torino Nord", Color(0.96, 0.85, 0.24), {
+		"station_type": "npc_poste",
+		"station_title": "Direttore Poste Torino Nord"
+	})
+	# Baia Assemblaggio Furgone Elettrico TO-Posta EV (interno lato est X=66.95, Z=5.75)
+	var van_bay := StaticBody3D.new()
+	van_bay.name = "PosteVanBay"
+	van_bay.collision_layer = 3
+	van_bay.set_script(TECH_OPS_SCRIPT)
+	van_bay.set("station_type", "poste_van_bay")
+	van_bay.set("station_title", "Baia Costruzione Furgone Elettrico TO-Posta EV")
+	van_bay.set("prompt_message", "[E] Baia Furgone Postale EV")
+	van_bay.position = Vector3(66.95, 0.08, 5.75)
+	var vb_col := CollisionShape3D.new()
+	var vb_box := BoxShape3D.new()
+	vb_box.size = Vector3(2.2, 1.8, 3.6)
+	vb_col.shape = vb_box
+	vb_col.position = Vector3(0.0, 0.9, 0.0)
+	van_bay.add_child(vb_col)
+	var vb_vis := VillageProps.build_segmented_poste_van_visual()
+	vb_vis.name = "VisualRoot"
+	van_bay.add_child(vb_vis)
+	var vb_ghost := Node3D.new()
+	vb_ghost.name = "GhostRoot"
+	var vbg_sm := StyleMesh.new()
+	vbg_sm.box("holo_cyan", Vector3(0.0, 0.02, 0.0), Vector3(1.85, 0.04, 3.35))
+	VillageProps.spawn_mesh_and_collisions(vb_ghost, "VanBayHoloPad", vbg_sm, "metal")
+	van_bay.add_child(vb_ghost)
+	street.add_child(van_bay)
+	# Percorso Torino Tech Bike Sprint (5 portali olografici visibili a sprint attivo)
+	var sprint_course := Node3D.new()
+	sprint_course.name = "BikeSprintCourse"
+	sprint_course.visible = false
+	var gate_pts := [
+		Vector3(0.0, 0.0, 26.0),
+		Vector3(0.0, 0.0, 56.0),
+		Vector3(26.0, 0.0, 62.8),
+		Vector3(49.0, 0.0, 42.0),
+		Vector3(22.0, 0.0, 18.0)
+	]
+	for gi in range(gate_pts.size()):
+		var ring_root := Node3D.new()
+		ring_root.name = "BikeSprintRing_%d" % gi
+		ring_root.position = gate_pts[gi]
+		var rsm := StyleMesh.new()
+		rsm.box("holo_cyan", Vector3(-1.95, 1.5, 0.0), Vector3(0.18, 3.0, 0.18))
+		rsm.box("holo_cyan", Vector3(1.95, 1.5, 0.0), Vector3(0.18, 3.0, 0.18))
+		rsm.box("poste_yellow", Vector3(0.0, 3.05, 0.0), Vector3(4.1, 0.22, 0.22))
+		VillageProps.spawn_mesh_and_collisions(ring_root, "GateMesh", rsm, "metal")
+		sprint_course.add_child(ring_root)
+	street.add_child(sprint_course)
 	VillageProps.add_market_stall(houses_sm, Vector3(73.2, 0, -4.2), 0.0, "awning_red", "fruit")
 	VillageProps.add_market_stall(houses_sm, Vector3(78.5, 0, -4.2), 0.0, "awning_yellow", "books")
 	VillageProps.add_market_stall(houses_sm, Vector3(83.8, 0, -4.2), 0.0, "awning_blue", "tech")
@@ -895,21 +1002,28 @@ static func build_village(street: Node3D) -> void:
 	props_dir.name = "Props"
 	street.add_child(props_dir)
 	var tourets := [
-		{"name": "Touret_SanCarlo", "pos": Vector3(-5.4, 0.0, 19.2), "rot": 0.0, "label": "Toret San Carlo"},
-		{"name": "Touret_Parco", "pos": Vector3(-39.8, 0.0, 33.2), "rot": 0.0, "label": "Toret Parco Valentino"},
-		{"name": "Touret_Miniera", "pos": Vector3(-45.6, 0.0, -9.8), "rot": 0.0, "label": "Toret Miniera Alpina"},
-		{"name": "Touret_Valdocco", "pos": Vector3(69.0, 0.0, 31.2), "rot": PI * 0.5, "label": "Toret Borgo Valdocco"},
-		{"name": "Touret_Mercato", "pos": Vector3(82.5, 0.0, 10.8), "rot": PI * 0.5, "label": "Toret Mercato Nord"},
-		{"name": "Touret_BorgoPo", "pos": Vector3(4.4, 0.0, 50.8), "rot": 0.0, "label": "Toret Borgo Po"}
+		{"name": "Touret_SanCarlo", "pos": Vector3(-6.8, 0.0, 16.8), "rot": 0.0, "label": "Toret San Carlo"},
+		{"name": "Touret_Parco", "pos": Vector3(-42.8, 0.0, 24.5), "rot": PI, "label": "Toret Parco Valentino"},
+		{"name": "Touret_Miniera", "pos": Vector3(-51.8, 0.0, -9.2), "rot": 0.25, "label": "Toret Miniera Alpina"},
+		{"name": "Touret_Valdocco", "pos": Vector3(74.2, 0.0, 25.0), "rot": PI, "label": "Toret Borgo Valdocco"},
+		{"name": "Touret_Mercato", "pos": Vector3(86.8, 0.0, 4.8), "rot": PI, "label": "Toret Mercato Nord"},
+		{"name": "Touret_BorgoPo", "pos": Vector3(11.8, 0.0, 62.6), "rot": PI * 0.5, "label": "Toret Borgo Po"}
 	]
 	for tr in tourets:
 		VillageProps.add_toret_fountain(props_dir, tr["name"], tr["pos"], float(tr["rot"]), 1.30, tr["label"])
 
 	# 6c. Mole Antonelliana all'orizzonte oltre il Po (visibile da Torino giorno e notte)
 	var mole_sm := StyleMesh.new()
-	VillageProps.add_mole_antonelliana(mole_sm, Vector3.ZERO, 0.0, 68.0)
+	VillageProps.add_mole_antonelliana(mole_sm, Vector3.ZERO, 0.0, 78.0)
 	var mole_node := VillageProps.spawn_mesh_and_collisions(street, "MoleAntonelliana", mole_sm, "stone")
 	mole_node.position = Vector3(44.0, 0.0, 140.0)
+	for my_l in [24.0, 56.0]:
+		var ml := OmniLight3D.new()
+		ml.position = Vector3(0.0, my_l, -8.5)
+		ml.light_color = Color(1.0, 0.88, 0.62)
+		ml.light_energy = 1.35
+		ml.omni_range = 38.0
+		mole_node.add_child(ml)
 	mole_node.rotation.y = 0.34
 	var mole_mesh := mole_node.get_node_or_null("MoleAntonellianaMesh") as MeshInstance3D
 	if mole_mesh != null:
@@ -1577,9 +1691,54 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 	conv_root.name = "ConveyorBeltRoot"
 	conv_root.visible = false
 	var csm := StyleMesh.new()
+	VillageProps.add_conveyor_feeder_silo(csm, Vector3(-51.5, 0.0, -19.2))
 	VillageProps.add_conveyor_structure(csm, Vector3(-51.0, 0.0, -19.2), Vector3(-44.0, 0.0, -19.2))
 	VillageProps.add_conveyor_structure(csm, Vector3(-44.0, 0.0, -19.2), Vector3(-36.2, 0.0, -17.6))
 	VillageProps.spawn_mesh_and_collisions(conv_root, "ConveyorFrameMesh", csm, "metal")
+	var roller_mesh := VillageProps.add_conveyor_roller_mesh()
+	var roller_mat := VillageMaterials.mat("metal_light")
+	var seg_pts := [
+		[Vector3(-50.2, 0.61, -19.2), Vector3(-44.8, 0.61, -19.2)],
+		[Vector3(-43.4, 0.61, -19.08), Vector3(-37.0, 0.61, -17.76)]
+	]
+	var r_idx := 0
+	for s_pair in seg_pts:
+		var sp0: Vector3 = s_pair[0]
+		var sp1: Vector3 = s_pair[1]
+		var sdir := (sp1 - sp0).normalized()
+		var syaw := atan2(sdir.x, sdir.z)
+		for k in range(4):
+			var rm := MeshInstance3D.new()
+			rm.name = "ConveyorRoller_%d" % r_idx
+			rm.mesh = roller_mesh
+			rm.material_override = roller_mat
+			rm.position = sp0.lerp(sp1, float(k) / 3.0)
+			rm.rotation.y = syaw
+			conv_root.add_child(rm)
+			r_idx += 1
+	var drop_sparks := CPUParticles3D.new()
+	drop_sparks.name = "ConveyorDropSparks"
+	drop_sparks.position = Vector3(-36.2, 0.72, -17.6)
+	drop_sparks.amount = 10
+	drop_sparks.lifetime = 0.45
+	drop_sparks.one_shot = true
+	drop_sparks.explosiveness = 0.85
+	drop_sparks.emitting = false
+	drop_sparks.direction = Vector3(0.2, 1.0, 0.0)
+	drop_sparks.spread = 45.0
+	drop_sparks.initial_velocity_min = 1.2
+	drop_sparks.initial_velocity_max = 2.6
+	drop_sparks.gravity = Vector3(0.0, -7.5, 0.0)
+	var spk_mesh := BoxMesh.new()
+	spk_mesh.size = Vector3(0.045, 0.045, 0.045)
+	var spk_mat := StandardMaterial3D.new()
+	spk_mat.albedo_color = Color(1.0, 0.72, 0.22)
+	spk_mat.emission_enabled = true
+	spk_mat.emission = Color(1.0, 0.6, 0.1)
+	spk_mat.emission_energy_multiplier = 2.5
+	spk_mesh.material = spk_mat
+	drop_sparks.mesh = spk_mesh
+	conv_root.add_child(drop_sparks)
 	var ore_mats := ["ore_copper", "ore_silicon", "ore_rare", "ore_copper", "quarry_rock"]
 	for oi in range(5):
 		var ore_sm := StyleMesh.new()
@@ -1716,13 +1875,10 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 
 	# 5. MIGLIORAMENTI SCENOGRAFICI BORGO SAN CARLO, BORGO PO & FIUME PO
 	var scenic := StyleMesh.new()
-	# Ponti monumentali in pietra sul Fiume Po a Ovest (X=-32) e a Est (X=52)
-	for bx in [-32.0, 52.0]:
-		scenic.box("cobble", Vector3(bx, 0.45, 69.5), Vector3(6.4, 0.55, 8.6))
-		scenic.box("wall_garden", Vector3(bx - 3.0, 1.05, 69.5), Vector3(0.35, 0.75, 8.6))
-		scenic.box("wall_garden", Vector3(bx + 3.0, 1.05, 69.5), Vector3(0.35, 0.75, 8.6))
-		scenic.cyl("stone_dark", Vector3(bx, -0.35, 67.2), 1.2, 1.4, 1.4, 10)
-		scenic.cyl("stone_dark", Vector3(bx, -0.35, 71.8), 1.2, 1.4, 1.4, 10)
+	# Ponti monumentali ad arco sul Fiume Po a (-68, -32, 52, 92, 138) + Oltre-Po verde collinare
+	for bx in [-68.0, -32.0, 52.0, 92.0, 138.0]:
+		VillageProps.add_extended_river_bridge(scenic, bx, bx in [-32.0, 52.0])
+	VillageProps.add_oltrepo_horizon(scenic)
 	# Seconda barca ormeggiata sul Po (X=-8.0, Z=68.8)
 	scenic.box("wood_dark", Vector3(-8.0, -0.50, 68.8), Vector3(3.4, 0.32, 1.25))
 	scenic.box("plaster_cream", Vector3(-8.0, -0.26, 68.8), Vector3(1.8, 0.24, 0.92))

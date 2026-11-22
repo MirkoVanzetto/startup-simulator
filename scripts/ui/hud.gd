@@ -174,7 +174,13 @@ func _update_waypoint_tracker() -> void:
 		var sector := posmod(int(roundf(rel_angle / (PI / 4.0))), 8)
 		arrow = COMPASS_ARROWS[sector]
 
-	waypoint_label.text = "⚑ %s · %d m  %s" % [wp_name, int(roundf(dist)), arrow]
+	var extra_timer := ""
+	if is_instance_valid(TechOpsManager):
+		if TechOpsManager.bike_sprint_active:
+			extra_timer = " · 🏁 %.1fs" % TechOpsManager.bike_sprint_elapsed_sec
+		elif not TechOpsManager.active_poste_express.is_empty():
+			extra_timer = " · ⚡ %ds" % int(ceilf(float(TechOpsManager.active_poste_express.get("time_left", 0.0))))
+	waypoint_label.text = "⚑ %s · %d m  %s%s" % [wp_name, int(roundf(dist)), arrow, extra_timer]
 
 func _update_hints_label() -> void:
 	if not is_instance_valid(hints_label):
@@ -195,14 +201,14 @@ func _update_hints_label() -> void:
 	var vp := get_viewport_rect().size
 	if on_bike:
 		if vp.x > 0 and vp.x < 780.0:
-			hints_label.text = "[W/S] Pedala · [F] Parcheggia · [G] Campanello · [M]"
+			hints_label.text = "[W/S] Pedala · [F] Parcheggia · [↑] Tel · [M]"
 		else:
-			hints_label.text = "[W/S] Pedala/Frena · [F] Scendi & Parcheggia Bici · [G] Campanello · [CAPS/M] Mappa%s" % extra
+			hints_label.text = "[W/S] Pedala/Frena · [F] Parcheggia · [G] Campanello · [↑] Telefono · [M] Mappa%s" % extra
 		return
 	if vp.x > 0 and vp.x < 780.0:
-		hints_label.text = "[TAB] Zaino (%d)%s · [M] Mappa · [ESC]" % [total, extra]
+		hints_label.text = "[TAB] Zaino (%d)%s · [↑] Tel · [M] Mappa · [ESC]" % [total, extra]
 	else:
-		hints_label.text = "[TAB] Zaino (%d)%s · [CAPS/M] Mappa · [B] Arreda · [ESC] Pausa" % [total, extra]
+		hints_label.text = "[TAB] Zaino (%d)%s · [↑] Telefono · [CAPS/M] Mappa · [B] Arreda · [ESC] Pausa" % [total, extra]
 
 
 var _mining_panel: PanelContainer = null

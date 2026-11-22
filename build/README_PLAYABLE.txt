@@ -1,5 +1,5 @@
 ================================================================================
-STARTUP SIMULATOR — v1.8.0 "TORET, MOLE ANTONELLIANA, PICCONE IN MANO & OGR"
+STARTUP SIMULATOR — v1.9.0 "LUNGO PO, OLTRE-PO, POSTE EV & SMARTPHONE GTA"
 Release Windows x86_64
 ================================================================================
 
@@ -7,49 +7,46 @@ Benvenuto in STARTUP SIMULATOR — TORINO EDITION!
 Un simulatore gestionale e tecnologico 3D in prima persona ambientato tra i
 quartieri di Torino e le Alpi occidentali: Borgo San Carlo, Parco Valentino Ovest,
 Miniera Alpina · Polo Estrattivo Val di Susa, Borgo Valdocco, Mercato Nord / OGR
-Tech Hub Torino e Borgo Po / Lungo Po con il Fiume Po e la Mole all'orizzonte.
+Tech Hub Torino, Ufficio Postale Torino Nord e Borgo Po / Lungo Po con la Mole.
 
-NOVITA' v1.8.0:
+NOVITA' v1.9.0:
 --------------------------------------------------------------------------------
-1. STORICI TORET TORINESI NEI 6 BORGHETTI (+10 ENERGIA):
-   - Fontanelle Toret verdi in ghisa con protome taurina in Piazza San Carlo,
-     Parco Valentino, Miniera Alpina, Borgo Valdocco, Mercato Nord e Borgo Po.
-   - Flusso d'acqua parabolico e particelle: premi [E] per bere gratis e
-     ripristinare +10 Energia!
+1. SMARTPHONE IN PRIMA PERSONA STILE GTA ([↑] FRECCIA SU):
+   - Estrai lo smartphone interattivo in mano con [↑]: orologio dal vivo,
+     Mail (lettura, accettazione e consegna contratti), Rubrica Contatti
+     (chiamate rapide + GPS), app TorinoGram, Poste EV & Bike Sprint!
+   - Utilizzabile sia puntando/cliccando sullo schermo 3D sia con le Frecce.
 
-2. MOLE ANTONELLIANA PANORAMICA ALL'ORIZZONTE:
-   - Iconica silhouette della Mole Antonelliana oltre il Fiume Po, visibile
-     sia di giorno che illuminata di notte dai principali viali di Torino.
+2. UFFICIO POSTALE TORINO NORD VISITABILE & COSTRUZIONE FURGONE EV:
+   - Secondo ramo professionale sbloccato dopo il TO-Drone MK1!
+   - Entra nell'ufficio postale, finanzia i 4 progetti RFID/AI/Charging,
+     costruisci pezzo per pezzo il TO-Posta Furgone EV in 6 fasi e lancia
+     rotte di trasporto o Corse Espresso cronometrate!
 
-3. PICCONE DA MINIERA IMPUGNABILE IN PRIMA PERSONA & CRISTALLI SPACCABILI:
-   - Prendi il Piccone alla rastrelliera vicino all'Ing. Ferrero e impugnalo
-     direttamente in mano con [Q] / [1] o dallo Zaino ([TAB]).
-   - Colpisci fisicamente i 3 filoni di Rame, Silicio e Terre Rare ([Click Sx]
-     o [E]): ogni colpo scheggia e spacca i cristalli in 3 fasi con scintille!
+3. NUOVE ATTIVITA' INTERATTIVE: TORINOGRAM & TORINO TECH BIKE SPRINT:
+   - TorinoGram Photo Hunt: inquadra e fotografa 7 monumenti di Torino
+     (Mole, Po, Toret, Fontana, Poste, Miniera, OGR) per €, ★ Rep e 🔬 RC.
+   - Bike Sprint Cronometrato: attraversa i 5 portali olografici in città.
 
-4. CASCHI DA MINIERA RILUCIDATI & OGR COWORKER ALLINEATA:
-   - Nuovi caschi da miniera lucidi multicomponente con visiera curva, fascia e
-     torcia frontale emissiva su FerreroNPC e sulla rastrelliera sicurezza.
-   - Postazione e sedia ergonomica nell'OGR Tech Hub riallineate così che la
-     coworker digiti direttamente sopra i tasti della tastiera.
+4. LUNGO PO, FIUME PO ESTESO, OLTRE-PO COLLINARE & MOLE RIDISEGNATA:
+   - Fiume Po esteso (300m) con 5 ponti ad arco, alveo solido e salvataggio
+     con tuffo sui Murazzi + respawn automatico in Piazza San Carlo se si
+     cade sotto la mappa.
+   - Nuova Mole Antonelliana dettagliata (78m) e Oltre-Po con colline e ville.
 
-5. BICI TECH 3D, TORREFAZIONE PO, R&D 6 RAMI, DRONE & CEO (v1.5-v1.7):
-   - Bicicletta Tech 3D guidabile ([F] parcheggia, [G] campanello), Mining Robot
-     MK1/MK2, TO-Drone MK1 (7 fasi), Albero Conoscenza R&D, Incubatore CEO & GTT.
+5. NASTRO TRASPORTATORE CON SILO, TORET RILOCATI & CITTADINI RINNOVATI:
+   - Silo estrattivo & raccolta continua bilanciata in magazzino dal Nastro.
+   - 6 Toret riposizionati in piazze panoramiche; bug rimpicciolimento Mario
+     risolto; 12 percorsi cittadini diversi con abiti in tessuto & braccia naturali.
 
 COMANDI:
 --------------------------------------------------------------------------------
-- WASD / Frecce     : Movimento / Pedala, frena e sterza in Bicicletta Tech 3D
-- Shift             : Corsa / Pedalata assistita
-- Spazio            : Salto
+- WASD              : Movimento / Pedala, frena e sterza in Bicicletta Tech 3D
+- Shift / Spazio    : Corsa · Salto
+- Freccia Su [↑]    : Estrai / Riponi lo Smartphone 3D (Frecce / Click su schermo)
 - E / Click SX      : Interagisci · Bere al Toret · Colpo di Piccone sui filoni
 - Q / 1             : Impugna / Riponi il Piccone da Miniera
-- F                 : Scendi e parcheggia la Bicicletta 3D ovunque in citta'
-- G                 : Suona il campanello della Bicicletta 3D
-- TAB               : Apri / Chiudi Zaino, Materiali Tecnologici & Dotazioni
-- CAPS LOCK / M     : Apri / Chiudi Mappa del Territorio (20 POI & Toret)
-- B                 : Modalita' Arredo in Studio
-- ESC               : Pausa / Chiudi menu
+- F / G             : Parcheggia Bici / Suona campanello
+- TAB / M / B / ESC : Zaino · Mappa · Arredo Studio · Pausa
 
 Avvia StartupSimulator.exe per giocare!
-

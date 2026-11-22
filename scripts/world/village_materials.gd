@@ -553,6 +553,17 @@ static func _spec_for(key: String) -> Dictionary:
 		"concrete_light":    return {"tex": "concrete_ogr", "tint": Color("#ced4dc"), "uv": 0.32, "ndepth": 0.82, "rough": 0.72, "ao": 0.88, "macro": 0.14}
 		"road_asphalt":      return {"tex": "asphalt", "tint": Color("#383e46"), "uv": 0.28, "ndepth": 0.70, "rough": 0.90, "ao": 0.85, "macro": 0.14, "grain": 0.0}
 		"road_stripe":       return {"tint": Color("#e8b926"), "rough": 0.65, "spec_val": 0.35}
+
+		# Campo Grano, Pizzeria d'Asporto, Cartelloni, Scooter & Esame Uni (v2.1)
+		"wheat_soil":        return {"tex": "quarry_dirt", "tint": Color("#5d432a"), "uv": 0.62, "ndepth": 1.35, "rough": 0.96, "ao": 0.92, "macro": 0.18, "grain": 0.0}
+		"wheat_gold":        return {"tint": Color("#e2b83e"), "rough": 0.80, "spec_val": 0.28, "emit": Color("#5a4208"), "emit_e": 0.08}
+		"wheat_green":       return {"tex": "grass", "tint": Color("#75a83e"), "uv": 0.65, "ndepth": 0.95, "rough": 0.84}
+		"blade_steel":       return {"tint": Color("#cfd8e3"), "rough": 0.22, "metal": 0.90, "spec_val": 0.90}
+		"poster_orange":     return {"tint": Color("#f26d24"), "emit": Color("#e05212"), "emit_e": 0.22, "rough": 0.45}
+		"pizza_box":         return {"tint": Color("#efe1c2"), "rough": 0.86, "spec_val": 0.16}
+		"scooter_red":       return {"tint": Color("#d62b24"), "rough": 0.24, "metal": 0.35, "spec_val": 0.82}
+		"cheat_phone_body":  return {"tint": Color("#16191f"), "rough": 0.32, "metal": 0.45}
+		"cheat_phone_screen":return {"tint": Color("#70d6ff"), "emit": Color("#58ccff"), "emit_e": 1.35, "rough": 0.14}
 		_:                   return {"tint": Color("#cccccc"), "rough": 0.82}
 
 static func set_night_lighting_state(night_factor: float) -> void:

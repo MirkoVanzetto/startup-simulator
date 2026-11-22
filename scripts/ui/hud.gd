@@ -117,6 +117,11 @@ func _update_reputation_label() -> void:
 			txt += " · 🔬 %d RC" % TechOpsManager.research_credits
 		if TechOpsManager.science_points > 0 or TechOpsManager.uni_connections > 0 or TechOpsManager.ogr_tech_mission_started:
 			txt += " · 🧪 %d SP" % TechOpsManager.science_points
+		if TechOpsManager.takeaway_owned:
+			txt += " · 🍕 Fama %d/200" % TechOpsManager.get_takeaway_fame()
+		var al_cnt := TechOpsManager.get_operational_alerts().size()
+		if al_cnt > 0:
+			txt += " · ⚠ %d Allert%s" % [al_cnt, "a" if al_cnt == 1 else "e"]
 	if txt != _last_rep_text:
 		_last_rep_text = txt
 		reputation_label.text = txt
@@ -230,6 +235,14 @@ func _update_hints_label() -> void:
 			extra += " · " + TechOpsManager.get_active_vehicle_name()
 		if TechOpsManager.has_pickaxe and not on_bike:
 			extra += " · [Q]/[1] Piccone"
+		if TechOpsManager.has_scythe and not on_bike:
+			extra += " · [2] Falce" + (" ✔" if TechOpsManager.is_scythe_equipped() else "")
+		if TechOpsManager.can_hold_drone() and not on_bike:
+			extra += " · [3] Drone" + (" ✔" if TechOpsManager.is_drone_held() else "")
+		if TechOpsManager.carried_grain > 0:
+			extra += " · 🌾 %d/%d Grano" % [TechOpsManager.carried_grain, TechOpsManager.CARRIED_GRAIN_MAX]
+		if TechOpsManager.active_timed_jobs.size() > 0:
+			extra += " · ⏱ %d lavor%s" % [TechOpsManager.active_timed_jobs.size(), "o" if TechOpsManager.active_timed_jobs.size() == 1 else "i"]
 	if on_bike:
 		if vp.x > 0 and vp.x < 780.0:
 			hints_label.text = "[W/S] Pedala · [F] Parcheggia · [↑] Tel · [M]"
@@ -422,6 +435,7 @@ func _update_objective_display() -> void:
 		objective_label.text = quest_manager.get_current_objective()
 
 func _update_hud_display() -> void:
+	_ensure_v21_signals()
 	balance_label.text = "€ %0.2f" % EconomyManager.balance
 	_update_reputation_label()
 	_update_needs_display(NeedsManager.get_hunger(), NeedsManager.get_energy())
@@ -430,4 +444,35 @@ func _update_hud_display() -> void:
 	_update_waypoint_tracker()
 	_update_side_job_panel()
 	prompt_container.visible = false
+
+func _ensure_v21_signals() -> void:
+	if has_meta("_v21_hud_sig") or not is_instance_valid(EventBus):
+		return
+	set_meta("_v21_hud_sig", true)
+	if EventBus.has_signal("takeaway_updated"):
+		EventBus.takeaway_updated.connect(_on_v21_hud_changed)
+	if EventBus.has_signal("wheat_farm_updated"):
+		EventBus.wheat_farm_updated.connect(_on_v21_hud_changed)
+	if EventBus.has_signal("timed_jobs_updated"):
+		EventBus.timed_jobs_updated.connect(_on_v21_hud_changed)
+	if EventBus.has_signal("held_tool_changed"):
+		EventBus.held_tool_changed.connect(func(_tid):
+			_update_hints_label()
+		)
+	if EventBus.has_signal("operational_alert"):
+		EventBus.operational_alert.connect(_on_operational_alert)
+
+func _on_v21_hud_changed() -> void:
+	_update_reputation_label()
+	_update_hints_label()
+	_update_objective_display()
+
+func _on_operational_alert(_alert_id: String, title: String, detail: String, severity: String) -> void:
+	_update_reputation_label()
+	var icon := "warning"
+	if severity == "critical" or severity == "error":
+		icon = "error"
+	elif severity == "info":
+		icon = "info"
+	_on_notification_posted("⚠ " + title, detail, icon)
 

@@ -3141,4 +3141,205 @@ static func build_campus_invention_hologram(inv_id: String) -> Node3D:
 	root.add_child(mi)
 	return root
 
+# ==============================================================================
+# v2.1: FALCE [2], DRONE IN MANO [3], CAMPO GRANO, TREBBIATRICE, CARTELLI, PIZZERIA ASPORTO & SCOOTER
+# ==============================================================================
+
+static func add_scythe_mesh() -> ArrayMesh:
+	var m := StyleMesh.new()
+	m.cyl("mine_timber", Vector3(0.0, -0.02, 0.0), 0.020, 0.024, 1.02, 8)
+	m.box("iron_dark", Vector3(0.0, 0.94, 0.015), Vector3(0.055, 0.075, 0.055))
+	# Lama curva della falce agricola
+	m.box("blade_steel", Vector3(-0.18, 0.95, 0.04), Vector3(0.36, 0.042, 0.014), {"rot": 0.14})
+	m.box("blade_steel", Vector3(-0.37, 0.90, 0.09), Vector3(0.18, 0.032, 0.012), {"rot": 0.52})
+	m.box("iron_dark", Vector3(-0.08, 0.96, 0.02), Vector3(0.14, 0.018, 0.018), {"rot": 0.14})
+	return m.to_mesh(Callable(VillageMaterials, "mat"))
+
+static func add_first_person_scythe_rig(camera: Node3D) -> Node3D:
+	var rig := Node3D.new()
+	rig.name = "FirstPersonScytheRig"
+	rig.visible = false
+	camera.add_child(rig)
+
+	var arm := Node3D.new()
+	arm.name = "ArmPivot"
+	arm.position = Vector3(0.34, -0.29, -0.46)
+	arm.rotation = Vector3(-0.16, 0.22, -0.18)
+	rig.add_child(arm)
+
+	var arm_sm := StyleMesh.new()
+	arm_sm.capsule_seg("shirt_sky", Vector3(0.08, -0.24, 0.24), Vector3(0.03, -0.13, 0.11), 0.056, 0.046, 10)
+	arm_sm.capsule_seg("skin_warm", Vector3(0.03, -0.13, 0.11), Vector3(0.0, -0.02, 0.0), 0.040, 0.033, 10)
+	arm_sm.box("skin_warm", Vector3(0.0, -0.01, -0.015), Vector3(0.068, 0.072, 0.082), {"rot": 0.12})
+	var arm_mi := MeshInstance3D.new()
+	arm_mi.name = "ArmMesh"
+	arm_mi.mesh = arm_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	arm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arm.add_child(arm_mi)
+
+	var scy_mi := MeshInstance3D.new()
+	scy_mi.name = "ScytheMesh"
+	scy_mi.mesh = add_scythe_mesh()
+	scy_mi.position = Vector3(-0.02, -0.06, -0.02)
+	scy_mi.rotation = Vector3(-0.26, PI * 0.65, -0.45)
+	scy_mi.scale = Vector3.ONE * 0.72
+	scy_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arm.add_child(scy_mi)
+
+	return rig
+
+static func add_first_person_drone_rig(camera: Node3D) -> Node3D:
+	var rig := Node3D.new()
+	rig.name = "FirstPersonDroneRig"
+	rig.visible = false
+	camera.add_child(rig)
+
+	var pivot := Node3D.new()
+	pivot.name = "DronePivot"
+	pivot.position = Vector3(0.24, -0.20, -0.42)
+	pivot.rotation = Vector3(0.18, -0.35, -0.05)
+	rig.add_child(pivot)
+
+	var hands_sm := StyleMesh.new()
+	hands_sm.capsule_seg("shirt_sky", Vector3(0.14, -0.22, 0.24), Vector3(0.06, -0.09, 0.08), 0.046, 0.038, 10)
+	hands_sm.capsule_seg("skin_warm", Vector3(0.06, -0.09, 0.08), Vector3(0.02, -0.03, 0.01), 0.034, 0.028, 10)
+	var hands_mi := MeshInstance3D.new()
+	hands_mi.name = "HandsMesh"
+	hands_mi.mesh = hands_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	hands_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(hands_mi)
+
+	var body_sm := StyleMesh.new()
+	body_sm.box("iron_dark", Vector3(0.0, 0.03, 0.0), Vector3(0.16, 0.045, 0.20))
+	body_sm.box("server_glow", Vector3(0.0, 0.055, -0.05), Vector3(0.10, 0.016, 0.04))
+	body_sm.box("orange_accent", Vector3(0.0, 0.03, 0.105), Vector3(0.08, 0.025, 0.02))
+	body_sm.box("metal", Vector3(0.0, 0.03, 0.0), Vector3(0.36, 0.018, 0.024), {"rot": 0.785})
+	body_sm.box("metal", Vector3(0.0, 0.03, 0.0), Vector3(0.36, 0.018, 0.024), {"rot": -0.785})
+	var body_mi := MeshInstance3D.new()
+	body_mi.name = "MiniDroneBody"
+	body_mi.mesh = body_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	body_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(body_mi)
+
+	for ri in range(4):
+		var rx := 0.125 if (ri % 2 == 0) else -0.125
+		var rz := -0.125 if (ri < 2) else 0.125
+		var r_sm := StyleMesh.new()
+		r_sm.box("blade_steel", Vector3.ZERO, Vector3(0.14, 0.008, 0.022))
+		r_sm.box("blade_steel", Vector3.ZERO, Vector3(0.022, 0.008, 0.14))
+		var r_mi := MeshInstance3D.new()
+		r_mi.name = "MiniRotor_%d" % ri
+		r_mi.position = Vector3(rx, 0.048, rz)
+		r_mi.mesh = r_sm.to_mesh(Callable(VillageMaterials, "mat"))
+		r_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(r_mi)
+
+	return rig
+
+static func add_wheat_field_enclosure(sm: StyleMesh, center: Vector3) -> void:
+	# Bordo in pietra e terra arata per il Campo Grano (16 x 12 m)
+	sm.box("stone_border", center + Vector3(0, 0.05, 0), Vector3(16.6, 0.10, 12.6), {"col": true, "surface": "stone"})
+	sm.box("wheat_soil", center + Vector3(0, 0.09, 0), Vector3(15.6, 0.08, 11.6), {"col": true, "surface": "grass"})
+	# Solchi coltivati est-ovest
+	for zi in range(-4, 5, 2):
+		sm.box("wheat_soil", center + Vector3(0.0, 0.135, float(zi)), Vector3(14.8, 0.06, 0.85))
+	# Paletti perimetrali in legno
+	for px in [-8.0, -4.0, 0.0, 4.0, 8.0]:
+		for pz in [-6.0, 6.0]:
+			if absf(px) < 2.2 and pz > 0.0:
+				continue
+			sm.cyl("mine_timber", center + Vector3(px, 0.10, pz), 0.07, 0.06, 0.92, 6, {"col": true})
+	sm.box("mine_timber", center + Vector3(-5.0, 0.72, 6.0), Vector3(6.2, 0.08, 0.08))
+	sm.box("mine_timber", center + Vector3(5.0, 0.72, 6.0), Vector3(6.2, 0.08, 0.08))
+	sm.box("mine_timber", center + Vector3(0.0, 0.72, -6.0), Vector3(16.2, 0.08, 0.08))
+	# Struttura tavolo + rastrelliera falce ingresso campo
+	sm.box("mine_timber", center + Vector3(-5.8, 0.55, 5.2), Vector3(1.1, 1.1, 0.6), {"col": true})
+
+static func add_wheat_harvester_machine(root: Node3D) -> void:
+	var sm := StyleMesh.new()
+	# Basamento metallico, tramoggia raccoglitrice, rullo rotante e silo grano
+	sm.box("concrete", Vector3(0.0, 0.12, 0.0), Vector3(2.4, 0.24, 2.2), {"col": true, "surface": "metal"})
+	sm.box("crate_blue", Vector3(-0.35, 0.85, 0.0), Vector3(1.3, 1.25, 1.45), {"col": true})
+	sm.box("safety_yellow", Vector3(-0.35, 1.52, 0.0), Vector3(1.42, 0.16, 1.56))
+	# Silo cilindrico stoccaggio grano
+	sm.cyl("metal", Vector3(0.72, 0.24, 0.0), 0.52, 0.52, 2.15, 12, {"col": true})
+	sm.cyl("safety_yellow", Vector3(0.72, 2.39, 0.0), 0.56, 0.10, 0.42, 12)
+	# Coclea di carico + pannello solare telemetria
+	sm.box("iron_dark", Vector3(-1.35, 0.42, 0.0), Vector3(0.95, 0.44, 1.35))
+	sm.box("server_glow", Vector3(-0.35, 1.15, 0.75), Vector3(0.42, 0.28, 0.04))
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm.to_mesh(Callable(VillageMaterials, "mat"))
+	root.add_child(mi)
+
+static func add_billboard_frame(sm: StyleMesh, pos: Vector3, rot_y: float) -> void:
+	var m := StyleMesh.new()
+	m.box("concrete", Vector3(0, 0.10, 0), Vector3(2.2, 0.20, 0.75), {"col": true})
+	m.cyl("steel", Vector3(-0.78, 0.20, 0.0), 0.07, 0.07, 2.35, 8, {"col": true})
+	m.cyl("steel", Vector3(0.78, 0.20, 0.0), 0.07, 0.07, 2.35, 8, {"col": true})
+	m.box("iron_dark", Vector3(0.0, 2.05, 0.0), Vector3(2.05, 1.22, 0.14), {"col": true})
+	m.box("paper_white", Vector3(0.0, 2.05, 0.08), Vector3(1.88, 1.06, 0.03))
+	_merge_transformed(sm, m, pos, rot_y)
+
+static func add_takeaway_pizzeria_building(sm: StyleMesh, pos: Vector3, rot_y: float = 0.0) -> void:
+	var m := StyleMesh.new()
+	add_shop_building(m, Vector3.ZERO, 8.4, 6.8, {
+		"wall": "plaster_cream",
+		"floor": "tile_rc",
+		"awning": "awning_red",
+		"roof": "roof_terracotta",
+		"counter_top": "stone_counter",
+		"counter_base": "wood_dark"
+	})
+	add_pizzeria_oven(m, Vector3(-2.75, 0.04, -2.35), 0.28)
+	# Tramoggia/Deposito Farina in metallo & legno sul retro destro
+	m.box("wood_oak", Vector3(2.85, 0.55, -2.45), Vector3(1.25, 1.02, 0.95), {"col": true})
+	m.box("paper_white", Vector3(2.85, 1.12, -2.45), Vector3(0.95, 0.18, 0.65))
+	# Pile di cartoni d'asporto sul bancone
+	for i in range(4):
+		m.box("pizza_box", Vector3(1.85, 1.02 + float(i) * 0.055, -1.25), Vector3(0.38, 0.045, 0.38))
+	_merge_transformed(sm, m, pos, rot_y)
+
+static func add_pizza_box_mesh() -> ArrayMesh:
+	var m := StyleMesh.new()
+	m.box("pizza_box", Vector3(0.0, 0.0, 0.0), Vector3(0.38, 0.05, 0.38))
+	m.box("awning_red", Vector3(0.0, 0.026, 0.0), Vector3(0.24, 0.008, 0.24))
+	return m.to_mesh(Callable(VillageMaterials, "mat"))
+
+static func add_delivery_scooter(parent: Node3D) -> Node3D:
+	var root := Node3D.new()
+	root.name = "DeliveryScooterRider"
+	var sm := StyleMesh.new()
+	# Ruote & pneumatici
+	_merge_rotated_x_cyl(sm, Vector3(0.0, 0.22, 0.62), 0.22, 0.14, 12, "tire", "steel")
+	_merge_rotated_x_cyl(sm, Vector3(0.0, 0.22, -0.64), 0.22, 0.14, 12, "tire", "steel")
+	# Telaio rosso italiano + scudo anteriore + pedana
+	sm.box("scooter_red", Vector3(0.0, 0.36, 0.0), Vector3(0.38, 0.16, 1.28))
+	sm.box("scooter_red", Vector3(0.0, 0.64, 0.50), Vector3(0.40, 0.58, 0.22), {"rot_x": -0.22})
+	sm.box("iron_dark", Vector3(0.0, 0.68, -0.10), Vector3(0.32, 0.14, 0.52)) # sella
+	sm.cyl("steel", Vector3(0.0, 0.72, 0.44), 0.03, 0.03, 0.38, 8)
+	sm.box("steel", Vector3(0.0, 1.06, 0.44), Vector3(0.62, 0.04, 0.05)) # manubrio
+	sm.box("lamp_warm", Vector3(0.0, 0.88, 0.60), Vector3(0.14, 0.12, 0.06)) # faro
+	# Bauletto termico pizza d'asporto sul portapacchi posteriore
+	sm.box("poster_orange", Vector3(0.0, 0.96, -0.58), Vector3(0.46, 0.42, 0.46))
+	sm.box("pizza_box", Vector3(0.0, 1.18, -0.58), Vector3(0.40, 0.04, 0.40))
+	var sc_mi := MeshInstance3D.new()
+	sc_mi.name = "ScooterMesh"
+	sc_mi.mesh = sm.to_mesh(Callable(VillageMaterials, "mat"))
+	sc_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(sc_mi)
+
+	# Rider seduto con casco arancio/rosso
+	var rider_holder := Node3D.new()
+	rider_holder.name = "RiderNPC"
+	rider_holder.position = Vector3(0.0, 0.26, -0.10)
+	add_npc_model(rider_holder, {
+		"shirt": "poster_orange", "pants": "denim", "shoes": "shoe_black",
+		"skin": "skin_warm", "hat": "hardhat", "glasses": true, "seated": true
+	})
+	root.add_child(rider_holder)
+
+	parent.add_child(root)
+	return root
+
+
 

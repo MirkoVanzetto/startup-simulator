@@ -15,6 +15,8 @@ func _build_prompt() -> String:
 	if title == "" and shop_id != "" and ShopManager.has_shop(shop_id):
 		title = ShopManager.get_shop_title(shop_id)
 	if shop_id != "" and not ShopManager.is_shop_open(shop_id):
+		if shop_id == "pizzeria" and is_instance_valid(ContractManager) and not ContractManager.is_contract_completed("pizzeria_da_mario"):
+			return "[CHIUSO] Pizzeria Da Mario (Completa il Sito Web di Mario per riaprire!)"
 		var hrs := ShopManager.get_shop_hours_text(shop_id)
 		return "[CHIUSO · %s] %s (Torna domani)" % [hrs, title if title != "" else "Negozio"]
 	if title == "":
@@ -31,6 +33,13 @@ func _on_interact(_player: Node) -> void:
 		return
 	if not ShopManager.is_shop_open(shop_id):
 		SoundManager.play_ui_error()
+		if shop_id == "pizzeria" and is_instance_valid(ContractManager) and not ContractManager.is_contract_completed("pizzeria_da_mario"):
+			EventBus.notification_posted.emit(
+				"Pizzeria Chiusa",
+				"Mario aprirà le vendite dopo aver ricevuto il Sito Web (Contratto #1)!",
+				"warning"
+			)
+			return
 		var hrs := ShopManager.get_shop_hours_text(shop_id)
 		EventBus.notification_posted.emit(
 			"Negozio Chiuso (%s)" % hrs,

@@ -130,6 +130,9 @@ const SHOP_HOURS: Dictionary = {
 }
 
 func is_shop_open(shop_id: String, hour: int = -1) -> bool:
+	if shop_id == "pizzeria" and is_instance_valid(ContractManager) and ContractManager.has_method("is_contract_completed"):
+		if not ContractManager.is_contract_completed("pizzeria_da_mario"):
+			return false
 	if shop_id == "fridge" or not SHOP_HOURS.has(shop_id):
 		return true
 	var h := hour if hour >= 0 else (CalendarSystem.current_hour if is_instance_valid(CalendarSystem) else 9)
@@ -139,6 +142,9 @@ func is_shop_open(shop_id: String, hour: int = -1) -> bool:
 	return h >= open_h and h < close_h
 
 func get_shop_hours_text(shop_id: String) -> String:
+	if shop_id == "pizzeria" and is_instance_valid(ContractManager) and ContractManager.has_method("is_contract_completed"):
+		if not ContractManager.is_contract_completed("pizzeria_da_mario"):
+			return "Riapre dopo Sito Web"
 	if shop_id == "fridge" or not SHOP_HOURS.has(shop_id):
 		return "00:00 - 24:00"
 	var hrs: Dictionary = SHOP_HOURS[shop_id]

@@ -1,38 +1,41 @@
 ================================================================================
-STARTUP SIMULATOR — v2.0.0 "CAMPUS EINAUDI, TELEFONO CAMERA & LUCI NOTTURNE"
+STARTUP SIMULATOR — v2.1.0 "PIZZERIA D'ASPORTO, GRANO OGR, STAFF & ANTI-FLICKER"
 Release Windows x86_64
 ================================================================================
 
 Benvenuto in STARTUP SIMULATOR — TORINO EDITION!
 Un simulatore gestionale e tecnologico 3D in prima persona ambientato tra i
 quartieri di Torino e le Alpi occidentali: Borgo San Carlo, Parco Valentino Ovest,
-Miniera Alpina · Polo Estrattivo Val di Susa, Borgo Valdocco, Mercato Nord / OGR
-Tech Hub Torino, Ufficio Postale Torino Nord, Lungo Po e Campus Einaudi.
+Miniera Alpina, Borgo Valdocco, Mercato Nord / OGR Tech Hub Torino, Campo Grano
+OGR, Poste Torino Nord, Lungo Po, Campus Einaudi e Pizzeria d'Asporto Oltre-Po.
 
-NOVITA' v2.0.0:
+NOVITA' v2.1.0:
 --------------------------------------------------------------------------------
-1. AMBIENTAZIONE NOTTURNA CURATA & TORRI FARO IN CAVA:
-   - Mesh cittadine suddivise in chunk 32m cosi lampioni e insegne illuminano ogni
-     distretto, con finestre calde emissive e atmosfera notturna dedicata.
-   - 6 Torri Faro ad alta potenza (SpotLight3D + OmniLight3D) nella Miniera Alpina.
+1. ILLUMINAZIONE NOTTURNA ANTI-FLICKER (<= 7 LUCI/CHUNK) & BORGHI POPOLATI:
+   - Chunking spaziale ridotto a 16m con distance_fade ~95-123m per eliminare
+     ogni sfarfallio notturno, inclusi i fari in Cava bilanciati.
+   - 4 Toret periferici riposizionati in zone pulite; max 2 NPC nel borgo
+     iniziale e borghi esterni ripopolati (14 camminatori + rider + clienti).
 
-2. TELEFONO SENZA CURSORE, UI LEGGIBILE & FOTOCAMERA LIVE:
-   - Cammini e muovi la visuale liberamente con WASD + Mouse anche col Telefono!
-   - Navighi le app con [Frecce], confermi/scatti con [Invio] (o Click Sx) e torni
-     indietro con [Backspace] (o Click Dx).
-   - Nuova app Fotocamera Live in prima persona con acquisizione automatica delle
-     missioni fotografiche (9 soggetti) al momento dello scatto!
+2. ESAMI CAMPUS STEALTH, RICAMBI NPC & LAVORI A TEMPO (3-6 ORE):
+   - Zero alert/banner spoiler: gli studenti copiatori abbassano lo sguardo su
+     un piccolo smartphone sui banchi, da confiscare con [E].
+   - 6 Ricambi Speciali da ottenere da Elena, Davide, Bellini, Viale, Ferrero
+     e Chiara + 7 Progetti a Tempo da 3-6h in-game.
 
-3. CAMPUS UNIVERSITARIO EINAUDI, 5 AULE, ESAMI ANTI-COPIA & PUNTI SCIENZA:
-   - Oltre-Po tra Ponte del Po e Mole Antonelliana + 6a fermata GTT Campus!
-   - 5 Aule evidenziate con 30 studenti seduti: tieni lezioni mostrando le tue
-     invenzioni in ologramma 3D, torna dopo +2 giorni per l'esame di 40s
-     fermando chi copia con [E], accumula Punti Scienza (SP) e Networking Uni
-     per sbloccare i Tier Aziendali 3 e 4!
+3. PIZZERIA DA MARIO & NUOVA PIZZERIA D'ASPORTO (€ 20.000 · FAMA 0-200):
+   - La vecchia pizzeria resta chiusa finche' non completi il sito web di Mario.
+   - Compra la Pizzeria d'Asporto Oltre-Po (€ 20.000), assumi Chef Lorenzo
+     (€ 24/h) o recluta Mario Esposito (€ 45/h) che si trasferisce fisicamente!
+   - Sponsorizza con 4 cartelloni nei borghi (+5 Fama per 3gg), Sito (+20),
+     App Asporto + Rider Scooter (+30) e Spot Radio (+30) per raddoppiare gli
+     incassi fino a Fama 200 (attento a farina vuota o scioperi!).
 
-4. STRADA ALPINA & GALLERIA VERSO LA ZONA 2:
-   - Strada dedicata a nord di Viale Est con guardrail, lampioni e Galleria Alpina
-     illuminata verso la futura Zona 2.
+4. CAMPO GRANO OGR, FALCE [2], DRONE IN MANO [3] & APP STAFF ESTERNO:
+   - Campo di grano dietro Mercato OGR (100/24h, cap 500, consumo 80/giorno).
+   - Mieti con la Falce [2], poi costruisci la Trebbiatrice e impugna il
+     TO-Drone [3] davanti al campo per automatizzare Campo -> Pizzeria!
+   - Nuove app Smartphone "Pizzeria & Farm" e "Staff Esterno" con allert live.
 
 COMANDI:
 --------------------------------------------------------------------------------
@@ -40,9 +43,9 @@ COMANDI:
 - Shift / Spazio     : Corsa · Salto
 - Freccia Su [↑]     : Estrai / Riponi lo Smartphone 3D
 - Frecce / Invio     : Naviga app · Conferma / Scatta Foto Live (Backspace/Dx Indietro)
-- E / Click SX       : Interagisci · Bere Toret · Piccone · Ferma chi copia in Esame
-- Q / 1              : Impugna / Riponi il Piccone da Miniera
+- E / Click SX       : Interagisci · Bere Toret · Piccone / Falce · Ferma chi copia
+- Q / 1 · 2 · 3      : [Q/1] Piccone · [2] Falce Campo Grano · [3] TO-Drone in mano
 - F / G              : Parcheggia Bici / Suona campanello
-- TAB / M / B / ESC  : Zaino & SP · Mappa (22 POI) · Arredo · Pausa
+- TAB / M / B / ESC  : Zaino & SP · Mappa (24 POI) · Arredo · Pausa
 
 Avvia StartupSimulator.exe per giocare!

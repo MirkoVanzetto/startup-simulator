@@ -721,7 +721,185 @@ var active_incidents: Dictionary = {} # inc_id -> Dictionary
 var owned_vehicles: Array[String] = ["foot"]
 var active_vehicle: String = "foot"
 var has_pickaxe: bool = false
-var pickaxe_equipped: bool = false
+var equipped_tool: String = "" # "", "pickaxe", "scythe", "drone"
+var pickaxe_equipped: bool:
+	get:
+		return equipped_tool == "pickaxe"
+	set(v):
+		if v:
+			equipped_tool = "pickaxe"
+		elif equipped_tool == "pickaxe":
+			equipped_tool = ""
+
+# --- v2.1 Costanti: Ricambi NPC, Cantieri a Tempo (3-6h), Campo Grano, Pizzeria d'Asporto & Staff Esterno ---
+const TAKEAWAY_PURCHASE_PRICE: float = 20000.0
+const TAKEAWAY_GRAIN_MAX: float = 500.0
+const TAKEAWAY_GRAIN_PER_DAY: float = 80.0
+const TAKEAWAY_GRAIN_PER_HOUR: float = 80.0 / 24.0
+const WHEAT_YIELD_PER_DAY: float = 100.0
+const WHEAT_SILO_MAX: float = 300.0
+const CARRIED_GRAIN_MAX: int = 120
+const POSTER_DURATION_DAYS: int = 3
+const POSTER_FAME_BONUS: int = 5
+const POSTER_COST_EUR: float = 45.0
+const BILLBOARD_IDS: Array[String] = ["billboard_sancarlo", "billboard_parco", "billboard_valdocco", "billboard_mercato"]
+
+const FIELD_PARTS_ORDER: Array[String] = [
+	"part_lidar_lens",
+	"part_titanium_gears",
+	"part_servo_controller",
+	"part_agro_sensor",
+	"part_pos_modem",
+	"part_carbon_props"
+]
+
+const FIELD_PARTS: Dictionary = {
+	"part_lidar_lens": {"id": "part_lidar_lens", "title": "Ottica LiDAR Multistrato", "npc": "Davide (Elettronica TO)", "poi": "elettronica_to", "desc": "Lente di precisione per upgrade ottico droni e rilievi ad alta quota."},
+	"part_titanium_gears": {"id": "part_titanium_gears", "title": "Kit Ingranaggi & Lame Titanio", "npc": "Ing. Ferrero (Miniera Alpina)", "poi": "miniera_alpina", "desc": "Riduttori temprati per trebbiatrice grano o trivella robot turbo."},
+	"part_servo_controller": {"id": "part_servo_controller", "title": "Centralina Servo & Ganci Cargo", "npc": "Ing. Bellini (Officina Valdocco)", "poi": "officina_bellini", "desc": "Modulo aggancio carichi per trasportare la farina col TO-Drone MK1."},
+	"part_agro_sensor": {"id": "part_agro_sensor", "title": "Sensore Umidità & Taglio Agro", "npc": "Ing. Viale / Bacheca OGR", "poi": "coworking_ogr", "desc": "Centralina agricola automatica per la Trebbiatrice dietro il Mercato OGR."},
+	"part_pos_modem": {"id": "part_pos_modem", "title": "Modem 5G Delivery & Scooter Dispatch", "npc": "Elena (Caffè San Carlo) / Poste", "poi": "caffe", "desc": "Terminale ordini asporto in tempo reale con invio automatico fattorino."},
+	"part_carbon_props": {"id": "part_carbon_props", "title": "Rotori Carbonio Heavy-Lift", "npc": "Dr.ssa Chiara Conti (Lab Droni)", "poi": "lab_droni", "desc": "Eliche ad alta spinta per missioni drone pesanti e voli lunghi."}
+}
+
+const TIMED_PROJECTS_ORDER: Array[String] = [
+	"proj_harvester",
+	"proj_drone_wheat",
+	"proj_takeaway_web",
+	"proj_takeaway_app",
+	"proj_drone_heavy",
+	"proj_robot_turbo",
+	"proj_takeaway_radio"
+]
+
+const TIMED_PROJECTS: Dictionary = {
+	"proj_harvester": {
+		"id": "proj_harvester",
+		"title": "Macchinario Trebbiatrice Grano",
+		"duration_mins": 240, # 4 ore in-game
+		"cost_eur": 850.0,
+		"cost_rc": 10,
+		"materials": {"copper": 4, "aluminum": 4, "circuits": 3},
+		"req_parts": ["part_agro_sensor", "part_titanium_gears"],
+		"desc": "Automatizza la raccolta al Campo Grano (100/giorno nel silo) in 4h di cantiere."
+	},
+	"proj_drone_wheat": {
+		"id": "proj_drone_wheat",
+		"title": "Rotta Drone Campo -> Pizzeria d'Asporto",
+		"duration_mins": 180, # 3 ore in-game
+		"cost_eur": 600.0,
+		"cost_rc": 10,
+		"materials": {"composites": 2},
+		"req_parts": ["part_servo_controller"],
+		"requires_drone_held": true,
+		"desc": "Sviluppa volo autonomo farina Campo -> Pizzeria (3h, richiede Drone in mano + Trebbiatrice)."
+	},
+	"proj_takeaway_web": {
+		"id": "proj_takeaway_web",
+		"title": "Sito Web Ufficiale Pizzeria d'Asporto",
+		"duration_mins": 180, # 3 ore
+		"cost_eur": 350.0,
+		"cost_rc": 6,
+		"materials": {},
+		"req_parts": [],
+		"desc": "Sito vetrina + ordini online (+20 Fama FISSA permanente, 3h di sviluppo)."
+	},
+	"proj_takeaway_app": {
+		"id": "proj_takeaway_app",
+		"title": "App Cibo d'Asporto & Omino Scooter",
+		"duration_mins": 300, # 5 ore
+		"cost_eur": 900.0,
+		"cost_rc": 12,
+		"materials": {"circuits": 2},
+		"req_parts": ["part_pos_modem"],
+		"desc": "App delivery con Rider in Scooter 3D (+30 Fama FISSA permanente + bonus consegne, 5h)."
+	},
+	"proj_takeaway_radio": {
+		"id": "proj_takeaway_radio",
+		"title": "Campagna Social & Radio Torino",
+		"duration_mins": 240, # 4 ore
+		"cost_eur": 650.0,
+		"cost_rc": 8,
+		"materials": {},
+		"req_parts": [],
+		"desc": "Pubblicità permanente su TorinoGram & Radio Locali (+30 Fama FISSA, 4h)."
+	},
+	"proj_drone_heavy": {
+		"id": "proj_drone_heavy",
+		"title": "Kit Heavy-Lift & LiDAR Drone",
+		"duration_mins": 300, # 5 ore
+		"cost_eur": 750.0,
+		"cost_rc": 12,
+		"materials": {"aluminum": 3, "rare_earths": 2},
+		"req_parts": ["part_lidar_lens", "part_carbon_props"],
+		"desc": "Potenziamento fisico droni (+35% ricavi missioni di volo, 5h di calibrazione)."
+	},
+	"proj_robot_turbo": {
+		"id": "proj_robot_turbo",
+		"title": "Revisione Trivella Titanio Robot",
+		"duration_mins": 210, # 3.5 ore
+		"cost_eur": 500.0,
+		"cost_rc": 10,
+		"materials": {"copper": 3, "circuits": 2},
+		"req_parts": ["part_titanium_gears"],
+		"desc": "Potenziamento meccanico cantiere (+1 livello & hopper +10 sui Robot, 3h30)."
+	}
+}
+
+const TAKEAWAY_PIZZAIOLI: Dictionary = {
+	"lorenzo": {
+		"id": "lorenzo",
+		"name": "Chef Lorenzo Rizzo",
+		"role": "Pizzaiolo Assunto (Esterno)",
+		"daily_wage": 160.0,
+		"hourly_rate": 24.0,
+		"desc": "Pizzaiolo agile ed economico (€ 160/g, genera € 24/h base)."
+	},
+	"mario": {
+		"id": "mario",
+		"name": "Mario Esposito",
+		"role": "Maestro Pizzaiolo Storico",
+		"daily_wage": 400.0,
+		"hourly_rate": 45.0,
+		"desc": "Chiamato dalla vecchia Pizzeria: € 400/g di stipendio ma rende € 45/h base!"
+	}
+}
+
+const EXTERNAL_STAFF_DEFS: Dictionary = {
+	"pizzaiolo_lorenzo": {"id": "pizzaiolo_lorenzo", "name": "Chef Lorenzo Rizzo", "role": "Pizzaiolo Asporto", "wage": 160.0, "kind": "pizzaiolo", "code": "lorenzo"},
+	"pizzaiolo_mario": {"id": "pizzaiolo_mario", "name": "Mario Esposito", "role": "Maestro Pizzaiolo Asporto", "wage": 400.0, "kind": "pizzaiolo", "code": "mario"},
+	"rider_marco": {"id": "rider_marco", "name": "Marco Ferri (Scooter)", "role": "Rider Consegne App", "wage": 140.0, "kind": "rider", "code": "marco"},
+	"agro_pietro": {"id": "agro_pietro", "name": "Pietro Serra (AgriTech)", "role": "Tecnico Campo Grano & Silo", "wage": 110.0, "kind": "agro", "code": "pietro"}
+}
+
+# --- v2.1 Stato Persistente ---
+var collected_parts: Array[String] = []
+var active_timed_jobs: Dictionary = {} # proj_id -> {"id": String, "title": String, "remaining_mins": int, "total_mins": int}
+var completed_timed_jobs: Array[String] = []
+
+var takeaway_owned: bool = false
+var takeaway_pizzaiolo_id: String = "" # "", "lorenzo", "mario"
+var takeaway_grain: float = 0.0 # 0 .. 500
+var takeaway_base_fame: float = 100.0 # 0 .. 120 (total fama clamped 0..200)
+var takeaway_website_done: bool = false
+var takeaway_app_done: bool = false
+var takeaway_radio_done: bool = false
+var billboard_expiry_days: Dictionary = {} # billboard_id -> int (day inclusive until expired)
+var total_takeaway_earned: float = 0.0
+var takeaway_customers_served: int = 0
+var takeaway_customers_unsatisfied: int = 0
+var _takeaway_minute_accum: int = 0
+
+var external_staff: Dictionary = {} # staff_id -> {"id": String, "hired": bool, "unpaid_days": int, "on_strike": bool, "total_paid": float}
+
+var has_scythe: bool = false
+var wheat_ready: float = 100.0 # 0..100+ (grows +100 / 24h)
+var carried_grain: int = 0
+var wheat_harvester_built: bool = false
+var field_silo_grain: float = 0.0
+var drone_wheat_route_built: bool = false
+var drone_heavy_upgraded: bool = false
+var _last_alert_keys: Array[String] = []
 
 # --- Alias di compatibilità UI/Test ---
 var ogr_tech_mission_started: bool:
@@ -1032,14 +1210,52 @@ func extract_from_node(node_id: String) -> Dictionary:
 	EventBus.tech_ops_updated.emit()
 	return {"ok": true, "gained": gained, "carried_total": get_carried_total()}
 
+func get_equipped_tool() -> String:
+	if active_vehicle == "bike":
+		return ""
+	if equipped_tool == "pickaxe" and has_pickaxe:
+		return "pickaxe"
+	if equipped_tool == "scythe" and has_scythe:
+		return "scythe"
+	if equipped_tool == "drone" and drone_built:
+		return "drone"
+	return ""
+
 func is_pickaxe_equipped() -> bool:
-	return has_pickaxe and pickaxe_equipped and active_vehicle != "bike"
+	return get_equipped_tool() == "pickaxe"
+
+func is_scythe_equipped() -> bool:
+	return get_equipped_tool() == "scythe"
+
+func is_drone_held() -> bool:
+	return get_equipped_tool() == "drone"
+
+func can_hold_drone() -> bool:
+	return drone_built
+
+func set_equipped_tool(tool_id: String) -> void:
+	if tool_id == "pickaxe" and not has_pickaxe:
+		tool_id = ""
+	elif tool_id == "scythe" and not has_scythe:
+		tool_id = ""
+	elif tool_id == "drone" and not drone_built:
+		tool_id = ""
+	if tool_id != "" and active_vehicle == "bike":
+		equipped_tool = ""
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("In Sella alla Bici", "Scendi dalla bici ([F]) per impugnare attrezzi o il Drone.", "info")
+	else:
+		equipped_tool = tool_id
+	if is_instance_valid(EventBus):
+		EventBus.held_tool_changed.emit(get_equipped_tool())
+		EventBus.tech_ops_updated.emit()
+		EventBus.backpack_updated.emit()
 
 func acquire_pickaxe(auto_equip: bool = true) -> void:
 	var newly_acquired := not has_pickaxe
 	has_pickaxe = true
 	if auto_equip and active_vehicle != "bike":
-		pickaxe_equipped = true
+		equipped_tool = "pickaxe"
 	if newly_acquired:
 		if is_instance_valid(SoundManager):
 			SoundManager.play_ui_success()
@@ -1050,19 +1266,21 @@ func acquire_pickaxe(auto_equip: bool = true) -> void:
 				"success"
 			)
 	if is_instance_valid(EventBus):
+		EventBus.held_tool_changed.emit(get_equipped_tool())
 		EventBus.tech_ops_updated.emit()
 		EventBus.backpack_updated.emit()
 
 func set_pickaxe_equipped(val: bool) -> void:
 	if not has_pickaxe:
-		pickaxe_equipped = false
-	elif val and active_vehicle == "bike":
-		pickaxe_equipped = false
-		if is_instance_valid(EventBus):
-			EventBus.notification_posted.emit("In Sella alla Bici", "Scendi dalla bici ([F]) per impugnare il piccone.", "info")
-	else:
-		pickaxe_equipped = val
+		if equipped_tool == "pickaxe":
+			equipped_tool = ""
+	elif val:
+		set_equipped_tool("pickaxe")
+		return
+	elif equipped_tool == "pickaxe":
+		equipped_tool = ""
 	if is_instance_valid(EventBus):
+		EventBus.held_tool_changed.emit(get_equipped_tool())
 		EventBus.tech_ops_updated.emit()
 		EventBus.backpack_updated.emit()
 
@@ -1077,10 +1295,59 @@ func toggle_pickaxe_equipped() -> bool:
 				"info"
 			)
 		return false
-	set_pickaxe_equipped(not pickaxe_equipped)
+	set_pickaxe_equipped(not is_pickaxe_equipped())
 	if is_instance_valid(SoundManager):
 		SoundManager.play_ui_click()
-	return pickaxe_equipped
+	return is_pickaxe_equipped()
+
+func acquire_scythe(auto_equip: bool = true) -> void:
+	var newly := not has_scythe
+	has_scythe = true
+	if auto_equip and active_vehicle != "bike":
+		equipped_tool = "scythe"
+	if newly and is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if newly and is_instance_valid(EventBus):
+		EventBus.notification_posted.emit(
+			"Falce Agricola Equipaggiata [2]",
+			"Avvicinati alle spighe del Campo Grano dietro il Mercato OGR e premi [Click Sx] o [E] per mietere!",
+			"success"
+		)
+	if is_instance_valid(EventBus):
+		EventBus.held_tool_changed.emit(get_equipped_tool())
+		EventBus.wheat_farm_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.backpack_updated.emit()
+
+func toggle_scythe_equipped() -> bool:
+	if not has_scythe:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Nessuna Falce", "Prendi la Falce alla rastrelliera del Campo Grano dietro il Mercato OGR!", "info")
+		return false
+	set_equipped_tool("" if is_scythe_equipped() else "scythe")
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	return is_scythe_equipped()
+
+func toggle_drone_held() -> bool:
+	if not drone_built:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Drone Non Ancora Assemblato", "Completa prima le 7 fasi del TO-Drone MK1 al Lab Droni (Borgo Po)!", "info")
+		return false
+	set_equipped_tool("" if is_drone_held() else "drone")
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_drone_held() and is_instance_valid(EventBus):
+		EventBus.notification_posted.emit(
+			"🚁 TO-Drone MK1 in Mano [3]",
+			"Cammina con il Drone al Campo Grano (dietro Mercato OGR) per sbloccare la rotta automatica verso la Pizzeria d'Asporto!",
+			"info"
+		)
+	return is_drone_held()
 
 func extract_chip_from_node(node_id: String, is_shatter: bool = false) -> Dictionary:
 	if not post_ogr_quest_started and is_instance_valid(ContractManager) and ContractManager.is_ogr_unlocked():
@@ -1788,6 +2055,8 @@ func _tick_drone_mission(minutes: int) -> void:
 	var mult := 1.0 + (0.30 * float(maxi(0, av_rank - 1)))
 	if "dept_aerospace" in unlocked_departments:
 		mult += 0.40
+	if drone_heavy_upgraded:
+		mult += 0.35
 
 	var pay := snappedf(float(def.get("reward_eur", 680.0)) * mult, 0.01)
 	var rc := int(roundf(float(def.get("reward_rc", 12)) * mult))
@@ -2076,6 +2345,9 @@ func _on_time_tick(_h: int, _m: int, _d: int) -> void:
 	_tick_robots(1)
 	_tick_drone_mission(1)
 	tick_poste_route_minutes(1)
+	_tick_timed_jobs(1)
+	_tick_wheat_farm(1)
+	_tick_takeaway_minutes(1)
 
 func _on_day_passed(new_day: int) -> void:
 	var dept_eur := calculate_departments_daily_revenue()
@@ -2104,6 +2376,7 @@ func _on_day_passed(new_day: int) -> void:
 		)
 
 	_sync_campus_exam_day(new_day)
+	_process_daily_takeaway_and_staff(new_day)
 
 	# Valuta un imprevisto dinamico post-OGR (se non ce ne sono già troppi attivi)
 	if is_post_ogr_unlocked() and active_incidents.size() < 2 and new_day > 2:
@@ -2123,6 +2396,9 @@ func simulate_sleep_hours(hours: float) -> Dictionary:
 	var rob_res := _tick_robots(mins)
 	_tick_drone_mission(mins)
 	tick_poste_route_minutes(mins)
+	_tick_timed_jobs(mins)
+	_tick_wheat_farm(mins)
+	_tick_takeaway_minutes(mins)
 	var conv_res := tick_conveyor_realtime(float(mins) * 0.45)
 	if is_instance_valid(CalendarSystem):
 		_sync_campus_exam_day(CalendarSystem.current_day)
@@ -2915,6 +3191,720 @@ func advance_bike_sprint_gate() -> Dictionary:
 		EventBus.tech_ops_updated.emit()
 	return {"ok": true, "finished": false, "gate": bike_sprint_gate_idx}
 
+# ==============================================================================
+# v2.1: RICAMBI NPC, CANTIERI A TEMPO (3-6H), GRANO OGR, PIZZERIA D'ASPORTO & STAFF ESTERNO
+# ==============================================================================
+
+func has_part(part_id: String) -> bool:
+	return part_id in collected_parts
+
+func collect_part(part_id: String, source_label: String = "") -> bool:
+	if not FIELD_PARTS.has(part_id) or (part_id in collected_parts):
+		return false
+	collected_parts.append(part_id)
+	var pdef: Dictionary = FIELD_PARTS[part_id]
+	var pname := str(pdef.get("title", part_id))
+	var src := source_label if source_label != "" else str(pdef.get("npc", "Torino"))
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.timed_jobs_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🔧 Ricambio Ritirato: " + pname,
+			"Recuperato presso %s (%d/%d ricambi speciali)." % [src, collected_parts.size(), FIELD_PARTS_ORDER.size()],
+			"success"
+		)
+	SaveManager.request_auto_save()
+	return true
+
+func is_timed_project_completed(proj_id: String) -> bool:
+	return proj_id in completed_timed_jobs
+
+func is_timed_project_active(proj_id: String) -> bool:
+	return active_timed_jobs.has(proj_id)
+
+func can_start_timed_project(proj_id: String) -> Dictionary:
+	if not TIMED_PROJECTS.has(proj_id):
+		return {"allowed": false, "reason": "Progetto sconosciuto."}
+	if is_timed_project_completed(proj_id):
+		return {"allowed": false, "reason": "Progetto già completato!"}
+	if is_timed_project_active(proj_id):
+		var rem := int(active_timed_jobs[proj_id].get("remaining_mins", 0))
+		return {"allowed": false, "reason": "Già in corso: %d min rimanenti (%0.1fh)." % [rem, float(rem) / 60.0]}
+	var pdef: Dictionary = TIMED_PROJECTS[proj_id]
+	if proj_id == "proj_harvester" and wheat_harvester_built:
+		return {"allowed": false, "reason": "Trebbiatrice già costruita."}
+	if proj_id == "proj_drone_wheat":
+		if drone_wheat_route_built:
+			return {"allowed": false, "reason": "Rotta Drone già attiva."}
+		if not wheat_harvester_built:
+			return {"allowed": false, "reason": "Costruisci prima la Trebbiatrice Grano al campo."}
+		if not drone_built:
+			return {"allowed": false, "reason": "Assembla prima il TO-Drone MK1 al Lab Droni."}
+		if not is_drone_held():
+			return {"allowed": false, "reason": "Devi avere il TO-Drone MK1 in mano ([3]) davanti al Campo Grano!"}
+	if proj_id == "proj_drone_heavy" and not drone_built:
+		return {"allowed": false, "reason": "Assembla prima il TO-Drone MK1 al Lab Droni."}
+	if proj_id == "proj_robot_turbo" and not is_robot_built(1) and not is_robot_built(2):
+		return {"allowed": false, "reason": "Costruisci prima almeno un Mining Robot alla Miniera Alpina."}
+	if proj_id in ["proj_takeaway_web", "proj_takeaway_app", "proj_takeaway_radio"] and not takeaway_owned:
+		return {"allowed": false, "reason": "Acquista prima la Pizzeria d'Asporto Oltre-Po (€ 20.000)."}
+
+	var missing_parts: Array[String] = []
+	for rp in pdef.get("req_parts", []):
+		var rps := str(rp)
+		if not has_part(rps):
+			var fp: Dictionary = FIELD_PARTS.get(rps, {})
+			missing_parts.append("%s (da %s)" % [str(fp.get("title", rps)), str(fp.get("npc", "Torino"))])
+	if not missing_parts.is_empty():
+		return {"allowed": false, "reason": "Devi prima ritirare: " + ", ".join(missing_parts)}
+
+	var req_rc := int(pdef.get("cost_rc", 0))
+	if research_credits < req_rc:
+		return {"allowed": false, "reason": "Servono %d 🔬 Crediti di Ricerca (hai %d RC)." % [req_rc, research_credits]}
+	var req_eur := float(pdef.get("cost_eur", 0.0))
+	if not EconomyManager.can_afford(req_eur):
+		return {"allowed": false, "reason": "Fondi insufficienti: servono € %0.2f." % req_eur}
+	var req_mats: Dictionary = pdef.get("materials", {})
+	if not req_mats.is_empty() and not has_stored_materials(req_mats):
+		return {"allowed": false, "reason": "Materiali insufficienti nel magazzino Miniera Alpina."}
+	return {"allowed": true, "reason": ""}
+
+func start_timed_project(proj_id: String) -> bool:
+	var chk := can_start_timed_project(proj_id)
+	if not bool(chk.get("allowed", false)):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Cantiere Non Avviabile", str(chk.get("reason", "")), "warning")
+		return false
+
+	var pdef: Dictionary = TIMED_PROJECTS[proj_id]
+	var req_eur := float(pdef.get("cost_eur", 0.0))
+	var req_rc := int(pdef.get("cost_rc", 0))
+	var req_mats: Dictionary = pdef.get("materials", {})
+	if req_eur > 0.0 and not EconomyManager.spend(req_eur, "Avvio Cantiere: " + str(pdef["title"])):
+		return false
+	if req_rc > 0:
+		research_credits -= req_rc
+		if is_instance_valid(EventBus):
+			EventBus.research_credits_changed.emit(research_credits, -req_rc, str(pdef["title"]))
+	if not req_mats.is_empty():
+		consume_stored_materials(req_mats)
+	for rp in pdef.get("req_parts", []):
+		collected_parts.erase(str(rp))
+
+	var dur := maxi(60, int(pdef.get("duration_mins", 180)))
+	active_timed_jobs[proj_id] = {
+		"id": proj_id,
+		"title": str(pdef["title"]),
+		"remaining_mins": dur,
+		"total_mins": dur
+	}
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.timed_jobs_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"⏳ Cantiere Avviato (%0.1fh)" % (float(dur) / 60.0),
+			"%s richiederà %d minuti di gioco (~%0.1fh). Continua pure le tue attività!" % [str(pdef["title"]), dur, float(dur) / 60.0],
+			"info"
+		)
+	SaveManager.request_auto_save()
+	return true
+
+func _tick_timed_jobs(minutes: int) -> void:
+	if minutes <= 0 or active_timed_jobs.is_empty():
+		return
+	var done_ids: Array[String] = []
+	for pid in active_timed_jobs.keys():
+		var job: Dictionary = active_timed_jobs[pid]
+		var rem := int(job.get("remaining_mins", 0)) - minutes
+		if rem <= 0:
+			done_ids.append(str(pid))
+		else:
+			job["remaining_mins"] = rem
+			active_timed_jobs[pid] = job
+	for pid in done_ids:
+		_complete_timed_project(pid)
+	if not done_ids.is_empty() and is_instance_valid(EventBus):
+		EventBus.timed_jobs_updated.emit()
+		EventBus.tech_ops_updated.emit()
+
+func _complete_timed_project(proj_id: String) -> void:
+	var job: Dictionary = active_timed_jobs.get(proj_id, {})
+	active_timed_jobs.erase(proj_id)
+	if not (proj_id in completed_timed_jobs):
+		completed_timed_jobs.append(proj_id)
+
+	var title := str(job.get("title", TIMED_PROJECTS.get(proj_id, {}).get("title", proj_id)))
+	match proj_id:
+		"proj_harvester":
+			wheat_harvester_built = true
+			GameManager.reputation_points += 12
+		"proj_drone_wheat":
+			drone_wheat_route_built = true
+			GameManager.reputation_points += 16
+		"proj_takeaway_web":
+			takeaway_website_done = true
+			GameManager.reputation_points += 8
+		"proj_takeaway_app":
+			takeaway_app_done = true
+			GameManager.reputation_points += 12
+		"proj_takeaway_radio":
+			takeaway_radio_done = true
+			GameManager.reputation_points += 10
+		"proj_drone_heavy":
+			drone_heavy_upgraded = true
+			GameManager.reputation_points += 12
+		"proj_robot_turbo":
+			for slot in [1, 2]:
+				if is_robot_built(slot):
+					var r: Dictionary = robots[slot]
+					r["level"] = mini(3, int(r.get("level", 1)) + 1)
+					r["hopper_cap"] = int(r.get("hopper_cap", 18)) + 10
+					r["condition"] = 100.0
+					r["jammed"] = false
+			GameManager.reputation_points += 10
+
+	if is_instance_valid(SoundManager):
+		SoundManager.play_cash_register()
+	if is_instance_valid(EventBus):
+		EventBus.wheat_farm_updated.emit()
+		EventBus.takeaway_updated.emit()
+		EventBus.timed_jobs_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit("✔ Lavoro Completato!", title + " è ora attivo e operativo!", "success")
+		EventBus.operational_alert.emit("job_done_" + proj_id, "Cantiere Terminato", title + " completato!", "success")
+	SaveManager.request_auto_save()
+
+func get_timed_jobs_list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for pid in TIMED_PROJECTS_ORDER:
+		var pdef: Dictionary = TIMED_PROJECTS[pid]
+		var act: Dictionary = active_timed_jobs.get(pid, {})
+		var rem := int(act.get("remaining_mins", 0)) if not act.is_empty() else 0
+		var tot := int(act.get("total_mins", pdef.get("duration_mins", 180)))
+		out.append({
+			"id": pid,
+			"title": str(pdef["title"]),
+			"done": is_timed_project_completed(pid),
+			"active": is_timed_project_active(pid),
+			"remaining_mins": rem,
+			"total_mins": tot,
+			"progress": (float(tot - rem) / float(maxi(1, tot))) if is_timed_project_active(pid) else (1.0 if is_timed_project_completed(pid) else 0.0)
+		})
+	return out
+
+# --- Campo Grano dietro Mercato OGR ---
+
+func harvest_wheat_manual(chunk: int = 25) -> Dictionary:
+	if not has_scythe:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Serve la Falce", "Raccogli prima la Falce [2] dalla rastrelliera del Campo Grano!", "warning")
+		return {"ok": false, "gained": 0}
+	if carried_grain >= CARRIED_GRAIN_MAX:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Sacco Grano Pieno", "Hai già %d/%d unità di grano/farina: portalo alla Pizzeria d'Asporto Oltre-Po!" % [carried_grain, CARRIED_GRAIN_MAX], "warning")
+		return {"ok": false, "gained": 0}
+	var avail := int(floor(wheat_ready))
+	if avail < 5:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Spighe in Crescita", "Il grano ricresce continuamente (100/24h). Attualmente maturo: %.0f/100." % wheat_ready, "info")
+		return {"ok": false, "gained": 0}
+	var take := mini(avail, mini(chunk, CARRIED_GRAIN_MAX - carried_grain))
+	wheat_ready = maxf(0.0, wheat_ready - float(take))
+	carried_grain += take
+	if is_instance_valid(NeedsManager):
+		NeedsManager.apply_effects(0.0, -2.0)
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.wheat_farm_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🌾 Mietuto +%d Grano!" % take,
+			"Sacco farina trasportato: %d/%d · Spighe residue al campo: %.0f/100." % [carried_grain, CARRIED_GRAIN_MAX, wheat_ready],
+			"success"
+		)
+	SaveManager.request_auto_save()
+	return {"ok": true, "gained": take, "carried": carried_grain}
+
+func collect_grain_from_silo(chunk: int = 80) -> int:
+	var avail := int(floor(field_silo_grain))
+	if avail <= 0 or carried_grain >= CARRIED_GRAIN_MAX:
+		return 0
+	var take := mini(avail, mini(chunk, CARRIED_GRAIN_MAX - carried_grain))
+	field_silo_grain = maxf(0.0, field_silo_grain - float(take))
+	carried_grain += take
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.wheat_farm_updated.emit()
+		EventBus.tech_ops_updated.emit()
+	return take
+
+func deliver_grain_to_takeaway() -> Dictionary:
+	if not takeaway_owned:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Pizzeria Non Ancora Tua", "Acquista prima la Pizzeria d'Asporto Oltre-Po (€ 20.000)!", "warning")
+		return {"ok": false, "delivered": 0}
+	if carried_grain <= 0:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Nessuna Farina Trasportata", "Vai al Campo Grano dietro il Mercato OGR e mieti con la Falce [2]!", "info")
+		return {"ok": false, "delivered": 0}
+	var room := int(floor(TAKEAWAY_GRAIN_MAX - takeaway_grain))
+	if room <= 0:
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Deposito Pizzeria Pieno", "Capacità massima raggiunta (%0.0f/500)!" % takeaway_grain, "info")
+		return {"ok": false, "delivered": 0}
+	var deliv := mini(carried_grain, room)
+	carried_grain -= deliv
+	takeaway_grain = minf(TAKEAWAY_GRAIN_MAX, takeaway_grain + float(deliv))
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.wheat_farm_updated.emit()
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🍕 Farina Consegnata (+%d)!" % deliv,
+			"Stock Pizzeria d'Asporto: %.0f / %.0f (consumo 80/giorno)." % [takeaway_grain, TAKEAWAY_GRAIN_MAX],
+			"success"
+		)
+	_sync_operational_alerts()
+	SaveManager.request_auto_save()
+	return {"ok": true, "delivered": deliv, "takeaway_grain": takeaway_grain}
+
+func _tick_wheat_farm(minutes: int) -> void:
+	if minutes <= 0:
+		return
+	var agro_mult := 1.25 if (is_external_staff_hired("agro_pietro") and not is_external_staff_on_strike("agro_pietro")) else 1.0
+	var max_field := 100.0 if agro_mult <= 1.0 else 125.0
+	var growth_per_min := (WHEAT_YIELD_PER_DAY * agro_mult) / 1440.0
+	wheat_ready = minf(max_field, wheat_ready + growth_per_min * float(minutes))
+
+	if wheat_harvester_built and wheat_ready >= 1.0 and field_silo_grain < WHEAT_SILO_MAX:
+		var harvest_amt := minf(wheat_ready, WHEAT_SILO_MAX - field_silo_grain)
+		wheat_ready -= harvest_amt
+		field_silo_grain = minf(WHEAT_SILO_MAX, field_silo_grain + harvest_amt)
+
+	if drone_wheat_route_built and takeaway_owned and field_silo_grain >= 0.5 and takeaway_grain < TAKEAWAY_GRAIN_MAX:
+		var flow := minf(field_silo_grain, minf(float(minutes) * (2.5 / 60.0) * 60.0, TAKEAWAY_GRAIN_MAX - takeaway_grain))
+		field_silo_grain -= flow
+		takeaway_grain = minf(TAKEAWAY_GRAIN_MAX, takeaway_grain + flow)
+
+# --- Pizzeria d'Asporto (€ 20.000), Mario/Lorenzo, Fama (0..200), Cartelloni & Staff Esterno ---
+
+func buy_takeaway_pizzeria() -> bool:
+	if takeaway_owned:
+		return false
+	if not EconomyManager.can_afford(TAKEAWAY_PURCHASE_PRICE):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Fondi Insufficienti (€ 20.000)",
+				"La Pizzeria d'Asporto Oltre-Po costa € 20.000,00 (saldo attuale: € %0.2f)." % EconomyManager.balance,
+				"warning"
+			)
+		return false
+	EconomyManager.spend(TAKEAWAY_PURCHASE_PRICE, "Acquisto Locale Pizzeria d'Asporto Oltre-Po")
+	takeaway_owned = true
+	takeaway_grain = maxf(takeaway_grain, 40.0) # Piccola scorta iniziale d'avvio
+	GameManager.reputation_points += 25
+	if is_instance_valid(SoundManager):
+		SoundManager.play_cash_register()
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🍕 Pizzeria d'Asporto Acquistata (€ 20.000)!",
+			"Assumi un Pizzaiolo (Lorenzo €24/h o Mario Esposito €45/h), porta farina dal Campo Grano OGR e promuovi per salire a Fama 200!",
+			"success"
+		)
+	_sync_operational_alerts()
+	SaveManager.request_auto_save()
+	return true
+
+func hire_takeaway_pizzaiolo(pid: String) -> bool:
+	if not takeaway_owned or not TAKEAWAY_PIZZAIOLI.has(pid):
+		return false
+	if pid == "mario" and is_instance_valid(ContractManager) and not ContractManager.is_contract_completed("pizzeria_da_mario"):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Mario Occupato", "Completa prima il contratto Sito Web di Mario alla vecchia Pizzeria Da Mario!", "warning")
+		return false
+	takeaway_pizzaiolo_id = pid
+	var target_sid := "pizzaiolo_" + pid
+	var other_sid := "pizzaiolo_lorenzo" if pid == "mario" else "pizzaiolo_mario"
+	if external_staff.has(other_sid):
+		external_staff[other_sid]["hired"] = false
+		external_staff[other_sid]["unpaid_days"] = 0
+		external_staff[other_sid]["on_strike"] = false
+	var st := _get_or_create_ext_staff(target_sid)
+	st["hired"] = true
+	st["unpaid_days"] = 0
+	st["on_strike"] = false
+	external_staff[target_sid] = st
+	var pdef: Dictionary = TAKEAWAY_PIZZAIOLI[pid]
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"👨‍🍳 Pizzaiolo Assunto: " + str(pdef["name"]),
+			"%s · Base € %0.0f/h in-game (scalata con Fama 0-200)." % [str(pdef["desc"]), float(pdef["hourly_rate"])],
+			"success"
+		)
+	_sync_operational_alerts()
+	SaveManager.request_auto_save()
+	return true
+
+func _get_or_create_ext_staff(staff_id: String) -> Dictionary:
+	if external_staff.has(staff_id) and external_staff[staff_id] is Dictionary:
+		return external_staff[staff_id]
+	var st := {"id": staff_id, "hired": false, "unpaid_days": 0, "on_strike": false, "total_paid": 0.0}
+	external_staff[staff_id] = st
+	return st
+
+func hire_external_staff(staff_id: String) -> bool:
+	if not EXTERNAL_STAFF_DEFS.has(staff_id):
+		return false
+	var def: Dictionary = EXTERNAL_STAFF_DEFS[staff_id]
+	if str(def.get("kind", "")) == "pizzaiolo":
+		return hire_takeaway_pizzaiolo(str(def.get("code", "lorenzo")))
+	if staff_id == "rider_marco" and not takeaway_app_done:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Serve App Asporto", "Sviluppa prima l'App Cibo d'Asporto per assumere il Rider con Scooter!", "warning")
+		return false
+	var st := _get_or_create_ext_staff(staff_id)
+	st["hired"] = true
+	st["unpaid_days"] = 0
+	st["on_strike"] = false
+	external_staff[staff_id] = st
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit("Staff Esterno Assunto", "%s operativo (€ %0.0f/giorno)." % [str(def["name"]), float(def["wage"])], "success")
+	_sync_operational_alerts()
+	SaveManager.request_auto_save()
+	return true
+
+func fire_external_staff(staff_id: String) -> bool:
+	if not external_staff.has(staff_id):
+		return false
+	external_staff[staff_id]["hired"] = false
+	external_staff[staff_id]["on_strike"] = false
+	if staff_id == "pizzaiolo_" + takeaway_pizzaiolo_id:
+		takeaway_pizzaiolo_id = ""
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+	_sync_operational_alerts()
+	return true
+
+func is_external_staff_hired(staff_id: String) -> bool:
+	return external_staff.has(staff_id) and bool(external_staff[staff_id].get("hired", false))
+
+func is_external_staff_on_strike(staff_id: String) -> bool:
+	return is_external_staff_hired(staff_id) and bool(external_staff[staff_id].get("on_strike", false))
+
+func is_pizzaiolo_on_strike() -> bool:
+	if takeaway_pizzaiolo_id == "":
+		return false
+	return is_external_staff_on_strike("pizzaiolo_" + takeaway_pizzaiolo_id)
+
+func pay_external_staff_arrear(staff_id: String) -> bool:
+	if not is_external_staff_hired(staff_id):
+		return false
+	var def: Dictionary = EXTERNAL_STAFF_DEFS[staff_id]
+	var st: Dictionary = external_staff[staff_id]
+	var days_owed := maxi(1, int(st.get("unpaid_days", 0)))
+	var total_owed := float(def.get("wage", 100.0)) * float(days_owed)
+	if not EconomyManager.can_afford(total_owed):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Fondi Insufficienti", "Servono € %0.2f per saldare %s." % [total_owed, str(def["name"])], "warning")
+		return false
+	EconomyManager.spend(total_owed, "Stipendio Staff Esterno: " + str(def["name"]))
+	st["unpaid_days"] = 0
+	st["on_strike"] = false
+	st["total_paid"] = float(st.get("total_paid", 0.0)) + total_owed
+	external_staff[staff_id] = st
+	if is_instance_valid(SoundManager):
+		SoundManager.play_cash_register()
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit("Stipendio Saldato!", "%s è tornato pienamente operativo (+€ %0.0f versati)." % [str(def["name"]), total_owed], "success")
+	_sync_operational_alerts()
+	SaveManager.request_auto_save()
+	return true
+
+func pay_all_external_arrears() -> int:
+	var paid_cnt := 0
+	for sid in EXTERNAL_STAFF_DEFS.keys():
+		if is_external_staff_hired(sid) and int(external_staff[sid].get("unpaid_days", 0)) > 0:
+			if pay_external_staff_arrear(sid):
+				paid_cnt += 1
+	return paid_cnt
+
+func get_external_staff_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for sid in ["pizzaiolo_lorenzo", "pizzaiolo_mario", "rider_marco", "agro_pietro"]:
+		var def: Dictionary = EXTERNAL_STAFF_DEFS[sid]
+		var st: Dictionary = _get_or_create_ext_staff(sid)
+		rows.append({
+			"id": sid,
+			"name": str(def["name"]),
+			"role": str(def["role"]),
+			"wage": float(def["wage"]),
+			"kind": str(def["kind"]),
+			"hired": bool(st.get("hired", false)),
+			"unpaid_days": int(st.get("unpaid_days", 0)),
+			"on_strike": bool(st.get("on_strike", false)),
+			"total_paid": float(st.get("total_paid", 0.0))
+		})
+	return rows
+
+func get_active_billboard_count(day_override: int = -1) -> int:
+	var cur_d := day_override if day_override >= 0 else (CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1)
+	var cnt := 0
+	for bid in BILLBOARD_IDS:
+		var exp_d := int(billboard_expiry_days.get(bid, 0))
+		if exp_d > cur_d:
+			cnt += 1
+	return cnt
+
+func is_billboard_active(bb_id: String, day_override: int = -1) -> bool:
+	var cur_d := day_override if day_override >= 0 else (CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1)
+	return int(billboard_expiry_days.get(bb_id, 0)) > cur_d
+
+func place_billboard(bb_id: String) -> bool:
+	if not (bb_id in BILLBOARD_IDS):
+		return false
+	if not EconomyManager.can_afford(POSTER_COST_EUR):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Fondi Cartellone (€ 45)", "Servono € %0.0f per stampare e affiggere il cartellone." % POSTER_COST_EUR, "warning")
+		return false
+	EconomyManager.spend(POSTER_COST_EUR, "Affissione Cartellone Pizzeria (%s)" % bb_id)
+	var cur_d := CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+	billboard_expiry_days[bb_id] = cur_d + POSTER_DURATION_DAYS
+	if is_instance_valid(NeedsManager):
+		NeedsManager.apply_effects(0.0, -3.0)
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"📢 Cartellone Affisso (+5 Fama · 3 Giorni)!",
+			"Fama Pizzeria attuale: %d/200 (scade Giorno %d)." % [get_takeaway_fame(), cur_d + POSTER_DURATION_DAYS],
+			"success"
+		)
+	_sync_operational_alerts()
+	SaveManager.request_auto_save()
+	return true
+
+func get_takeaway_fame_breakdown() -> Dictionary:
+	var posters := get_active_billboard_count() * POSTER_FAME_BONUS
+	var web := 20 if takeaway_website_done else 0
+	var app := 30 if takeaway_app_done else 0
+	var radio := 30 if takeaway_radio_done else 0
+	var total := clampi(roundi(takeaway_base_fame + float(posters + web + app + radio)), 0, 200)
+	return {
+		"base": roundi(takeaway_base_fame),
+		"posters": posters,
+		"poster_count": get_active_billboard_count(),
+		"website": web,
+		"app": app,
+		"radio": radio,
+		"total": total,
+		"mult": float(total) / 100.0
+	}
+
+func get_takeaway_fame() -> int:
+	return int(get_takeaway_fame_breakdown()["total"])
+
+func get_takeaway_hourly_rate() -> float:
+	if not takeaway_owned or takeaway_pizzaiolo_id == "" or is_pizzaiolo_on_strike():
+		return 0.0
+	var pdef: Dictionary = TAKEAWAY_PIZZAIOLI.get(takeaway_pizzaiolo_id, {})
+	var base := float(pdef.get("hourly_rate", 0.0))
+	if takeaway_app_done and is_external_staff_hired("rider_marco") and not is_external_staff_on_strike("rider_marco"):
+		base += 8.0
+	return base
+
+func get_takeaway_effective_hourly_income() -> float:
+	var rate := get_takeaway_hourly_rate()
+	if rate <= 0.0:
+		return 0.0
+	return snappedf(rate * (float(get_takeaway_fame()) / 100.0), 0.01)
+
+func _tick_takeaway_minutes(minutes: int) -> void:
+	if minutes <= 0 or not takeaway_owned:
+		return
+	_takeaway_minute_accum += minutes
+	var changed := false
+	while _takeaway_minute_accum >= 60:
+		_takeaway_minute_accum -= 60
+		if takeaway_pizzaiolo_id == "":
+			continue
+		if is_pizzaiolo_on_strike() or takeaway_grain < TAKEAWAY_GRAIN_PER_HOUR:
+			takeaway_customers_unsatisfied += 1
+			takeaway_base_fame = maxf(0.0, takeaway_base_fame - 4.0)
+			changed = true
+			continue
+		takeaway_grain = maxf(0.0, takeaway_grain - TAKEAWAY_GRAIN_PER_HOUR)
+		var eur := get_takeaway_effective_hourly_income()
+		if eur > 0.0:
+			EconomyManager.earn(eur, "Incasso Orario Pizzeria d'Asporto (Fama %d)" % get_takeaway_fame())
+			total_takeaway_earned += eur
+			takeaway_customers_served += 1
+			if takeaway_base_fame < 100.0:
+				takeaway_base_fame = minf(100.0, takeaway_base_fame + 1.0)
+			changed = true
+	if changed:
+		_sync_operational_alerts()
+		if is_instance_valid(EventBus):
+			EventBus.takeaway_updated.emit()
+
+func _process_daily_takeaway_and_staff(new_day: int) -> void:
+	var expired_cnt := 0
+	for bid in BILLBOARD_IDS:
+		var exp_d := int(billboard_expiry_days.get(bid, 0))
+		if exp_d > 0 and exp_d <= new_day:
+			billboard_expiry_days.erase(bid)
+			expired_cnt += 1
+	if expired_cnt > 0 and is_instance_valid(EventBus):
+		EventBus.notification_posted.emit(
+			"📢 %d Cartellone/i Pizzeria Scaduti!" % expired_cnt,
+			"La campagna cartelli dura 3 giorni: riaffiggili in città per recuperare +%d Fama cad.!" % POSTER_FAME_BONUS,
+			"warning"
+		)
+
+	for sid in EXTERNAL_STAFF_DEFS.keys():
+		if not is_external_staff_hired(sid):
+			continue
+		var def: Dictionary = EXTERNAL_STAFF_DEFS[sid]
+		var st: Dictionary = external_staff[sid]
+		var wage := float(def.get("wage", 120.0))
+		if int(st.get("unpaid_days", 0)) == 0 and EconomyManager.can_afford(wage):
+			EconomyManager.spend(wage, "Stipendio Giornaliero %s (Giorno %d)" % [str(def["name"]), new_day])
+			st["total_paid"] = float(st.get("total_paid", 0.0)) + wage
+		else:
+			st["unpaid_days"] = int(st.get("unpaid_days", 0)) + 1
+			if int(st["unpaid_days"]) > 2:
+				st["on_strike"] = true
+				if is_instance_valid(EventBus):
+					EventBus.notification_posted.emit(
+						"✊ SCIOPERO: " + str(def["name"]),
+						"Mancato pagamento stipendio da oltre 2 giorni! Salda dall'app 'Staff Est.' sullo Smartphone.",
+						"error"
+					)
+		external_staff[sid] = st
+	_sync_operational_alerts()
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+
+func simulate_staff_unpaid_day(staff_id: String) -> int:
+	if not is_external_staff_hired(staff_id):
+		return 0
+	var st: Dictionary = external_staff[staff_id]
+	st["unpaid_days"] = int(st.get("unpaid_days", 0)) + 1
+	if int(st["unpaid_days"]) > 2:
+		st["on_strike"] = true
+	external_staff[staff_id] = st
+	_sync_operational_alerts()
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.tech_ops_updated.emit()
+	return int(st["unpaid_days"])
+
+func get_operational_alerts() -> Array[Dictionary]:
+	var alerts: Array[Dictionary] = []
+	if takeaway_owned:
+		if takeaway_pizzaiolo_id == "":
+			alerts.append({"id": "no_pizzaiolo", "severity": "warning", "title": "Pizzeria Senza Pizzaiolo", "detail": "Assumi Lorenzo (€160/g) o Mario Esposito (€400/g) dall'app Staff Est. o in sede!"})
+		elif is_pizzaiolo_on_strike():
+			alerts.append({"id": "staff_strike", "severity": "critical", "title": "Sciopero Pizzaiolo (>2gg senza paga!)", "detail": "La Fama sta scendendo! Salda gli arretrati nell'app 'Staff Esterno'."})
+		if takeaway_grain <= 0.1:
+			alerts.append({"id": "grain_empty", "severity": "critical", "title": "Farina Esaurita (0/500)!", "detail": "Clienti insoddisfatti: la Fama cala! Porta grano dal Campo OGR o attiva Drone Rotta."})
+		elif takeaway_grain < 25.0:
+			alerts.append({"id": "grain_low", "severity": "warning", "title": "Farina Quasi Finita (%.0f/500)" % takeaway_grain, "detail": "Consumo: 80/giorno. Rifornisci dal Campo Grano dietro Mercato OGR."})
+		if get_active_billboard_count() == 0:
+			alerts.append({"id": "posters_none", "severity": "info", "title": "Nessun Cartellone Attivo (0/4)", "detail": "I cartelloni danno +5 Fama ciascuno per 3 giorni nei 4 borghi."})
+	for sid in EXTERNAL_STAFF_DEFS.keys():
+		if is_external_staff_hired(sid) and not is_external_staff_on_strike(sid) and int(external_staff[sid].get("unpaid_days", 0)) > 0:
+			var sname := str(EXTERNAL_STAFF_DEFS[sid]["name"])
+			var ud := int(external_staff[sid]["unpaid_days"])
+			alerts.append({"id": "unpaid_" + sid, "severity": "warning", "title": "Arretrato " + sname, "detail": "%d giorn%s non pagati (sciopero al 3° giorno!)." % [ud, "o" if ud == 1 else "i"]})
+	if (takeaway_owned or has_scythe or post_ogr_quest_started) and wheat_ready >= 98.0 and not wheat_harvester_built:
+		alerts.append({"id": "wheat_ripe", "severity": "info", "title": "Campo Grano Maturo (%.0f/100)" % wheat_ready, "detail": "Usa la Falce [2] dietro il Mercato OGR o costruisci la Trebbiatrice!"})
+	return alerts
+
+func _sync_operational_alerts() -> void:
+	if not is_instance_valid(EventBus):
+		return
+	var cur := get_operational_alerts()
+	var keys: Array[String] = []
+	for al in cur:
+		var aid := str(al["id"])
+		keys.append(aid)
+		if not (aid in _last_alert_keys):
+			EventBus.operational_alert.emit(aid, str(al["title"]), str(al["detail"]), str(al["severity"]))
+	_last_alert_keys = keys
+
+func _reset_v21_state() -> void:
+	equipped_tool = ""
+	collected_parts.clear()
+	active_timed_jobs.clear()
+	completed_timed_jobs.clear()
+	takeaway_owned = false
+	takeaway_pizzaiolo_id = ""
+	takeaway_grain = 0.0
+	takeaway_base_fame = 100.0
+	takeaway_website_done = false
+	takeaway_app_done = false
+	takeaway_radio_done = false
+	billboard_expiry_days.clear()
+	total_takeaway_earned = 0.0
+	takeaway_customers_served = 0
+	takeaway_customers_unsatisfied = 0
+	_takeaway_minute_accum = 0
+	external_staff.clear()
+	has_scythe = false
+	wheat_ready = 100.0
+	carried_grain = 0
+	wheat_harvester_built = false
+	field_silo_grain = 0.0
+	drone_wheat_route_built = false
+	drone_heavy_upgraded = false
+	_last_alert_keys.clear()
+
 func _reset_v19_state() -> void:
 	conveyor_total_collected = 0
 	_conveyor_tick_accum = 0.0
@@ -2948,6 +3938,7 @@ func _reset_v19_state() -> void:
 	shown_inventions.clear()
 	active_campus_showcase = ""
 	campus_networking_unlocked.clear()
+	_reset_v21_state()
 
 func serialize() -> Dictionary:
 	return {
@@ -2992,7 +3983,30 @@ func serialize() -> Dictionary:
 		"owned_vehicles": owned_vehicles.duplicate(),
 		"active_vehicle": active_vehicle,
 		"has_pickaxe": has_pickaxe,
-		"pickaxe_equipped": pickaxe_equipped
+		"pickaxe_equipped": pickaxe_equipped,
+		"equipped_tool": equipped_tool,
+		"collected_parts": collected_parts.duplicate(),
+		"active_timed_jobs": active_timed_jobs.duplicate(true),
+		"completed_timed_jobs": completed_timed_jobs.duplicate(),
+		"takeaway_owned": takeaway_owned,
+		"takeaway_pizzaiolo_id": takeaway_pizzaiolo_id,
+		"takeaway_grain": takeaway_grain,
+		"takeaway_base_fame": takeaway_base_fame,
+		"takeaway_website_done": takeaway_website_done,
+		"takeaway_app_done": takeaway_app_done,
+		"takeaway_radio_done": takeaway_radio_done,
+		"billboard_expiry_days": billboard_expiry_days.duplicate(),
+		"total_takeaway_earned": total_takeaway_earned,
+		"takeaway_customers_served": takeaway_customers_served,
+		"takeaway_customers_unsatisfied": takeaway_customers_unsatisfied,
+		"external_staff": external_staff.duplicate(true),
+		"has_scythe": has_scythe,
+		"wheat_ready": wheat_ready,
+		"carried_grain": carried_grain,
+		"wheat_harvester_built": wheat_harvester_built,
+		"field_silo_grain": field_silo_grain,
+		"drone_wheat_route_built": drone_wheat_route_built,
+		"drone_heavy_upgraded": drone_heavy_upgraded
 	}
 
 func deserialize(data: Dictionary) -> void:
@@ -3105,10 +4119,70 @@ func deserialize(data: Dictionary) -> void:
 	var av := str(data.get("active_vehicle", "foot"))
 	active_vehicle = av if (av in owned_vehicles) else "foot"
 	has_pickaxe = bool(data.get("has_pickaxe", false))
-	pickaxe_equipped = bool(data.get("pickaxe_equipped", false)) and has_pickaxe and active_vehicle != "bike"
+	has_scythe = bool(data.get("has_scythe", false))
+
+	var saved_tool := str(data.get("equipped_tool", ""))
+	if saved_tool == "" and bool(data.get("pickaxe_equipped", false)):
+		saved_tool = "pickaxe"
+	set_equipped_tool(saved_tool)
+
+	collected_parts.clear()
+	for cp in data.get("collected_parts", []):
+		var cps := str(cp)
+		if FIELD_PARTS.has(cps) and not (cps in collected_parts):
+			collected_parts.append(cps)
+
+	active_timed_jobs.clear()
+	var atj = data.get("active_timed_jobs", {})
+	if atj is Dictionary:
+		for jk in atj:
+			if atj[jk] is Dictionary:
+				active_timed_jobs[str(jk)] = atj[jk].duplicate(true)
+
+	completed_timed_jobs.clear()
+	for cj in data.get("completed_timed_jobs", []):
+		var cjs := str(cj)
+		if TIMED_PROJECTS.has(cjs) and not (cjs in completed_timed_jobs):
+			completed_timed_jobs.append(cjs)
+
+	takeaway_owned = bool(data.get("takeaway_owned", false))
+	takeaway_pizzaiolo_id = str(data.get("takeaway_pizzaiolo_id", ""))
+	takeaway_grain = clampf(float(data.get("takeaway_grain", 0.0)), 0.0, TAKEAWAY_GRAIN_MAX)
+	takeaway_base_fame = clampf(float(data.get("takeaway_base_fame", 100.0)), 0.0, 120.0)
+	takeaway_website_done = bool(data.get("takeaway_website_done", false))
+	takeaway_app_done = bool(data.get("takeaway_app_done", false))
+	takeaway_radio_done = bool(data.get("takeaway_radio_done", false))
+
+	billboard_expiry_days.clear()
+	var bbd = data.get("billboard_expiry_days", {})
+	if bbd is Dictionary:
+		for bk in bbd:
+			if str(bk) in BILLBOARD_IDS:
+				billboard_expiry_days[str(bk)] = int(bbd[bk])
+
+	total_takeaway_earned = maxf(0.0, float(data.get("total_takeaway_earned", 0.0)))
+	takeaway_customers_served = maxi(0, int(data.get("takeaway_customers_served", 0)))
+	takeaway_customers_unsatisfied = maxi(0, int(data.get("takeaway_customers_unsatisfied", 0)))
+
+	external_staff.clear()
+	var esd = data.get("external_staff", {})
+	if esd is Dictionary:
+		for sk in esd:
+			if EXTERNAL_STAFF_DEFS.has(str(sk)) and esd[sk] is Dictionary:
+				external_staff[str(sk)] = esd[sk].duplicate(true)
+
+	wheat_ready = clampf(float(data.get("wheat_ready", 100.0)), 0.0, 140.0)
+	carried_grain = clampi(int(data.get("carried_grain", 0)), 0, CARRIED_GRAIN_MAX)
+	wheat_harvester_built = bool(data.get("wheat_harvester_built", false))
+	field_silo_grain = clampf(float(data.get("field_silo_grain", 0.0)), 0.0, WHEAT_SILO_MAX)
+	drone_wheat_route_built = bool(data.get("drone_wheat_route_built", false))
+	drone_heavy_upgraded = bool(data.get("drone_heavy_upgraded", false))
 
 	if is_instance_valid(EventBus):
 		EventBus.materials_changed.emit()
 		EventBus.campus_updated.emit()
+		EventBus.takeaway_updated.emit()
+		EventBus.wheat_farm_updated.emit()
+		EventBus.timed_jobs_updated.emit()
 		EventBus.tech_ops_updated.emit()
 		EventBus.vehicle_changed.emit(active_vehicle)

@@ -256,6 +256,24 @@ func _on_choice_clicked(action: String) -> void:
 				TechOpsManager.start_campus_exam(aid)
 			elif act_s.begins_with("campus_net_") and is_instance_valid(TechOpsManager):
 				TechOpsManager.unlock_campus_networking(act_s.substr("campus_net_".length()))
+			elif act_s.begins_with("pickup_part_") and is_instance_valid(TechOpsManager):
+				TechOpsManager.collect_part(act_s.substr("pickup_part_".length()))
+			elif act_s == "hire_mario_takeaway" and is_instance_valid(TechOpsManager):
+				TechOpsManager.hire_takeaway_pizzaiolo("mario")
+			elif act_s == "hire_lorenzo_takeaway" and is_instance_valid(TechOpsManager):
+				TechOpsManager.hire_takeaway_pizzaiolo("lorenzo")
+			elif act_s == "takeaway_buy" and is_instance_valid(TechOpsManager):
+				TechOpsManager.buy_takeaway_pizzeria()
+			elif act_s == "takeaway_deliver_grain" and is_instance_valid(TechOpsManager):
+				TechOpsManager.deliver_grain_to_takeaway()
+			elif act_s == "wheat_harvest" and is_instance_valid(TechOpsManager):
+				TechOpsManager.harvest_wheat_manual(25)
+			elif act_s == "wheat_collect_silo" and is_instance_valid(TechOpsManager):
+				TechOpsManager.collect_grain_from_silo(80)
+			elif act_s.begins_with("billboard_place_") and is_instance_valid(TechOpsManager):
+				TechOpsManager.place_billboard(act_s.substr("billboard_place_".length()))
+			elif act_s.begins_with("timed_proj_") and is_instance_valid(TechOpsManager):
+				TechOpsManager.start_timed_project(act_s.substr("timed_proj_".length()))
 			_close_dialogue()
 
 

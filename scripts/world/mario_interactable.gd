@@ -57,14 +57,23 @@ func _on_interact(_player: Node) -> void:
 				{"text": "Perfetto, vado subito a inviarti il progetto!", "action": "close"}
 			]
 		"completed":
-			lines = [
-				"Grandissimo lavoro con quel sito web! Abbiamo già registrato le prime prenotazioni online!",
-				"Ti sei guadagnato la mia stima e ogni volta che passi da via Po per te la pizza è offerta!",
-				"Ora reinvesti quei soldi e fai decollare la tua startup informatica!"
-			]
-			choices = [
-				{"text": "Grazie mille Mario, è stato un piacere collaborare!", "action": "close"}
-			]
+			if is_instance_valid(TechOpsManager) and TechOpsManager.takeaway_pizzaiolo_id == "mario":
+				lines = [
+					"Ehi socio! Stiamo gestendo tutto alla grande anche dalla nuova Pizzeria d'Asporto Oltre-Po!",
+					"Il mio apprendista controlla il forno qui su Via Po mentre io impasto a pieno ritmo Oltre-Po."
+				]
+				choices = [
+					{"text": "Ottimo lavoro Mario!", "action": "close"}
+				]
+			else:
+				lines = [
+					"Grandissimo lavoro con quel sito web! Abbiamo già registrato le prime prenotazioni online!",
+					"Ti sei guadagnato la mia stima: le mie pizze qui su Via Po sono di nuovo calde per tutta Torino!",
+					"Ora reinvesti quei soldi e fai decollare la tua startup informatica!"
+				]
+				if is_instance_valid(TechOpsManager) and TechOpsManager.takeaway_owned:
+					choices.append({"text": "Mario, ho comprato la Pizzeria d'Asporto Oltre-Po (€20k)! Vuoi lavorare per me (€400/g -> €45/h)?", "action": "hire_mario_takeaway"})
+				choices.append({"text": "Grazie mille Mario, è stato un piacere collaborare!", "action": "close"})
 			
 	EventBus.dialogue_started.emit("Mario Esposito (Pizzaiolo)", lines, choices)
 

@@ -17,6 +17,7 @@ extends Interactable3D
 @export var bus_stop_id: String = "bus_sancarlo"
 @export var aula_id: int = 1
 @export var seat_idx: int = 0
+@export var billboard_id: String = ""
 @export var visual_root_path: NodePath = NodePath("VisualRoot")
 @export var ghost_root_path: NodePath = NodePath("GhostRoot")
 @export var beacon_path: NodePath = NodePath("Beacon")
@@ -46,6 +47,14 @@ func _ready() -> void:
 		EventBus.tech_ops_updated.connect(_refresh_visuals)
 		EventBus.materials_changed.connect(_refresh_visuals)
 		EventBus.vehicle_changed.connect(func(_v): _refresh_visuals())
+		if EventBus.has_signal("takeaway_updated"):
+			EventBus.takeaway_updated.connect(_refresh_visuals)
+		if EventBus.has_signal("wheat_farm_updated"):
+			EventBus.wheat_farm_updated.connect(_refresh_visuals)
+		if EventBus.has_signal("held_tool_changed"):
+			EventBus.held_tool_changed.connect(func(_t): _refresh_visuals())
+		if EventBus.has_signal("timed_jobs_updated"):
+			EventBus.timed_jobs_updated.connect(_refresh_visuals)
 	call_deferred("_refresh_visuals")
 
 func _process(delta: float) -> void:
@@ -261,9 +270,6 @@ func get_prompt() -> String:
 			return "[E] Cattedra %s (Aula evidenziata: Aula %d)" % [ashort, TechOpsManager.active_campus_aula]
 
 		"exam_student_desk":
-			var dir := get_parent()
-			if dir and dir.has_method("is_seat_cheating") and bool(dir.call("is_seat_cheating", aula_id, seat_idx)):
-				return "[E] 🚨 BECCATO! Ferma subito lo studente che sta copiando al Banco #%d!" % (seat_idx + 1)
 			if TechOpsManager.campus_invigilation_active and TechOpsManager.campus_invigilation_aula == aula_id:
 				return "[E] Controlla Banco #%d (Sorveglianza Esame)" % (seat_idx + 1)
 			return "Banco #%d · Studente di Aula %d" % [seat_idx + 1, aula_id]
@@ -275,6 +281,61 @@ func get_prompt() -> String:
 
 		"npc_campus_dean":
 			return "[E] Parla con Prof.ssa Giulia Marchetti (Referente Campus Einaudi)"
+
+		"scythe_pickup":
+			if not TechOpsManager.has_scythe:
+				return "[E] 🌾 Prendi Falce Agricola [2] (Mieti il Grano)"
+			if TechOpsManager.is_scythe_equipped():
+				return "[E] 🌾 Riponi Falce nella Rastrelliera ([2] per alternare)"
+			return "[E] 🌾 Impugna Falce Agricola ([2])"
+
+		"wheat_plot":
+			if not TechOpsManager.has_scythe:
+				return "🌾 Campo Grano OGR (Maturo: %.0f/100 · Prendi prima la Falce alla rastrelliera!)" % TechOpsManager.wheat_ready
+			if not TechOpsManager.is_scythe_equipped():
+				return "[E] 🌾 Impugna Falce [2] e mieti grano (Maturo: %.0f/100 · Sacco: %d/%d)" % [
+					TechOpsManager.wheat_ready, TechOpsManager.carried_grain, TechOpsManager.CARRIED_GRAIN_MAX
+				]
+			return "[Click Sx / E] 🌾 Mieti Grano con Falce (%.0f/100 pronto · Sacco: %d/%d)" % [
+				TechOpsManager.wheat_ready, TechOpsManager.carried_grain, TechOpsManager.CARRIED_GRAIN_MAX
+			]
+
+		"wheat_harvester_pad":
+			if TechOpsManager.is_timed_project_active("proj_harvester"):
+				var rem_h := int(TechOpsManager.active_timed_jobs["proj_harvester"].get("remaining_mins", 0))
+				return "⏳ Trebbiatrice Grano in costruzione (%d min / %0.1fh rimasti)" % [rem_h, float(rem_h) / 60.0]
+			if TechOpsManager.is_timed_project_active("proj_drone_wheat"):
+				var rem_dw := int(TechOpsManager.active_timed_jobs["proj_drone_wheat"].get("remaining_mins", 0))
+				return "⏳ Rotta Aerea Drone Campo->Pizzeria in sviluppo (%d min)" % rem_dw
+			if not TechOpsManager.wheat_harvester_built:
+				return "[E] 🚜 Costruisci Macchinario Trebbiatrice Grano (4h · Metalli + RC + Ricambi)"
+			# Interazione rotta Drone visibile SOLO se il giocatore ha il TO-Drone MK1 fisicamente in mano [3]!
+			if TechOpsManager.is_drone_held() and not TechOpsManager.drone_wheat_route_built:
+				return "[E] 🚁 Collega TO-Drone (Auto-Raccolta -> Consegna Farina a Pizzeria d'Asporto)"
+			if TechOpsManager.drone_wheat_route_built:
+				return "[E] 🚁 Trebbiatrice + Rotta Drone Attiva ✔ (Silo: %.0f/%.0f)" % [TechOpsManager.field_silo_grain, TechOpsManager.WHEAT_SILO_MAX]
+			return "[E] 🚜 Silo Trebbiatrice Automatica (%.0f/%.0f · [E] Preleva Farina)" % [TechOpsManager.field_silo_grain, TechOpsManager.WHEAT_SILO_MAX]
+
+		"takeaway_counter":
+			if not TechOpsManager.takeaway_owned:
+				return "[E] 🍕 Locale Pizzeria d'Asporto in Vendita (€ 20.000,00)"
+			var pizz := "Senza Pizzaiolo!"
+			if TechOpsManager.takeaway_pizzaiolo_id != "":
+				pizz = str(TechOpsManager.TAKEAWAY_PIZZAIOLI[TechOpsManager.takeaway_pizzaiolo_id]["name"])
+			if TechOpsManager.carried_grain > 0:
+				return "[E] 🌾 Consegna +%d Farina & Gestisci Pizzeria (Stock: %.0f/500 · Fama %d/200)" % [
+					TechOpsManager.carried_grain, TechOpsManager.takeaway_grain, TechOpsManager.get_takeaway_fame()
+				]
+			return "[E] 🍕 Pizzeria d'Asporto (%s · Stock: %.0f/500 · Fama %d/200 · €%.0f/h)" % [
+				pizz, TechOpsManager.takeaway_grain, TechOpsManager.get_takeaway_fame(), TechOpsManager.get_takeaway_effective_hourly_income()
+			]
+
+		"takeaway_billboard":
+			if TechOpsManager.is_billboard_active(billboard_id):
+				var cur_d := CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+				var rem_d := maxi(1, int(TechOpsManager.billboard_expiry_days.get(billboard_id, cur_d)) - cur_d)
+				return "📢 Cartellone Pizzeria Attivo ✔ (+5 Fama · %d giorni residui)" % rem_d
+			return "[E] 📢 Affiggi Cartellone Pizzeria d'Asporto (+5 Fama · 3 giorni · € 45)"
 
 	return prompt_message
 
@@ -299,6 +360,13 @@ func _sync_crystal_clusters() -> void:
 		yi.visible = (hits_remaining > 0)
 
 func strike_with_pickaxe(hit_pos: Vector3 = Vector3.ZERO, _hit_normal: Vector3 = Vector3.UP, _player: Node = null) -> bool:
+	if station_type == "wheat_plot" and is_instance_valid(TechOpsManager):
+		if not TechOpsManager.is_scythe_equipped():
+			TechOpsManager.set_equipped_tool("scythe")
+		if TechOpsManager.is_scythe_equipped():
+			var res := TechOpsManager.harvest_wheat_manual(25)
+			return bool(res.get("ok", false))
+		return false
 	if station_type != "extraction_node" or not is_instance_valid(TechOpsManager):
 		return false
 	if not TechOpsManager.has_pickaxe:
@@ -492,6 +560,37 @@ func _on_interact(_player: Node) -> void:
 			FameManager.register_talk("giulia_marchetti")
 			_open_campus_dean_dialogue()
 
+		"scythe_pickup":
+			if not TechOpsManager.has_scythe:
+				TechOpsManager.acquire_scythe(true)
+			else:
+				TechOpsManager.toggle_scythe_equipped()
+			_refresh_visuals()
+
+		"wheat_plot":
+			if not TechOpsManager.has_scythe:
+				if is_instance_valid(SoundManager):
+					SoundManager.play_ui_error()
+				if is_instance_valid(EventBus):
+					EventBus.notification_posted.emit("Serve la Falce", "Raccogli prima la Falce [2] dalla rastrelliera del Campo Grano!", "warning")
+				return
+			if not TechOpsManager.is_scythe_equipped():
+				TechOpsManager.set_equipped_tool("scythe")
+			if _player and _player.has_method("trigger_pickaxe_swing"):
+				_player.call("trigger_pickaxe_swing")
+			else:
+				TechOpsManager.harvest_wheat_manual(25)
+			_refresh_visuals()
+
+		"wheat_harvester_pad":
+			_open_harvester_pad_dialogue()
+
+		"takeaway_counter":
+			_open_takeaway_dialogue()
+
+		"takeaway_billboard":
+			_open_billboard_dialogue()
+
 func _open_processing_dialogue() -> void:
 	var lines := [
 		"Raffineria & Frantoio Miniera Alpina — Crediti di Ricerca: 🔬 %d RC | Materiali in magazzino: %d unità." % [
@@ -516,13 +615,18 @@ func _open_robot_dialogue() -> void:
 	var prod := int(st.get("total_produced", 0))
 	var lines := [
 		"%s — Livello %d/3 | Condizione meccanica: %d%% | Totale estratto: %d unità." % [r_name, lvl, cond, prod],
-		"Il robot scava autonomamente nel tempo e mentre dormi. Svuota il deposito o installa il Nastro Trasportatore verso la raffineria!"
+		"Il robot scava autonomamente nel tempo e mentre dormi. Per potenziare con Trivella Titanio (3h30 di cantiere) ritira prima gli Ingranaggi Titanio da Ing. Ferrero!"
 	]
 	var choices: Array = []
 	if lvl < 3:
 		choices.append({
 			"text": "Potenzia %s a Lv.%d (€ %.0f + %d 🔬 RC)" % [r_name, lvl + 1, 320.0 * float(lvl), 8 * lvl],
 			"action": "techops_upgrade_robot_%d" % robot_slot
+		})
+	if not TechOpsManager.is_timed_project_completed("proj_robot_turbo") and not TechOpsManager.is_timed_project_active("proj_robot_turbo"):
+		choices.append({
+			"text": "⏳ Avvia Cantiere Revisione Trivella Titanio (3h30 · Ingranaggi Ferrero + 3 Rame + 2 Circuiti + €500)",
+			"action": "timed_proj_proj_robot_turbo"
 		})
 	if cond < 100:
 		choices.append({"text": "Esegui manutenzione preventiva gratuita (riporta al 100%)", "action": "techops_maintain_robot_%d" % robot_slot})
@@ -544,15 +648,17 @@ func _open_drone_helipad_dialogue() -> void:
 		"Centro di Controllo Volo TO-Drone MK1 — Missioni completate: %d | Logistica Automatica Miniera: %s." % [
 			TechOpsManager.completed_drone_missions_count, auto_str
 		],
-		"Seleziona un'operazione aerea industriale da avviare o attiva la navetta logistica per ritirare automaticamente i materiali dai Mining Robot."
+		"Seleziona un'operazione aerea industriale oppure potenzia il Drone in cantiere (5h) raccogliendo Ottica LiDAR (Davide) e Rotori Carbonio (Chiara). Premendo [3] puoi impugnare il Drone in mano!"
 	]
 	var choices: Array = [
 		{"text": "Avvia Rilievo LiDAR & Mappatura 3D (90m · € 680 + 12 🔬 RC)", "action": "drone_mission_lidar"},
 		{"text": "Avvia Ispezione Termografica Ponti Po (120m · € 920 + 16 🔬 RC)", "action": "drone_mission_inspect"},
 		{"text": "Avvia Ponte Radio & Telemetria Val di Susa (150m · € 1.180 + 22 🔬 RC)", "action": "drone_mission_relay"},
-		{"text": "Attiva/Disattiva Logistica Materiali Automatica", "action": "drone_toggle_logistics"},
-		{"text": "Chiudi", "action": "close"}
+		{"text": "Attiva/Disattiva Logistica Materiali Automatica", "action": "drone_toggle_logistics"}
 	]
+	if not TechOpsManager.drone_heavy_upgraded and not TechOpsManager.is_timed_project_active("proj_drone_heavy"):
+		choices.append({"text": "⏳ Avvia Cantiere Upgrade Heavy-Lift & LiDAR (5h · Ottica Davide + Rotori Chiara + €750)", "action": "timed_proj_proj_drone_heavy"})
+	choices.append({"text": "Chiudi", "action": "close"})
 	EventBus.dialogue_started.emit("Piazzola di Volo H · TO-Drone MK1", lines, choices)
 
 func _open_incubator_dialogue() -> void:
@@ -580,24 +686,26 @@ func _open_ferrero_dialogue() -> void:
 	var lines := [
 		"Ciao! Sono l'Ing. Dario Ferrero, responsabile della Miniera Alpina Val di Susa — il polo di estrazione e raffinazione della tua azienda ai piedi delle Alpi!",
 		"Da questi filoni cristallini estratti nella cava e nella Galleria 01 recuperiamo Rame, Silicio, Alluminio, Circuiti, Terre Rare e Compositi.",
-		"1) Estrai dai 3 filoni di cava · 2) Porta il carico alla Raffineria qui accanto per generare 🔬 Crediti di Ricerca · 3) Sblocca 'Automazione & Robotica Lv.1' su TO-OS e monta i Mining Robot sulle piazzole!"
+		"1) Estrai dai 3 filoni di cava con il Piccone [1] · 2) Raffina qui accanto · 3) Monta i Mining Robot!"
 	]
-	if st == "assemble_drone" or st == "expand_departments" or st == "tech_giant":
-		lines.append("Grandioso lavoro nella Miniera! Con i materiali accumulati in magazzino puoi assemblare il TO-Drone MK1 al Lab Droni di Borgo Po!")
-	var choices := [
-		{"text": "Perfetto Ing. Ferrero, vado ai filoni della miniera!", "action": "close"}
-	]
+	if st in ["assemble_drone", "expand_departments", "tech_giant", "torino_master"]:
+		lines.append("Grandioso lavoro nella Miniera! Inoltre ho un Kit Ingranaggi & Lame Titanio utile per potenziamenti e Trebbiatrice!")
+	var choices := []
+	if not TechOpsManager.has_part("part_titanium_gears") and (not TechOpsManager.wheat_harvester_built or not TechOpsManager.is_timed_project_completed("proj_robot_turbo")):
+		choices.append({"text": "🔧 Ritira Kit Ingranaggi & Lame Titanio (pezzo speciale Cava)", "action": "pickup_part_part_titanium_gears"})
+	choices.append({"text": "Perfetto Ing. Ferrero, vado ai filoni della miniera!", "action": "close"})
 	EventBus.dialogue_started.emit("Ing. Dario Ferrero (Miniera Alpina)", lines, choices)
 
 func _open_chiara_dialogue() -> void:
 	var lines := [
 		"Benvenuto al Lab Droni Torino! Sono la Dr.ssa Chiara Conti, progettista capo di avionica e sistemi autonomi.",
 		"Sul nostro Banco Assemblaggio 3D puoi costruire fisicamente il quadricottero industriale TO-Drone MK1 in 7 fasi: Telaio, 4 Motori Brushless, Cablaggi, Scheda Flight Controller, Batteria & LiDAR, Firmware e Collaudo Finale!",
-		"Assicurati di aver sbloccato 'Hardware & Avionica Droni Lv.1' su TO-OS (Conoscenza R&D) e di avere Rame, Silicio, Alluminio, Circuiti, Terre Rare e Compositi dalla Miniera Alpina."
+		"Una volta pronto puoi anche prenderlo fisicamente in mano con [3] e portarlo al Campo Grano OGR per collegare le consegne di farina!"
 	]
-	var choices := [
-		{"text": "Grazie Dr.ssa Conti, procedo al Banco Assemblaggio!", "action": "close"}
-	]
+	var choices := []
+	if not TechOpsManager.has_part("part_carbon_props") and not TechOpsManager.drone_heavy_upgraded:
+		choices.append({"text": "🔧 Ritira Rotori Carbonio Heavy-Lift (per Upgrade Drone)", "action": "pickup_part_part_carbon_props"})
+	choices.append({"text": "Grazie Dr.ssa Conti, procedo al Lab Droni!", "action": "close"})
 	EventBus.dialogue_started.emit("Dr.ssa Chiara Conti (Lab Droni Torino)", lines, choices)
 
 func _open_bus_stop_dialogue() -> void:
@@ -624,16 +732,22 @@ func _open_poste_npc_dialogue() -> void:
 			"Al momento il nostro appalto di elettrificazione e consegne tech è riservato alle aziende che hanno già dimostrato sul campo capacità autonome collaudate.",
 			"Completa l'assemblaggio e il collaudo del TO-Drone MK1 al Lab Droni Torino (Borgo Po): poi potrai lavorare sui nostri progetti e costruire nella Baia Est il nuovo Furgone Elettrico TO-Posta EV!"
 		]
-		EventBus.dialogue_started.emit("Direttore Poste Torino Nord", lines_locked, [{"text": "Perfetto, torno appena pronto col Drone!", "action": "close"}])
+		var ch_locked := []
+		if not TechOpsManager.has_part("part_pos_modem") and not TechOpsManager.takeaway_app_done:
+			ch_locked.append({"text": "🔧 Ritira Modem 5G Delivery & Dispatch (pezzo speciale)", "action": "pickup_part_part_pos_modem"})
+		ch_locked.append({"text": "Perfetto, torno appena pronto col Drone!", "action": "close"})
+		EventBus.dialogue_started.emit("Direttore Poste Torino Nord", lines_locked, ch_locked)
 		return
 	var lines := [
 		"Ottimo lavoro con il TO-Drone MK1! Ora sei Partner Ufficiale dell'Ufficio Postale Torino Nord.",
 		"Nella Baia Costruzione Furgone EV qui a destra puoi assemblare pezzo per pezzo il nuovo Furgone Elettrico Postale (%d/6 fasi completate)." % TechOpsManager.poste_van_step,
 		"Al Terminale Logistico puoi inoltre finanziare progetti RFID/EV AI e inviare rotte di trasporto oppure partire con una Corsa Espresso immediata!"
 	]
-	EventBus.dialogue_started.emit("Direttore Poste Torino Nord", lines, [
-		{"text": "Apri Terminale Gestione Poste & Furgone", "action": "close"}
-	])
+	var ch_ok := []
+	if not TechOpsManager.has_part("part_pos_modem") and not TechOpsManager.takeaway_app_done:
+		ch_ok.append({"text": "🔧 Ritira Modem 5G Delivery & Dispatch (per App Asporto)", "action": "pickup_part_part_pos_modem"})
+	ch_ok.append({"text": "Apri Terminale Gestione Poste & Furgone", "action": "close"})
+	EventBus.dialogue_started.emit("Direttore Poste Torino Nord", lines, ch_ok)
 
 func _open_poste_terminal_dialogue() -> void:
 	if not TechOpsManager.can_unlock_poste_career():
@@ -781,6 +895,106 @@ func _open_campus_dean_dialogue() -> void:
 		{"text": "Ottimo, vado subito verso le Aule!", "action": "close"}
 	])
 
+func _open_harvester_pad_dialogue() -> void:
+	if TechOpsManager.is_timed_project_active("proj_harvester"):
+		var rem_h := int(TechOpsManager.active_timed_jobs["proj_harvester"].get("remaining_mins", 0))
+		EventBus.dialogue_started.emit(
+			"Cantiere Trebbiatrice Campo Grano",
+			["Costruzione automatica della Trebbiatrice in corso (%d minuti di gioco rimanenti · ~%0.1fh)." % [rem_h, float(rem_h) / 60.0]],
+			[{"text": "Tornerò a controllare più tardi!", "action": "close"}]
+		)
+		return
+	if not TechOpsManager.wheat_harvester_built:
+		var lines := [
+			"Piazzola Trebbiatrice Campo Grano OGR — Capacità campo: 100 Grano ogni 24h.",
+			"Per sviluppare l'impianto automatico (4h di cantiere) servono: 4 Alluminio, 4 Rame, 3 Circuiti, 10 RC, € 850 + Sensore Agro (da Viale OGR) + Ingranaggi Titanio (da Ing. Ferrero Miniera)."
+		]
+		var choices := [
+			{"text": "🔧 Avvia Cantiere Trebbiatrice Grano (4h · Metalli + RC + Ricambi + €850)", "action": "timed_proj_proj_harvester"},
+			{"text": "Chiudi", "action": "close"}
+		]
+		EventBus.dialogue_started.emit("Progetto Trebbiatrice Automatica OGR", lines, choices)
+		return
+
+	var lines_op := [
+		"Trebbiatrice Grano OGR Operativa! Grano nel Silo: %.0f / %.0f." % [TechOpsManager.field_silo_grain, TechOpsManager.WHEAT_SILO_MAX],
+		"Rotta Aerea TO-Drone (Campo -> Pizzeria d'Asporto): %s." % ("ATTIVA ✔" if TechOpsManager.drone_wheat_route_built else "Non ancora sviluppata")
+	]
+	var ch_op: Array = []
+	if TechOpsManager.field_silo_grain >= 1.0 and TechOpsManager.carried_grain < TechOpsManager.CARRIED_GRAIN_MAX:
+		ch_op.append({"text": "🌾 Preleva Farina dal Silo nello zaino", "action": "wheat_collect_silo"})
+	# Spunto Drone visibile SOLO se il giocatore impugna il TO-Drone MK1 in mano!
+	if TechOpsManager.is_drone_held() and not TechOpsManager.drone_wheat_route_built:
+		ch_op.append({"text": "🚁 Avvia Rotta Aerea Drone -> Pizzeria (3h · Centralina Bellini + 2 Compositi + 10 RC + €600)", "action": "timed_proj_proj_drone_wheat"})
+	ch_op.append({"text": "Chiudi", "action": "close"})
+	EventBus.dialogue_started.emit("Silo & Logistica Campo Grano OGR", lines_op, ch_op)
+
+func _open_takeaway_dialogue() -> void:
+	if not TechOpsManager.takeaway_owned:
+		var lines_buy := [
+			"Locale Commerciale Pizzeria d'Asporto Oltre-Po (tra Campus Einaudi e la Mole Antonelliana).",
+			"Investimento immobile & attrezzatura forno: € 20.000,00. Rendita passiva oraria in-game: € 24/h (Chef Lorenzo) fino a € 45/h (Mario Esposito), raddoppiabile fino a 2.0x con Fama 200!"
+		]
+		EventBus.dialogue_started.emit("Investimento: Pizzeria d'Asporto (€ 20.000)", lines_buy, [
+			{"text": "🍕 Acquista Pizzeria d'Asporto Oltre-Po (€ 20.000,00)", "action": "takeaway_buy"},
+			{"text": "Torno quando avrò i fondi (€ 20.000)", "action": "close"}
+		])
+		return
+
+	var fb := TechOpsManager.get_takeaway_fame_breakdown()
+	var pizz_name := "Nessuno (Assumere!)"
+	if TechOpsManager.takeaway_pizzaiolo_id != "":
+		pizz_name = str(TechOpsManager.TAKEAWAY_PIZZAIOLI[TechOpsManager.takeaway_pizzaiolo_id]["name"])
+		if TechOpsManager.is_pizzaiolo_on_strike():
+			pizz_name += " [IN SCIOPERO!]"
+	var lines := [
+		"Pizzeria d'Asporto Oltre-Po — Pizzaiolo: %s | Ricavo Orario: € %0.2f/h." % [pizz_name, TechOpsManager.get_takeaway_effective_hourly_income()],
+		"Scorta Farina: %.0f / %.0f (consumo 80/giorno) | Fama Locale: %d / 200 (x%.2f) [Base %d · Cartelli +%d (%d/4) · Sito +%d · App +%d · Social +%d]." % [
+			TechOpsManager.takeaway_grain, TechOpsManager.TAKEAWAY_GRAIN_MAX,
+			int(fb["total"]), float(fb["mult"]),
+			int(fb["base"]), int(fb["posters"]), int(fb["poster_count"]),
+			int(fb["website"]), int(fb["app"]), int(fb["radio"])
+		]
+	]
+	var choices: Array = []
+	if TechOpsManager.carried_grain > 0:
+		choices.append({"text": "🌾 Scarica +%d Farina dal Campo OGR" % TechOpsManager.carried_grain, "action": "takeaway_deliver_grain"})
+	if TechOpsManager.takeaway_pizzaiolo_id != "lorenzo":
+		choices.append({"text": "👨‍🍳 Assumi Chef Lorenzo Rizzo (€ 160/g · € 24/h base)", "action": "hire_lorenzo_takeaway"})
+	if TechOpsManager.takeaway_pizzaiolo_id != "mario":
+		choices.append({"text": "★ Ingaggia Mario Esposito da Via Po (€ 400/g · € 45/h base)", "action": "hire_mario_takeaway"})
+	if not TechOpsManager.takeaway_website_done and not TechOpsManager.is_timed_project_active("proj_takeaway_web"):
+		choices.append({"text": "🌐 Sviluppa Sito Web Asporto (3h · +20 Fama Fissa · € 350 + 6 RC)", "action": "timed_proj_proj_takeaway_web"})
+	if not TechOpsManager.takeaway_app_done and not TechOpsManager.is_timed_project_active("proj_takeaway_app"):
+		choices.append({"text": "🛵 Sviluppa App Delivery & Rider Scooter (5h · +30 Fama Fissa · Modem Elena/Poste + € 900)", "action": "timed_proj_proj_takeaway_app"})
+	if not TechOpsManager.takeaway_radio_done and not TechOpsManager.is_timed_project_active("proj_takeaway_radio"):
+		choices.append({"text": "📻 Campagna Social & Radio Torino (4h · +30 Fama Fissa · € 650 + 8 RC)", "action": "timed_proj_proj_takeaway_radio"})
+	choices.append({"text": "Chiudi Gestione", "action": "close"})
+	EventBus.dialogue_started.emit("Gestione Pizzeria d'Asporto Oltre-Po", lines, choices)
+
+func _open_billboard_dialogue() -> void:
+	var active := TechOpsManager.is_billboard_active(billboard_id)
+	if active:
+		var cur_d := CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+		var rem_d := maxi(1, int(TechOpsManager.billboard_expiry_days.get(billboard_id, cur_d)) - cur_d)
+		EventBus.dialogue_started.emit(
+			station_title if station_title != "" else "Cartellone Pubblicitario",
+			["Manifesto Pizzeria d'Asporto attivo (+5 Fama)! Scade tra %d giorni." % rem_d],
+			[{"text": "Ottimo!", "action": "close"}]
+		)
+		return
+	EventBus.dialogue_started.emit(
+		station_title if station_title != "" else "Postazione Cartellone Pubblicitario",
+		[
+			"Affiggi un cartellone pubblicitario per la tua Pizzeria d'Asporto Oltre-Po.",
+			"Bonus Fama: +5 Fama per 3 giorni in-game (costo stampa & tassa affissione: € 45)."
+		],
+		[
+			{"text": "📢 Affiggi Cartellone (+5 Fama · 3 giorni · € 45)", "action": "billboard_place_" + billboard_id},
+			{"text": "Annulla", "action": "close"}
+		]
+	)
+
 func _refresh_visuals() -> void:
 	if not is_instance_valid(TechOpsManager):
 		return
@@ -795,6 +1009,16 @@ func _refresh_visuals() -> void:
 			var rack_pick := vnode.get_node_or_null("RackPickaxeMesh") as Node3D
 			if rack_pick:
 				rack_pick.visible = not TechOpsManager.is_pickaxe_equipped()
+		"scythe_pickup":
+			vnode.visible = not TechOpsManager.is_scythe_equipped()
+		"wheat_harvester_pad":
+			var built_h := TechOpsManager.wheat_harvester_built
+			vnode.visible = built_h
+			var g_h := get_node_or_null(ghost_root_path) as Node3D if not ghost_root_path.is_empty() else (get_node_or_null("GhostRoot") as Node3D)
+			if g_h:
+				g_h.visible = not built_h
+		"takeaway_billboard":
+			vnode.visible = TechOpsManager.is_billboard_active(billboard_id)
 		"robot_pad":
 			var built := TechOpsManager.is_robot_built(robot_slot)
 			vnode.visible = built

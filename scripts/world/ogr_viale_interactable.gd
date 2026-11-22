@@ -42,4 +42,6 @@ func _on_interact(_player: Node) -> void:
 		{"text": "Come funzionano i bandi Tier II-IV alle OGR?", "action": "details_ogr"},
 		{"text": "Ricevuto Ingegnere, mi metto subito all'opera!", "action": "close"}
 	]
+	if is_instance_valid(TechOpsManager) and not TechOpsManager.has_part("part_agro_sensor") and not TechOpsManager.wheat_harvester_built:
+		choices.insert(0, {"text": "🔧 Ritira Sensore Umidità & Taglio Agro (per Trebbiatrice Campo Grano)", "action": "pickup_part_part_agro_sensor"})
 	EventBus.dialogue_started.emit("Ing. Andrea Viale (OGR Tech Hub)", lines, choices)

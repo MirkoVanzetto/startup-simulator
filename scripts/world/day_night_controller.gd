@@ -172,12 +172,12 @@ func apply_hour(hour_f: float) -> void:
 		for lamp_node in get_tree().get_nodes_in_group("day_night_lamp"):
 			if lamp_node is Light3D:
 				lamp_node.light_energy = lamp_energy
-		var flood_energy := lerpf(0.0, 8.8, smoothstep(0.15, 0.85, night_factor + sunset_factor * 0.4))
+		var flood_energy := lerpf(0.0, 9.6, smoothstep(0.15, 0.85, night_factor + sunset_factor * 0.4))
 		for fl_node in get_tree().get_nodes_in_group("quarry_floodlight"):
 			if fl_node is SpotLight3D:
 				fl_node.light_energy = flood_energy
 			elif fl_node is OmniLight3D:
-				fl_node.light_energy = flood_energy * 0.52
+				fl_node.light_energy = flood_energy * 0.56
 		var tunnel_e := lerpf(1.2, 3.6, night_factor)
 		for tl_node in get_tree().get_nodes_in_group("tunnel_lamp"):
 			if tl_node is Light3D:

@@ -65,5 +65,7 @@ func _on_interact(_player: Node) -> void:
 				choices = [
 					{"text": "Grazie mille Elena! Un vero piacere collaborare con il Caffè San Carlo.", "action": "close"}
 				]
+	if is_instance_valid(TechOpsManager) and not TechOpsManager.has_part("part_pos_modem") and not TechOpsManager.takeaway_app_done:
+		choices.insert(0, {"text": "🔧 Ritira Modem 5G Delivery & Dispatch (pezzo speciale App Asporto)", "action": "pickup_part_part_pos_modem"})
 				
 	EventBus.dialogue_started.emit("Elena (Barista Caffè San Carlo)", lines, choices)

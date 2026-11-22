@@ -19,7 +19,7 @@ func save_game() -> bool:
 		player_rot = GameManager.player_node.rotation.y
 		
 	var save_dict: Dictionary = {
-		"version": "2.0.0",
+		"version": "2.1.0",
 		"timestamp": Time.get_datetime_string_from_system(),
 		"economy": {
 			"balance": EconomyManager.balance,

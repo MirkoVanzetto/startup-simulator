@@ -56,4 +56,7 @@ func _on_interact(_player: Node) -> void:
 			{"text": "Grazie Ing. Bellini, è stato un gran progetto!", "action": "close"}
 		]
 
+	if is_instance_valid(TechOpsManager) and not TechOpsManager.has_part("part_servo_controller") and not TechOpsManager.drone_wheat_route_built:
+		choices.insert(0, {"text": "🔧 Ritira Centralina Servo & Ganci Cargo (per Rotta Drone Farina)", "action": "pickup_part_part_servo_controller"})
+
 	EventBus.dialogue_started.emit("Ing. Gianluca Bellini (Officina Valdocco)", lines, choices)

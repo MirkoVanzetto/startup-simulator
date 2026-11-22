@@ -108,12 +108,26 @@ static func build_pizzeria(pizzeria: Node3D) -> void:
 	}, "Mario Esposito\n★ Pizzeria Da Mario ★", Color(1.0, 0.9, 0.3))
 	mario.name = "MarioNPC"
 
+	# Apprendista pizzaiolo sostitutivo (visibile solo se Mario si è trasferito alla Pizzeria d'Asporto Oltre-Po!)
+	var sub_chef := _spawn_npc(pizzeria, "SubstituteChefNPC", Vector3(0.0, 0.18, -1.95), 0.0, SHOP_SCRIPT, {
+		"shirt": "chef_coat",
+		"pants": "pants_charcoal",
+		"shoes": "shoe_black",
+		"skin": "skin",
+		"hair": "hair_brown",
+		"hair_style": "short",
+		"mustache": true
+	}, "Pizzaiolo Apprendista (Sostituto di Mario)", Color(0.95, 0.85, 0.55))
+	sub_chef.set("shop_id", "pizzeria")
+	sub_chef.set("shop_title", "Pizzeria Da Mario")
+	sub_chef.visible = false
+
 	# Cassa / Menu Pizzeria per comprare cibo (a fianco sul bancone)
 	_spawn_shop_trigger(holder, "PizzeriaShop", Vector3(1.5, 0.96, -1.15), "pizzeria", "Pizzeria Da Mario", Vector3(1.1, 0.9, 0.9))
 
-	# Luce calda interna, riverbero arancione vivo del forno a legna & key/rim light ritratto su Mario
-	_add_omni(holder, Vector3(0, 2.52, 0.75), Color(1.0, 0.89, 0.74), 0.36, 9.5)
-	_add_omni(holder, Vector3(-2.35, 1.12, -1.55), Color(1.0, 0.58, 0.22), 1.12, 5.2)
+	# Luce calda interna e riverbero del forno a legna (raggio compatto per zero overflow su chunk esterni)
+	_add_omni(holder, Vector3(0, 2.52, 0.75), Color(1.0, 0.89, 0.74), 0.36, 7.2)
+	_add_omni(holder, Vector3(-2.35, 1.12, -1.55), Color(1.0, 0.58, 0.22), 1.05, 4.6)
 
 # ------------------------------------------------------------------ BORGO SAN CARLO + PARCO VALENTINO + VALDOCCO & MERCATO OGR + BORGO PO
 static func build_village(street: Node3D) -> void:
@@ -398,7 +412,7 @@ static func build_village(street: Node3D) -> void:
 	}, "Elena Rossi\n★ Caffè San Carlo ★", Color(1.0, 0.85, 0.45))
 	elena.name = "ElenaNPC"
 	_spawn_shop_trigger(cafe_venue, "CafeShop", Vector3(1.2, 0.96, -1.05), "cafe", "Caffè San Carlo", Vector3(1.2, 0.9, 0.9))
-	_add_omni(cafe_venue, Vector3(0, 2.52, 0.75), Color(1.0, 0.88, 0.68), 0.34, 8.5)
+	_add_omni(cafe_venue, Vector3(0, 2.52, 0.75), Color(1.0, 0.88, 0.68), 0.44, 4.8)
 
 	var tech_venue := Node3D.new()
 	tech_venue.name = "TechShopVenue"
@@ -439,7 +453,7 @@ static func build_village(street: Node3D) -> void:
 	}, "Davide Ferrero\n★ Elettronica TO ★", Color(0.65, 0.88, 1.0))
 	davide.name = "DavideNPC"
 	_spawn_shop_trigger(tech_venue, "TechHardwareShop", Vector3(-1.8, 0.96, -1.05), "elettronica_componenti", "Elettronica TO — Hardware Clienti", Vector3(1.6, 1.0, 1.0))
-	_add_omni(tech_venue, Vector3(0, 2.52, 0.75), Color(0.85, 0.94, 1.0), 0.34, 8.5)
+	_add_omni(tech_venue, Vector3(0, 2.52, 0.75), Color(0.85, 0.94, 1.0), 0.44, 4.8)
 
 	# 4. Negozi del Borgo: Forno Bruno, Alimentari Rosa, Edicola Sabrina
 	var panificio := Node3D.new()
@@ -501,7 +515,7 @@ static func build_village(street: Node3D) -> void:
 		"apron": "apron_cream", "hat": "baker", "mustache": true, "rolled_sleeves": true, "neck_style": "open_v"
 	}, "Bruno\n★ Forno Bruno ★", Color(1.0, 0.88, 0.50), {"shop_id": "panificio", "shop_title": "Forno Bruno"})
 	_spawn_shop_trigger(panificio, "PanificioShop", Vector3(0.0, 0.96, -0.9), "panificio", "Forno Bruno", Vector3(2.8, 0.9, 0.9))
-	_add_omni(panificio, Vector3(0.0, 2.52, 0.75), Color(1.0, 0.87, 0.65), 0.36, 9.5)
+	_add_omni(panificio, Vector3(0.0, 2.52, 0.75), Color(1.0, 0.87, 0.65), 0.50, 4.1)
 
 	var alimentari := Node3D.new()
 	alimentari.name = "AlimentariVenue"
@@ -543,7 +557,7 @@ static func build_village(street: Node3D) -> void:
 		"apron": "apron_white", "female": true, "hair_style": "updo_wavy", "skirt": true, "neck_style": "crew"
 	}, "Rosa\n★ Alimentari Rosa ★", Color(0.75, 1.0, 0.75), {"shop_id": "alimentari", "shop_title": "Alimentari Rosa"})
 	_spawn_shop_trigger(alimentari, "AlimentariShop", Vector3(0.0, 0.96, -0.9), "alimentari", "Alimentari Rosa", Vector3(2.8, 0.9, 0.9))
-	_add_omni(alimentari, Vector3(0.0, 2.52, 0.75), Color(1.0, 0.91, 0.74), 0.35, 9.0)
+	_add_omni(alimentari, Vector3(0.0, 2.52, 0.75), Color(1.0, 0.91, 0.74), 0.50, 4.1)
 
 	var edicola := Node3D.new()
 	edicola.name = "EdicolaVenue"
@@ -895,9 +909,9 @@ static func build_village(street: Node3D) -> void:
 	ogr_cw.add_child(cw2)
 	VillageProps.add_npc_model(cw2, {"shirt": "hoodie_teal", "pants": "denim", "shoes": "sneaker_white", "hair": "hair_dark", "hair_style": "quiff", "glasses": true})
 
-	# Luce diffusa dai lucernari della navata OGR
-	for lx in [103.0, 110.5, 118.0]:
-		_add_omni(street, Vector3(lx, 5.4, 2.75), Color(0.95, 0.98, 1.0), 0.72, 20.0)
+	# Luce diffusa dai lucernari della navata OGR (2 ampie luci ben distanziate)
+	for lx in [103.5, 117.5]:
+		_add_omni(street, Vector3(lx, 5.4, 2.75), Color(0.95, 0.98, 1.0), 0.78, 16.0)
 
 	# Fontana al centro della Piazzetta San Carlo (0, 0, 21.0)
 	VillageProps.add_fountain(houses_sm, Vector3(0, 0, 21.0))
@@ -923,7 +937,7 @@ static func build_village(street: Node3D) -> void:
 	VillageProps.add_table_set(houses_sm, Vector3(86.2, 0, -0.5), "fabric_blue")
 	VillageProps.add_parasol(houses_sm, Vector3(86.2, 0, -0.5), "fabric_cream")
 
-	# Lampioni torinesi lungo tutti i quartieri (incl. Viale Lungo Po, Parco Valentino, Mercato Nord & Ponte Po)
+	# Tutti i lampioni torinesi mantengono il globo emissivo caldo notturno, mentre i punti luce reali sono spaziati >=18m
 	for lp in [
 		Vector3(-3.6, 0, 4.8), Vector3(3.6, 0, 4.8),
 		Vector3(-3.6, 0, 11.8), Vector3(3.6, 0, 11.8),
@@ -939,7 +953,32 @@ static func build_village(street: Node3D) -> void:
 		Vector3(19.0, 0, 60.9), Vector3(32.0, 0, 60.9), Vector3(46.0, 0, 60.9), Vector3(55.5, 0, 60.9)
 	]:
 		VillageProps.add_lamp(houses_sm, lp)
-		_add_omni(street, lp + Vector3(0, 3.4, 0), Color(1.0, 0.86, 0.58), 0.0, 14.5, "day_night_lamp")
+
+	# Layer luce calda distrettuale anti-flicker (ogni borgo illuminato omogeneamente entro ~100m, max <= 6 luci per chunk!)
+	var district_lamps := [
+		[Vector3(0.0, 4.4, 7.2), 14.5],
+		[Vector3(0.0, 4.6, 21.0), 16.5],
+		[Vector3(-10.5, 4.2, 20.5), 12.5],
+		[Vector3(10.5, 4.2, 20.5), 12.5],
+		[Vector3(0.0, 4.4, 34.5), 13.5],
+		[Vector3(28.5, 4.4, 28.0), 15.5],
+		[Vector3(48.5, 4.4, 28.0), 15.5],
+		[Vector3(-33.5, 4.4, 31.5), 15.0],
+		[Vector3(-48.0, 4.4, 26.8), 16.0],
+		[Vector3(-41.5, 4.4, 14.5), 14.0],
+		[Vector3(65.0, 4.4, 24.5), 14.5],
+		[Vector3(74.8, 4.4, 33.0), 14.5],
+		[Vector3(78.5, 4.4, 5.5), 15.5],
+		[Vector3(68.5, 4.2, -2.0), 13.5],
+		[Vector3(82.0, 4.4, -22.5), 17.0],
+		[Vector3(-11.5, 4.4, 59.5), 16.0],
+		[Vector3(8.2, 4.4, 52.0), 15.5],
+		[Vector3(26.0, 4.4, 59.5), 16.0],
+		[Vector3(45.0, 4.4, 59.5), 16.0],
+		[Vector3(58.0, 4.4, 121.0), 16.0]
+	]
+	for dl in district_lamps:
+		_add_omni(street, dl[0], Color(1.0, 0.88, 0.62), 0.0, float(dl[1]), "day_night_lamp")
 
 	# Alberi e cespugli (San Carlo, Valdocco, Parco Valentino, Mercato Nord, Borgo Po)
 	var trees := [
@@ -1012,16 +1051,16 @@ static func build_village(street: Node3D) -> void:
 		var c_node := VillageProps.spawn_mesh_and_collisions(street_props, c["name"], c_sm, "stone")
 		c_node.position = c["pos"]
 
-	# 6b. Storici Toret (fontanelle torinesi) in tutti e 6 i borghetti
+	# 6b. Storici Toret (fontanelle torinesi) su piazzole ordinate in tutti e 6 i borghetti
 	var props_dir := Node3D.new()
 	props_dir.name = "Props"
 	street.add_child(props_dir)
 	var tourets := [
 		{"name": "Touret_SanCarlo", "pos": Vector3(-6.8, 0.0, 16.8), "rot": 0.0, "label": "Toret San Carlo"},
-		{"name": "Touret_Parco", "pos": Vector3(-42.8, 0.0, 24.5), "rot": PI, "label": "Toret Parco Valentino"},
-		{"name": "Touret_Miniera", "pos": Vector3(-51.8, 0.0, -9.2), "rot": 0.25, "label": "Toret Miniera Alpina"},
-		{"name": "Touret_Valdocco", "pos": Vector3(74.2, 0.0, 25.0), "rot": PI, "label": "Toret Borgo Valdocco"},
-		{"name": "Touret_Mercato", "pos": Vector3(86.8, 0.0, 4.8), "rot": PI, "label": "Toret Mercato Nord"},
+		{"name": "Touret_Parco", "pos": Vector3(-42.6, 0.0, 30.8), "rot": PI * 0.5, "label": "Toret Parco Valentino"},
+		{"name": "Touret_Miniera", "pos": Vector3(-37.6, 0.0, -8.8), "rot": -PI * 0.5, "label": "Toret Miniera Alpina"},
+		{"name": "Touret_Valdocco", "pos": Vector3(73.2, 0.0, 34.4), "rot": PI, "label": "Toret Borgo Valdocco"},
+		{"name": "Touret_Mercato", "pos": Vector3(82.4, 0.0, 7.2), "rot": -PI * 0.5, "label": "Toret Mercato Nord"},
 		{"name": "Touret_BorgoPo", "pos": Vector3(11.8, 0.0, 62.6), "rot": PI * 0.5, "label": "Toret Borgo Po"}
 	]
 	for tr in tourets:
@@ -1032,31 +1071,18 @@ static func build_village(street: Node3D) -> void:
 	VillageProps.add_mole_antonelliana(mole_sm, Vector3.ZERO, 0.0, 78.0)
 	var mole_node := VillageProps.spawn_mesh_and_collisions(street, "MoleAntonelliana", mole_sm, "stone")
 	mole_node.position = Vector3(44.0, 0.0, 140.0)
-	for my_l in [24.0, 56.0]:
-		var ml := OmniLight3D.new()
-		ml.position = Vector3(0.0, my_l, -8.5)
-		ml.light_color = Color(1.0, 0.88, 0.62)
-		ml.light_energy = 1.35
-		ml.omni_range = 38.0
-		mole_node.add_child(ml)
 	mole_node.rotation.y = 0.34
 	var mole_mesh := mole_node.get_node_or_null("MoleAntonellianaMesh") as MeshInstance3D
 	if mole_mesh != null:
 		mole_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add_omni(mole_node, Vector3(0.0, 46.5, 0.0), Color(1.0, 0.86, 0.54), 0.0, 24.0, "day_night_lamp")
-	_add_omni(mole_node, Vector3(0.0, 22.0, -9.5), Color(1.0, 0.84, 0.56), 0.0, 26.0, "day_night_lamp")
+	_add_omni(mole_node, Vector3(0.0, 48.0, -4.0), Color(1.0, 0.86, 0.54), 0.0, 28.0, "day_night_lamp")
+	_add_omni(mole_node, Vector3(0.0, 22.0, -9.5), Color(1.0, 0.84, 0.56), 0.0, 28.0, "day_night_lamp")
 
 	# 7. Bacheche Lavori Rapidi + 24 Punti Attività Ripetibili (SideJobs)
 	_build_side_jobs_world(street)
 
 	# 8. Post-OGR Tech Ops (Polo Materiali, Robot MK1/MK2, Lab Droni, Incubatore, Mobilità, CityLife)
 	_build_post_ogr_and_city_life(street)
-
-	# Luci su fontana, pozzo, laghetto Parco Valentino & Mercato OGR
-	_add_omni(street, Vector3(0, 2.6, 21.0), Color(0.68, 0.88, 1.0), 0.42, 9.0)
-	_add_omni(street, Vector3(68.5, 2.8, 22.8), Color(1.0, 0.92, 0.72), 0.85, 10.0)
-	_add_omni(street, Vector3(-47.5, 2.4, 26.8), Color(0.68, 0.88, 1.0), 0.38, 10.0)
-	_add_omni(street, Vector3(78.5, 3.0, 3.0), Color(1.0, 0.92, 0.76), 1.0, 12.0)
 
 
 static func _build_side_jobs_world(street: Node3D) -> void:
@@ -1172,6 +1198,12 @@ static func _add_omni(parent: Node3D, pos: Vector3, col: Color, energy: float, r
 	l.light_color = col
 	l.light_energy = energy
 	l.omni_range = rng
+	l.omni_attenuation = 1.15
+	l.shadow_enabled = false
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 95.0
+	l.distance_fade_shadow = 95.0
+	l.distance_fade_length = 28.0
 	if group_name != "":
 		l.add_to_group(group_name)
 	parent.add_child(l)
@@ -1453,47 +1485,54 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 	VillageProps.add_quarry_cabin(ysm, Vector3(-56.5, 0.0, -14.5), 0.35)
 	VillageProps.add_quarry_truck(ysm, Vector3(-34.2, 0.0, -10.5), -0.55)
 
-	# 4+2 Torri Faro ad alta potenza per Cava Notturna ("quarry_floodlight": SpotLight3D direzionali + fill lamp)
+	# 4 Torri Faro ad alta potenza ai 4 angoli + 2 Fill-Light centrali = max 6 luci sovrapposte (< cap 8, zero sfarfallio!)
 	var quarry_focus := Vector3(-46.0, 0.5, -24.5)
-	for fl in [
-		[Vector3(-63.5, 0.0, -24.5), 0.55],
-		[Vector3(-51.5, 0.0, -6.6), -0.35],
-		[Vector3(-33.5, 0.0, -34.5), -2.4],
-		[Vector3(-29.2, 0.0, -19.5), -1.5],
-		[Vector3(-46.0, 0.0, -33.2), 0.0],
-		[Vector3(-43.8, 0.0, -14.2), PI]
-	]:
+	for fl_idx in range(6):
+		var fl_arr := [
+			[Vector3(-63.5, 0.0, -24.5), 0.55],
+			[Vector3(-51.5, 0.0, -6.6), -0.35],
+			[Vector3(-33.5, 0.0, -34.5), -2.4],
+			[Vector3(-29.2, 0.0, -19.5), -1.5],
+			[Vector3(-46.0, 0.0, -33.2), 0.0],
+			[Vector3(-43.8, 0.0, -14.2), PI]
+		]
+		var fl: Array = fl_arr[fl_idx]
 		var fp: Vector3 = fl[0]
 		ysm.box("concrete", fp + Vector3(0, 0.16, 0), Vector3(0.68, 0.32, 0.68), {"col": true})
 		ysm.cyl("safety_yellow", fp + Vector3(0, 0.32, 0), 0.09, 0.07, 4.30, 8)
 		ysm.box("iron_dark", fp + Vector3(0, 4.66, 0), Vector3(0.84, 0.34, 0.28), {"rot": float(fl[1])})
 		ysm.box("lamp_warm", fp + Vector3(0, 4.62, 0), Vector3(0.70, 0.24, 0.32), {"rot": float(fl[1])})
-		var spot := SpotLight3D.new()
-		spot.position = fp + Vector3(0, 4.55, 0)
-		spot.look_at_from_position(spot.position, quarry_focus.lerp(fp + Vector3(0, 0.5, 0), 0.28), Vector3.UP)
-		spot.light_color = Color(1.0, 0.94, 0.80)
-		spot.light_energy = 0.0
-		spot.spot_range = 38.0
-		spot.spot_angle = 58.0
-		spot.spot_attenuation = 0.72
-		spot.spot_angle_attenuation = 0.60
-		spot.shadow_enabled = false
-		spot.add_to_group("quarry_floodlight")
-		yard.add_child(spot)
-		_add_omni(yard, fp + Vector3(0, 4.35, 0), Color(1.0, 0.92, 0.72), 0.0, 22.0, "quarry_floodlight")
+		if fl_idx < 4:
+			var spot := SpotLight3D.new()
+			spot.position = fp + Vector3(0, 4.55, 0)
+			spot.look_at_from_position(spot.position, quarry_focus.lerp(fp + Vector3(0, 0.5, 0), 0.24), Vector3.UP)
+			spot.light_color = Color(1.0, 0.94, 0.80)
+			spot.light_energy = 0.0
+			spot.spot_range = 24.5
+			spot.spot_angle = 58.0
+			spot.spot_attenuation = 0.72
+			spot.spot_angle_attenuation = 0.58
+			spot.shadow_enabled = false
+			spot.distance_fade_enabled = true
+			spot.distance_fade_begin = 105.0
+			spot.distance_fade_length = 26.0
+			spot.add_to_group("quarry_floodlight")
+			yard.add_child(spot)
+	_add_omni(yard, Vector3(-47.0, 5.2, -28.0), Color(1.0, 0.92, 0.74), 0.0, 20.0, "quarry_floodlight")
+	_add_omni(yard, Vector3(-42.0, 5.2, -16.0), Color(1.0, 0.92, 0.74), 0.0, 20.0, "quarry_floodlight")
 
 	# Rastrelliera caschi di sicurezza miniera accanto all'Ufficio Geologico & Ing. Ferrero
 	VillageProps.add_mine_safety_rack(ysm, Vector3(-53.4, 0.0, -12.6), 0.35)
 
 	VillageProps.spawn_chunked_mesh_and_collisions(yard, "OGRYardStaticMesh", ysm, "stone")
 
-	# Insegne e luci ambientali della Miniera Alpina (ben staccate e leggibili!)
+	# Insegne e luci locali compatte della Miniera Alpina
 	_add_sign(yard, "★ MINIERA ALPINA · VAL DI SUSA ★", Vector3(-46.0, 4.42, -36.91), 0.0, 22, Color(1.0, 0.90, 0.45))
 	_add_sign(yard, "GALLERIA ESTRATTIVA 01", Vector3(-46.0, 3.08, -37.60), 0.0, 18, Color(1.0, 0.94, 0.62))
 	_add_sign(yard, "RAFFINERIA & FRANTOIO", ref_p + Vector3(0.35, 2.26, 0.78), 0.0, 16, Color(0.45, 0.95, 1.0))
 	_add_sign(yard, "UFFICIO GEOLOGICO", Vector3(-56.5, 3.25, -13.0), 0.35, 14, Color(0.85, 0.96, 1.0))
-	_add_omni(yard, Vector3(-46.0, 2.30, -38.1), Color(1.0, 0.78, 0.42), 1.35, 9.5)
-	_add_omni(yard, ref_p + Vector3(0.35, 0.90, 1.45), Color(1.0, 0.62, 0.24), 1.05, 7.5)
+	_add_omni(yard, Vector3(-46.0, 2.30, -38.1), Color(1.0, 0.78, 0.42), 1.35, 6.0)
+	_add_omni(yard, ref_p + Vector3(0.35, 0.90, 1.45), Color(1.0, 0.62, 0.24), 1.05, 5.5)
 
 	var safety_rack := Node3D.new()
 	safety_rack.name = "MineSafetyRack"
@@ -1910,8 +1949,7 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 	for bx in [-68.0, -32.0, 52.0, 92.0, 138.0]:
 		VillageProps.add_extended_river_bridge(scenic, bx, bx in [-32.0, 52.0, 92.0])
 	for bridge_lx in [-32.0, 52.0, 92.0]:
-		for bridge_lz in [66.0, 71.5, 77.0]:
-			_add_omni(street, Vector3(bridge_lx, 3.35, bridge_lz), Color(1.0, 0.88, 0.62), 0.0, 13.0, "day_night_lamp")
+		_add_omni(street, Vector3(bridge_lx, 3.85, 71.5), Color(1.0, 0.88, 0.62), 0.0, 15.5, "day_night_lamp")
 	VillageProps.add_oltrepo_horizon(scenic)
 	# Seconda barca ormeggiata sul Po (X=-8.0, Z=68.8)
 	scenic.box("wood_dark", Vector3(-8.0, -0.50, 68.8), Vector3(3.4, 0.32, 1.25))
@@ -1924,11 +1962,12 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 		scenic.ellipsoid("flower_yellow", fp + Vector3(0.25, 0.65, 0), Vector3(0.18, 0.16, 0.18), 6, 8)
 	VillageProps.spawn_chunked_mesh_and_collisions(street, "BorgoAndRiverEnhancements", scenic, "stone")
 
-	# 5b. CAMPUS UNIVERSITARIO EINAUDI (Oltre-Po tra Ponte Po & Mole) + STRADA ALPINA & GALLERIA ZONA 2
+	# 5b. CAMPUS UNIVERSITARIO EINAUDI, GALLERIA ZONA 2, CAMPO GRANO, PIZZERIA D'ASPORTO & CARTELLONI
 	_build_campus_einaudi_world(street)
 	_build_mountain_tunnel_world(street)
+	_build_v21_wheat_takeaway_and_billboards(street)
 
-	# 6. CITY LIFE MANAGER (NPC negozi reattivi, passanti, auto in movimento)
+	# 6. CITY LIFE MANAGER (NPC negozi reattivi, passanti, clienti pizza & rider scooter)
 	var city_life := Node3D.new()
 	city_life.name = "CityLifeManager"
 	city_life.set_script(CITY_LIFE_SCRIPT)
@@ -2065,25 +2104,21 @@ static func _build_campus_einaudi_world(street: Node3D) -> void:
 	var campus_sm := StyleMesh.new()
 	VillageProps.add_campus_einaudi(campus_sm, Vector3(74.0, 0.0, 100.0))
 
-	# Lampioni lungo il Piazzale Campus Einaudi
+	# Lampioni lungo il Piazzale Campus Einaudi (globi luminosi su tutti i pali + 4 luci distrettuali anti-flicker)
 	for clp in [
 		Vector3(50.5, 0.0, 84.5), Vector3(50.5, 0.0, 95.0),
 		Vector3(50.5, 0.0, 105.0), Vector3(50.5, 0.0, 115.5),
 		Vector3(64.0, 0.0, 81.5), Vector3(84.0, 0.0, 81.5)
 	]:
 		VillageProps.add_lamp(campus_sm, clp)
-		_add_omni(campus_root, clp + Vector3(0, 3.4, 0), Color(1.0, 0.88, 0.62), 0.0, 15.0, "day_night_lamp")
 
 	VillageProps.spawn_chunked_mesh_and_collisions(campus_root, "CampusEinaudiMesh", campus_sm, "stone")
 
-	# Illuminazione architettonica interna luminosa (atrio + 5 aule) sia di giorno che di notte
-	for c_lx in [62.0, 74.0, 86.0]:
-		_add_omni(campus_root, Vector3(c_lx, 3.85, 100.0), Color(0.95, 0.98, 1.0), 0.85, 15.0, "day_night_lamp")
-	for room_l in [
-		Vector3(62.8, 3.65, 91.0), Vector3(74.0, 3.65, 91.0), Vector3(85.2, 3.65, 91.0),
-		Vector3(65.5, 3.65, 109.0), Vector3(82.5, 3.65, 109.0)
-	]:
-		_add_omni(campus_root, room_l, Color(1.0, 0.96, 0.88), 0.72, 13.5, "day_night_lamp")
+	# Illuminazione architettonica ben spaziata (4 punti luce su tutta l'ala Campus -> mai >6 luci per chunk!)
+	_add_omni(campus_root, Vector3(52.5, 4.2, 100.0), Color(1.0, 0.90, 0.66), 0.72, 19.0, "day_night_lamp")
+	_add_omni(campus_root, Vector3(74.0, 4.2, 100.0), Color(0.96, 0.98, 1.0), 0.85, 19.0, "day_night_lamp")
+	_add_omni(campus_root, Vector3(74.0, 4.0, 88.5), Color(1.0, 0.96, 0.88), 0.78, 18.5, "day_night_lamp")
+	_add_omni(campus_root, Vector3(74.0, 4.0, 111.5), Color(1.0, 0.96, 0.88), 0.78, 18.5, "day_night_lamp")
 
 	# Insegne principali Campus Einaudi
 	_add_sign(campus_root, "🎓 CAMPUS UNIVERSITARIO EINAUDI\n5 Aule · Terza Missione & Punti Scienza", Vector3(56.20, 3.45, 100.0), -PI * 0.5, 22, Color(0.75, 0.94, 1.0))
@@ -2168,7 +2203,7 @@ static func _build_campus_einaudi_world(street: Node3D) -> void:
 
 		campus_root.call("register_aula_visuals", aid, hl, hl_lbl, holo_anchor)
 
-		# 6 Banchi e Studenti seduti in questa Aula (sorveglianza anti-copiatura!)
+		# 6 Banchi e Studenti seduti in questa Aula (sorveglianza discreta: smartphone nascosto in mano!)
 		var desks := VillageProps.get_aula_desk_layout(aid)
 		for dk in desks:
 			var sidx := int(dk["seat_idx"])
@@ -2196,13 +2231,15 @@ static func _build_campus_einaudi_world(street: Node3D) -> void:
 				"typing": true
 			})
 
-			# Foglietto rosso luminoso anti-copiatura + cartello ⚠ sul banco (nascosto finché non copia)
+			# Smartphone stealth nascosto sotto/sul bordo del banco (niente alert rossi giganti!)
 			var cue_sm := StyleMesh.new()
-			cue_sm.box("cheat_red", Vector3(0.0, 0.0, 0.0), Vector3(0.28, 0.04, 0.22), {"rot": 0.25})
-			cue_sm.ellipsoid("cheat_red", Vector3(0.0, 0.14, 0.0), Vector3(0.08, 0.08, 0.08), 5, 8)
+			cue_sm.box("cheat_phone_body", Vector3(0.0, 0.0, 0.0), Vector3(0.082, 0.145, 0.015), {"rot_x": -0.58})
+			cue_sm.box("cheat_phone_screen", Vector3(0.0, 0.004, 0.008), Vector3(0.070, 0.128, 0.004), {"rot_x": -0.58})
 			var cue_mi := MeshInstance3D.new()
 			cue_mi.name = "CheatCue_%d_%d" % [aid, sidx]
-			cue_mi.position = dpos + Vector3(0.22, 0.79, 0.0)
+			var lap_dir := Vector3(sin(syaw), 0.0, cos(syaw))
+			cue_mi.position = dpos + Vector3(0.14, 0.66, 0.0) - lap_dir * 0.14
+			cue_mi.rotation.y = syaw
 			cue_mi.mesh = cue_sm.to_mesh(Callable(VillageMaterials, "mat"))
 			cue_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			cue_mi.visible = false
@@ -2210,13 +2247,8 @@ static func _build_campus_einaudi_world(street: Node3D) -> void:
 
 			var alert_lbl := Label3D.new()
 			alert_lbl.name = "CheatAlert_%d_%d" % [aid, sidx]
-			alert_lbl.position = dpos + Vector3(0.0, 1.62, 0.0)
-			alert_lbl.text = "⚠ STA COPIANDO! [E]"
-			alert_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			alert_lbl.font_size = 22
-			alert_lbl.outline_size = 5
-			alert_lbl.pixel_size = 0.0085
-			alert_lbl.modulate = Color(1.0, 0.28, 0.24, 1.0)
+			alert_lbl.position = dpos + Vector3(0.0, 1.42, 0.0)
+			alert_lbl.text = ""
 			alert_lbl.visible = false
 			campus_root.add_child(alert_lbl)
 
@@ -2237,10 +2269,11 @@ static func _build_mountain_tunnel_world(street: Node3D) -> void:
 
 	var tsm := StyleMesh.new()
 	VillageProps.add_mountain_highway_tunnel(tsm, 51.0)
-	# Lampioni stradali lungo la salita alpina tra Viale Est e la Galleria
 	for z_lamp in [15.0, 3.0, -9.0, -21.0, -33.0]:
 		VillageProps.add_lamp(tsm, Vector3(47.2, 0.0, float(z_lamp)))
-		_add_omni(tun_root, Vector3(47.2, 3.5, float(z_lamp)), Color(1.0, 0.86, 0.58), 0.0, 14.5, "day_night_lamp")
+	# 2 luci ben spaziate lungo la salita alpina (tutti i pali brillano con materiale caldo emissivo!)
+	_add_omni(tun_root, Vector3(47.2, 4.2, 6.0), Color(1.0, 0.86, 0.58), 0.0, 17.5, "day_night_lamp")
+	_add_omni(tun_root, Vector3(47.2, 4.2, -21.0), Color(1.0, 0.86, 0.58), 0.0, 17.5, "day_night_lamp")
 	VillageProps.spawn_chunked_mesh_and_collisions(tun_root, "MountainTunnelMesh", tsm, "stone")
 
 	# Cartelli stradali ben centrati verso la Zona 2 / Galleria Alpina
@@ -2248,9 +2281,164 @@ static func _build_mountain_tunnel_world(street: Node3D) -> void:
 	_add_sign(tun_root, "GALLERIA DEL MONCENISIO · ZONA 2", Vector3(51.0, 5.05, -38.76), 0.0, 17, Color(1.0, 0.94, 0.74))
 	_add_sign(tun_root, "🚧 VARCO FUTURA ZONA 2\nCompletamento Lavori Prossimamente", Vector3(51.0, 1.95, -54.68), 0.0, 18, Color(1.0, 0.78, 0.35))
 
-	# Luci ambra sempre visibili in galleria (intensificate di notte da DayNightController)
-	for lz in [-41.8, -46.0, -50.2, -53.6]:
+	# 2 luci ambra uniformi in galleria (mai >6 luci per chunk!)
+	for lz in [-43.0, -51.5]:
 		_add_omni(tun_root, Vector3(51.0, 4.18, float(lz)), Color(1.0, 0.78, 0.38), 1.85, 11.5, "tunnel_lamp")
+
+
+static func _build_v21_wheat_takeaway_and_billboards(street: Node3D) -> void:
+	# 1. CAMPO GRANO DIETRO MERCATO OGR (X=82.0, Z=-23.0) + RASTRELLIERA FALCE + TREBBIATRICE & ROTTA DRONE
+	var farm_root := Node3D.new()
+	farm_root.name = "WheatFarmRoot"
+	street.add_child(farm_root)
+	var fc := Vector3(82.0, 0.0, -23.0)
+	var fsm := StyleMesh.new()
+	# Vialetto lastricato dall'arco nord del Mercato (Z=-10, X=82) fino all'ingresso del campo
+	fsm.box("gravel", Vector3(82.0, -0.025, -13.5), Vector3(4.6, 0.08, 7.6), {"col": true, "surface": "stone"})
+	VillageProps.add_wheat_field_enclosure(fsm, fc)
+	VillageProps.spawn_chunked_mesh_and_collisions(farm_root, "WheatFieldMesh", fsm, "stone")
+
+	# Ciuffi 3D di spighe d'oro nel campo (scalano visivamente col raccolto pronto!)
+	var crops_root := Node3D.new()
+	crops_root.name = "WheatCropsVisual"
+	farm_root.add_child(crops_root)
+	var crop_sm := StyleMesh.new()
+	var stalk_offsets := [
+		Vector2(-0.22, -0.18), Vector2(0.20, -0.16), Vector2(0.0, 0.0),
+		Vector2(-0.18, 0.20), Vector2(0.22, 0.18)
+	]
+	for cx in range(-6, 7, 2):
+		for cz in range(-4, 5, 2):
+			var bp := fc + Vector3(float(cx) * 0.95, 0.12, float(cz))
+			crop_sm.box("wheat_green", bp + Vector3(0.0, 0.12, 0.0), Vector3(0.58, 0.18, 0.52))
+			for so in stalk_offsets:
+				var sp_pos := bp + Vector3(so.x, 0.0, so.y)
+				crop_sm.cyl("wheat_green", sp_pos + Vector3(0.0, 0.34, 0.0), 0.032, 0.024, 0.44, 5)
+				crop_sm.cyl("wheat_gold", sp_pos + Vector3(0.0, 0.66, 0.0), 0.052, 0.022, 0.28, 6)
+	var crop_mi := MeshInstance3D.new()
+	crop_mi.name = "StalksMesh"
+	crop_mi.mesh = crop_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	crops_root.add_child(crop_mi)
+
+	# Rastrelliera Falce Agricola ([2])
+	var scythe_pick := _spawn_tech_ops_interactable(farm_root, "ScythePickup_WheatField", fc + Vector3(-5.8, 1.05, 5.2), {
+		"station_type": "scythe_pickup",
+		"station_title": "Rastrelliera Falce Agricola [2]"
+	}, Vector3(1.1, 1.4, 0.9), false)
+	var sc_vis := MeshInstance3D.new()
+	sc_vis.name = "VisualRoot"
+	sc_vis.mesh = VillageProps.add_scythe_mesh()
+	sc_vis.position = Vector3(0.0, 0.15, 0.0)
+	sc_vis.rotation = Vector3(0.25, 0.0, 0.45)
+	sc_vis.scale = Vector3.ONE * 0.85
+	scythe_pick.add_child(sc_vis)
+	scythe_pick.set("visual_root_path", NodePath("VisualRoot"))
+
+	# Banco interattivo Raccolta Spighe di Grano
+	_spawn_tech_ops_interactable(farm_root, "WheatPlotInteractable", fc + Vector3(0.0, 0.85, 2.2), {
+		"station_type": "wheat_plot",
+		"station_title": "Campo Grano OGR"
+	}, Vector3(4.2, 1.5, 3.2), false)
+
+	# Piazzola Trebbiatrice Automatica + Terminale Rotta Drone (mostra opzione Drone SOLO con Drone in mano!)
+	var harv_sb := _spawn_tech_ops_interactable(farm_root, "WheatHarvesterPad", Vector3(90.5, 0.9, -20.5), {
+		"station_type": "wheat_harvester_pad",
+		"station_title": "Trebbiatrice Grano & Rotta Drone OGR"
+	}, Vector3(2.4, 2.0, 2.4), true)
+	var harv_ghost := Node3D.new()
+	harv_ghost.name = "GhostRoot"
+	var hgm := StyleMesh.new()
+	hgm.box("holo_cyan", Vector3(0.0, -0.78, 0.0), Vector3(2.2, 0.12, 2.0))
+	VillageProps.spawn_mesh_and_collisions(harv_ghost, "HarvHoloPad", hgm, "metal")
+	harv_sb.add_child(harv_ghost)
+	var harv_vis := Node3D.new()
+	harv_vis.name = "VisualRoot"
+	harv_vis.position = Vector3(0.0, -0.90, 0.0)
+	VillageProps.add_wheat_harvester_machine(harv_vis)
+	harv_vis.visible = false
+	harv_sb.add_child(harv_vis)
+	harv_sb.set("ghost_root_path", NodePath("GhostRoot"))
+	harv_sb.set("visual_root_path", NodePath("VisualRoot"))
+
+	_add_sign(farm_root, "🌾 CAMPO GRANO & TREBBIATRICE OGR\n100 Grano / 24h · Usa Falce [2] o Automatizza!", fc + Vector3(0.0, 2.55, 6.2), 0.0, 22, Color(1.0, 0.92, 0.50))
+
+	# 2. PIZZERIA D'ASPORTO OLTRE-PO (€ 20.000, tra Campus Einaudi e Mole Antonelliana!)
+	var takeaway_root := Node3D.new()
+	takeaway_root.name = "PizzeriaAsporto"
+	takeaway_root.position = Vector3(58.0, 0.0, 124.0)
+	street.add_child(takeaway_root)
+
+	var tsm := StyleMesh.new()
+	# Piazza antistante verso nord (Z=-5..-1 verso Campus) + edificio
+	tsm.box("concrete_light", Vector3(0.0, -0.02, -1.0), Vector3(13.0, 0.08, 12.0), {"col": true, "surface": "stone"})
+	VillageProps.add_takeaway_pizzeria_building(tsm, Vector3.ZERO, PI)
+	VillageProps.spawn_chunked_mesh_and_collisions(takeaway_root, "TakeawayPizzeriaMesh", tsm, "tile")
+
+	# Saracinesca chiusa finché il locale non viene acquistato per € 20.000
+	var shutter := MeshInstance3D.new()
+	shutter.name = "TakeawayClosedShutter"
+	var sh_sm := StyleMesh.new()
+	sh_sm.box("iron_dark", Vector3(0.0, 1.30, -3.38), Vector3(3.2, 2.5, 0.16), {"col": false})
+	shutter.mesh = sh_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	takeaway_root.add_child(shutter)
+
+	# NPC Pizzaioli alla Pizzeria d'Asporto (Lorenzo alternativa skin vs Mario trasferito da Via Po!)
+	var tk_lorenzo := _spawn_npc(takeaway_root, "TakeawayLorenzoNPC", Vector3(0.0, 0.18, 1.90), PI, TECH_OPS_SCRIPT, {
+		"shirt": "chef_coat", "pants": "pants_chino", "shoes": "shoe_black",
+		"skin": "skin_warm", "hair": "hair_dark", "hair_style": "quiff", "glasses": true
+	}, "Chef Lorenzo Rizzo\n[E] Gestione Pizzeria d'Asporto", Color(1.0, 0.78, 0.35), {
+		"station_type": "takeaway_counter",
+		"station_title": "Pizzeria d'Asporto Oltre-Po"
+	})
+	tk_lorenzo.visible = false
+
+	var tk_mario := _spawn_npc(takeaway_root, "TakeawayMarioNPC", Vector3(0.0, 0.18, 1.90), PI, TECH_OPS_SCRIPT, {
+		"custom_glb": "res://assets/characters/mario compresso_edited.glb",
+		"height": 1.74
+	}, "Mario Esposito\n★ Maestro Pizzeria d'Asporto ★", Color(1.0, 0.90, 0.35), {
+		"station_type": "takeaway_counter",
+		"station_title": "Pizzeria d'Asporto Oltre-Po"
+	})
+	tk_mario.visible = false
+
+	# Banco / Cassa interattiva davanti alla vetrina nord (accedi sia da chiuso per comprare a €20k che da aperto!)
+	_spawn_tech_ops_interactable(takeaway_root, "TakeawayCounter", Vector3(0.0, 0.95, -4.1), {
+		"station_type": "takeaway_counter",
+		"station_title": "Pizzeria d'Asporto Oltre-Po (€ 20.000)"
+	}, Vector3(2.4, 1.8, 1.4), true)
+
+	_add_sign(takeaway_root, "🍕 PIZZERIA D'ASPORTO OLTRE-PO\nInvesti € 20.000 · Assumi Pizzaiolo · Grano OGR", Vector3(0.0, 3.04, -3.72), PI, 20, Color(1.0, 0.92, 0.52))
+
+	# 3. 4 CARTELLONI PUBBLICITARI NEI BORGHI (+5 Fama cad. · 3 Giorni)
+	var bb_root := Node3D.new()
+	bb_root.name = "TakeawayBillboards"
+	street.add_child(bb_root)
+	var bb_defs := [
+		{"id": "billboard_sancarlo", "pos": Vector3(-11.4, 0.0, 21.5), "rot": PI * 0.5, "title": "Cartellone San Carlo"},
+		{"id": "billboard_parco", "pos": Vector3(-36.2, 0.0, 39.2), "rot": PI, "title": "Cartellone Parco Valentino"},
+		{"id": "billboard_valdocco", "pos": Vector3(61.8, 0.0, 28.5), "rot": PI * 0.5, "title": "Cartellone Borgo Valdocco"},
+		{"id": "billboard_mercato", "pos": Vector3(71.5, 0.0, -7.2), "rot": 0.0, "title": "Cartellone Mercato Nord"}
+	]
+	var bb_sm := StyleMesh.new()
+	for bd in bb_defs:
+		VillageProps.add_billboard_frame(bb_sm, bd["pos"], bd["rot"])
+		var b_sb := _spawn_tech_ops_interactable(bb_root, "Billboard_" + bd["id"], bd["pos"] + Vector3(0.0, 1.55, 0.0), {
+			"station_type": "takeaway_billboard",
+			"billboard_id": bd["id"],
+			"station_title": bd["title"]
+		}, Vector3(2.1, 2.2, 1.2), false)
+		var b_vis := MeshInstance3D.new()
+		b_vis.name = "ActivePosterFace"
+		var b_sm := StyleMesh.new()
+		b_sm.box("poster_orange", Vector3(0.0, 0.50, 0.11), Vector3(1.86, 1.04, 0.04))
+		b_vis.mesh = b_sm.to_mesh(Callable(VillageMaterials, "mat"))
+		b_vis.rotation.y = bd["rot"]
+		b_vis.visible = false
+		b_sb.add_child(b_vis)
+		b_sb.set("visual_root_path", NodePath("ActivePosterFace"))
+		_add_sign(b_sb, "📢 SPAZIO PUBBLICITARIO\n[E] Cartellone Pizzeria", Vector3(0.0, 0.52, 0.15).rotated(Vector3.UP, bd["rot"]), bd["rot"], 15, Color(1.0, 0.94, 0.72))
+	VillageProps.spawn_mesh_and_collisions(bb_root, "BillboardsFrameMesh", bb_sm, "metal")
+
 
 
 

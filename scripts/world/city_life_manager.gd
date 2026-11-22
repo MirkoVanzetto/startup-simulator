@@ -10,6 +10,13 @@ var _moving_cars: Array[Dictionary] = []
 var _tracked_npcs: Array[Dictionary] = []
 var _time_acc: float = 0.0
 
+var _takeaway_customer: Node3D = null
+var _takeaway_pizza_box: MeshInstance3D = null
+var _cust_wp_idx: int = 0
+var _delivery_scooter: Node3D = null
+var _scooter_wp_idx: int = 0
+var _world_sync_t: float = 0.0
+
 func setup_city_life(street: Node3D, pizzeria: Node3D = null) -> void:
 	var piz := pizzeria
 	if piz == null and street and street.get_parent():
@@ -17,11 +24,15 @@ func setup_city_life(street: Node3D, pizzeria: Node3D = null) -> void:
 	_register_standing_npcs(street, piz)
 	_spawn_walking_pedestrians()
 	_spawn_moving_traffic()
+	_spawn_takeaway_and_scooter_entities()
 
 
 func _register_standing_npcs(street: Node3D, pizzeria: Node3D) -> void:
 	var npc_defs := [
-		{"node": pizzeria.get_node_or_null("MarioNPC") if pizzeria else null, "shop_id": "pizzeria"},
+		{"node": pizzeria.get_node_or_null("MarioNPC") if pizzeria else null, "shop_id": ""},
+		{"node": pizzeria.get_node_or_null("SubstituteChefNPC") if pizzeria else null, "shop_id": ""},
+		{"node": street.find_child("TakeawayLorenzoNPC", true, false), "shop_id": ""},
+		{"node": street.find_child("TakeawayMarioNPC", true, false), "shop_id": ""},
 		{"node": street.find_child("ElenaNPC", true, false), "shop_id": "cafe"},
 		{"node": street.find_child("DavideNPC", true, false), "shop_id": "elettronica_componenti"},
 		{"node": street.find_child("BrunoNPC", true, false), "shop_id": "panificio"},
@@ -52,6 +63,7 @@ func _register_standing_npcs(street: Node3D, pizzeria: Node3D) -> void:
 		})
 
 func _spawn_walking_pedestrians() -> void:
+	# Max 2 passanti nella zona iniziale Borgo San Carlo (X:-24..24, Z:-9..42); altri quartieri ben popolati!
 	var routes := [
 		{
 			"name": "Pedestrian_SanCarlo_1",
@@ -120,10 +132,22 @@ func _spawn_walking_pedestrians() -> void:
 			"style": {"female": true, "shirt": "shirt_linen_cream", "pants": "pants_khaki", "shoes": "shoe_black", "hair": "hair_brown", "hair_style": "bob"}
 		},
 		{
-			"name": "Pedestrian_ViaDelBorgo_12",
-			"waypoints": [Vector3(-1.8, 0.0, 4.2), Vector3(-2.5, 0.0, 14.0), Vector3(2.8, 0.0, 18.0), Vector3(6.8, 0.0, 27.5), Vector3(-2.0, 0.0, 27.0), Vector3(-4.5, 0.0, 15.0), Vector3(2.2, 0.0, 5.2)],
-			"speed": 1.26,
+			"name": "Pedestrian_CampusEinaudi_12",
+			"waypoints": [Vector3(52.5, 0.0, 86.0), Vector3(52.5, 0.0, 114.0), Vector3(62.0, 0.0, 117.5), Vector3(53.5, 0.0, 100.0), Vector3(68.0, 0.0, 100.0), Vector3(53.5, 0.0, 99.0)],
+			"speed": 1.32,
 			"style": {"shirt": "shirt_ochre", "pants": "denim", "shoes": "sneaker_white", "hair": "hair_brown", "hair_style": "short"}
+		},
+		{
+			"name": "Pedestrian_CampoGrano_13",
+			"waypoints": [Vector3(75.5, 0.0, -4.0), Vector3(82.0, 0.0, -8.5), Vector3(82.0, 0.0, -15.5), Vector3(85.5, 0.0, -15.5), Vector3(82.0, 0.0, -7.5)],
+			"speed": 1.24,
+			"style": {"female": true, "shirt": "shirt_olive_sage", "pants": "pants_chino", "shoes": "shoe_black", "hair": "hair_chestnut", "hair_style": "ponytail"}
+		},
+		{
+			"name": "Pedestrian_OltrePoCampus_14",
+			"waypoints": [Vector3(52.0, 0.0, 78.5), Vector3(56.0, 0.0, 88.0), Vector3(51.5, 0.0, 112.0), Vector3(49.5, 0.0, 95.0)],
+			"speed": 1.38,
+			"style": {"shirt": "hoodie_teal", "pants": "pants_charcoal", "shoes": "sneaker_white", "hair": "hair_blonde", "hair_style": "short", "glasses": true}
 		}
 	]
 
@@ -164,6 +188,29 @@ func _spawn_walking_pedestrians() -> void:
 			"step_count": 0,
 			"seed": _pedestrians.size()
 		})
+
+func _spawn_takeaway_and_scooter_entities() -> void:
+	_takeaway_customer = Node3D.new()
+	_takeaway_customer.name = "TakeawayCustomer_Pizza"
+	_takeaway_customer.position = Vector3(58.0, 0.0, 118.2)
+	add_child(_takeaway_customer)
+	VillageProps.add_npc_model(_takeaway_customer, {
+		"shirt": "sweater_terracotta", "pants": "denim", "shoes": "sneaker_white",
+		"hair": "hair_dark", "hair_style": "short"
+	})
+	_takeaway_pizza_box = MeshInstance3D.new()
+	_takeaway_pizza_box.name = "PizzaBoxHeld"
+	_takeaway_pizza_box.mesh = VillageProps.add_pizza_box_mesh()
+	_takeaway_pizza_box.position = Vector3(0.0, 1.02, 0.34)
+	_takeaway_customer.add_child(_takeaway_pizza_box)
+	_takeaway_customer.visible = false
+	var tcust_anim: AnimationPlayer = _takeaway_customer.find_child("AnimationPlayer", true, false)
+	if tcust_anim and tcust_anim.has_animation("Walk"):
+		tcust_anim.play("Walk")
+
+	_delivery_scooter = VillageProps.add_delivery_scooter(self)
+	_delivery_scooter.position = Vector3(55.0, 0.0, 116.0)
+	_delivery_scooter.visible = false
 
 func _spawn_moving_traffic() -> void:
 	# Traffico automobilistico limitato alla strada a due corsie di Viale Lungo Po
@@ -236,6 +283,7 @@ func _process(delta: float) -> void:
 	_update_standing_npcs(delta)
 	_update_pedestrians(delta)
 	_update_moving_cars(delta)
+	_update_takeaway_and_scooter(delta)
 
 func _update_standing_npcs(delta: float) -> void:
 	var player_pos: Vector3 = GameManager.player_node.global_position if is_instance_valid(GameManager.player_node) else Vector3(0, 0, -999)
@@ -366,3 +414,91 @@ func _update_moving_cars(delta: float) -> void:
 			for w in (c["wheels"] as Array):
 				if is_instance_valid(w):
 					(w as Node3D).rotate_x(wheel_spin)
+
+func _update_takeaway_and_scooter(delta: float) -> void:
+	if not is_instance_valid(TechOpsManager):
+		return
+	var active_service: bool = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id != "" and not TechOpsManager.is_pizzaiolo_on_strike() and TechOpsManager.takeaway_grain >= 0.5
+	if is_instance_valid(_takeaway_customer):
+		_takeaway_customer.visible = active_service
+		if active_service:
+			var cust_wps: Array[Vector3] = [
+				Vector3(58.0, 0.0, 118.4),
+				Vector3(54.0, 0.0, 114.5),
+				Vector3(50.5, 0.0, 95.0),
+				Vector3(52.0, 0.0, 81.0),
+				Vector3(56.0, 0.0, 114.5)
+			]
+			var tgt: Vector3 = cust_wps[_cust_wp_idx]
+			var delta_v := tgt - _takeaway_customer.position
+			delta_v.y = 0.0
+			var d := delta_v.length()
+			if d <= 1.35 * delta + 0.08:
+				_takeaway_customer.position = Vector3(tgt.x, 0.0, tgt.z)
+				_cust_wp_idx = (_cust_wp_idx + 1) % cust_wps.size()
+			else:
+				var dir := delta_v / d
+				_takeaway_customer.rotation.y = lerp_angle(_takeaway_customer.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 8.0))
+				_takeaway_customer.position += dir * minf(d, 1.35 * delta)
+			if is_instance_valid(_takeaway_pizza_box):
+				# Mostra cartone pizza mentre il cliente esce dalla pizzeria e passeggia con l'ordine!
+				_takeaway_pizza_box.visible = (_cust_wp_idx >= 1 and _cust_wp_idx <= 3)
+
+	var app_rider_active: bool = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_app_done
+	if is_instance_valid(_delivery_scooter):
+		_delivery_scooter.visible = app_rider_active
+		if app_rider_active:
+			var sc_wps: Array[Vector3] = [
+				Vector3(54.5, 0.0, 116.5),
+				Vector3(52.0, 0.0, 84.0),
+				Vector3(52.0, 0.0, 58.0),
+				Vector3(16.0, 0.0, 58.0),
+				Vector3(52.0, 0.0, 58.0),
+				Vector3(52.0, 0.0, 84.0)
+			]
+			var stgt: Vector3 = sc_wps[_scooter_wp_idx]
+			var sdiff := stgt - _delivery_scooter.position
+			sdiff.y = 0.0
+			var sd := sdiff.length()
+			var sspd := 6.8
+			if sd <= sspd * delta + 0.15:
+				_delivery_scooter.position = Vector3(stgt.x, 0.0, stgt.z)
+				_scooter_wp_idx = (_scooter_wp_idx + 1) % sc_wps.size()
+			else:
+				var sdir := sdiff / sd
+				_delivery_scooter.rotation.y = lerp_angle(_delivery_scooter.rotation.y, atan2(sdir.x, sdir.z), minf(1.0, delta * 7.5))
+				_delivery_scooter.position += sdir * minf(sd, sspd * delta)
+
+	_sync_v21_world_entities()
+
+func _sync_v21_world_entities() -> void:
+	var root := get_tree().root if get_tree() else null
+	if root == null or not is_instance_valid(TechOpsManager):
+		return
+	var mario_moved: bool = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id == "mario"
+	var pre_mario_contract: bool = not (is_instance_valid(ContractManager) and ContractManager.is_contract_completed("pizzeria_da_mario"))
+	var piz_open: bool = pre_mario_contract or (ShopManager.is_shop_open("pizzeria") if is_instance_valid(ShopManager) else true)
+	var orig_piz := root.find_child("Pizzeria", true, false) as Node3D
+	if orig_piz:
+		var m_old := orig_piz.get_node_or_null("MarioNPC") as Node3D
+		var m_sub := orig_piz.get_node_or_null("SubstituteChefNPC") as Node3D
+		if m_old:
+			m_old.visible = piz_open and (not mario_moved)
+		if m_sub:
+			m_sub.visible = piz_open and mario_moved
+	var tk_piz := root.find_child("PizzeriaAsporto", true, false) as Node3D
+	if tk_piz:
+		var sh := tk_piz.get_node_or_null("TakeawayClosedShutter") as Node3D
+		var tkm := tk_piz.get_node_or_null("TakeawayMarioNPC") as Node3D
+		var tkl := tk_piz.get_node_or_null("TakeawayLorenzoNPC") as Node3D
+		if sh:
+			sh.visible = not TechOpsManager.takeaway_owned
+		if tkm:
+			tkm.visible = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id == "mario"
+		if tkl:
+			tkl.visible = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id == "lorenzo"
+	var crops := root.find_child("WheatCropsVisual", true, false) as Node3D
+	if crops:
+		var ratio := clampf(TechOpsManager.wheat_ready / 100.0, 0.12, 1.0)
+		crops.scale = Vector3(1.0, lerpf(0.28, 1.0, ratio), 1.0)
+

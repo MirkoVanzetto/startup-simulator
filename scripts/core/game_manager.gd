@@ -133,6 +133,14 @@ func get_recommended_quest_poi_id() -> String:
 					return "lab_droni"
 				"expand_departments":
 					return "incubatore_i3p"
+				"tech_giant":
+					if not TechOpsManager.takeaway_owned:
+						return "pizzeria_asporto"
+					if not TechOpsManager.drone_wheat_route_built:
+						return "campo_grano"
+					return "pizzeria_asporto"
+				"torino_master":
+					return "pizzeria_asporto"
 		return "coworking_ogr"
 	if company_tier == 2 and is_instance_valid(TechOpsManager) and (TechOpsManager.science_points < 25 or TechOpsManager.uni_connections < 1):
 		return "campus_einaudi"

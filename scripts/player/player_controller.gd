@@ -78,6 +78,11 @@ var _bike_signal_bound: bool = false
 enum PickaxeSwingPhase { IDLE, WINDUP, STRIKE, RECOIL, RECOVER }
 var _tool_rig: Node3D = null
 var _arm_pivot: Node3D = null
+var _scythe_rig: Node3D = null
+var _scythe_arm_pivot: Node3D = null
+var _drone_rig: Node3D = null
+var _drone_pivot: Node3D = null
+var _drone_hover_t: float = 0.0
 var _tool_signal_bound: bool = false
 var _pickaxe_phase: int = PickaxeSwingPhase.IDLE
 var _pickaxe_phase_t: float = 0.0
@@ -86,6 +91,7 @@ var _pickaxe_bob_t: float = 0.0
 var _pickaxe_cam_kick: float = 0.0
 const PICKAXE_REST_POS := Vector3(0.32, -0.27, -0.45)
 const PICKAXE_REST_ROT := Vector3(-0.12, 0.14, 0.06)
+const SCYTHE_REST_ROT := Vector3(-0.16, 0.22, -0.18)
 
 func _ensure_phone_rig() -> void:
 	if _phone_rig == null or not is_instance_valid(_phone_rig):
@@ -285,17 +291,36 @@ func _ensure_tool_rig() -> void:
 			if _tool_rig == null:
 				_tool_rig = VillageProps.add_first_person_pickaxe_rig(cam_node)
 			_arm_pivot = _tool_rig.get_node_or_null("ArmPivot") as Node3D
+	if camera != null and (_scythe_rig == null or not is_instance_valid(_scythe_rig)):
+		_scythe_rig = camera.get_node_or_null("FirstPersonScytheRig") as Node3D
+		if _scythe_rig == null:
+			_scythe_rig = VillageProps.add_first_person_scythe_rig(camera)
+		_scythe_arm_pivot = _scythe_rig.get_node_or_null("ArmPivot") as Node3D
+	if camera != null and (_drone_rig == null or not is_instance_valid(_drone_rig)):
+		_drone_rig = camera.get_node_or_null("FirstPersonDroneRig") as Node3D
+		if _drone_rig == null:
+			_drone_rig = VillageProps.add_first_person_drone_rig(camera)
+		_drone_pivot = _drone_rig.get_node_or_null("DronePivot") as Node3D
 	if not _tool_signal_bound and is_instance_valid(EventBus):
 		EventBus.tech_ops_updated.connect(_sync_tool_rig_visibility)
 		EventBus.vehicle_changed.connect(func(_v): _sync_tool_rig_visibility())
+		if EventBus.has_signal("held_tool_changed"):
+			EventBus.held_tool_changed.connect(func(_tid): _sync_tool_rig_visibility())
 		_tool_signal_bound = true
 	_sync_tool_rig_visibility()
 
 func _sync_tool_rig_visibility() -> void:
-	var show_rig := (not _phone_open) and is_instance_valid(TechOpsManager) and TechOpsManager.is_pickaxe_equipped() and GameManager.current_state == GameManager.GameState.FIRST_PERSON
+	var in_fp := (not _phone_open) and is_instance_valid(TechOpsManager) and GameManager.current_state == GameManager.GameState.FIRST_PERSON
+	var show_rig := in_fp and TechOpsManager.is_pickaxe_equipped()
+	var show_scythe := in_fp and TechOpsManager.is_scythe_equipped()
+	var show_drone := in_fp and TechOpsManager.is_drone_held()
 	if _tool_rig and is_instance_valid(_tool_rig):
 		_tool_rig.visible = show_rig
-	if not show_rig and _pickaxe_phase != PickaxeSwingPhase.IDLE:
+	if _scythe_rig and is_instance_valid(_scythe_rig):
+		_scythe_rig.visible = show_scythe
+	if _drone_rig and is_instance_valid(_drone_rig):
+		_drone_rig.visible = show_drone
+	if not (show_rig or show_scythe) and _pickaxe_phase != PickaxeSwingPhase.IDLE:
 		_pickaxe_phase = PickaxeSwingPhase.IDLE
 		_pickaxe_phase_t = 0.0
 		_pickaxe_strike_fired = false
@@ -310,7 +335,7 @@ func _sync_tool_rig_visibility() -> void:
 func trigger_pickaxe_swing() -> bool:
 	if GameManager.current_state != GameManager.GameState.FIRST_PERSON or _phone_open:
 		return false
-	if not is_instance_valid(TechOpsManager) or not TechOpsManager.is_pickaxe_equipped():
+	if not is_instance_valid(TechOpsManager) or (not TechOpsManager.is_pickaxe_equipped() and not TechOpsManager.is_scythe_equipped()):
 		return false
 	if _pickaxe_phase != PickaxeSwingPhase.IDLE:
 		return false
@@ -321,7 +346,13 @@ func trigger_pickaxe_swing() -> bool:
 	return true
 
 func _update_pickaxe_swing(delta: float) -> void:
-	if _tool_rig == null or not is_instance_valid(_tool_rig) or not _tool_rig.visible:
+	if _drone_rig and is_instance_valid(_drone_rig) and _drone_rig.visible and _drone_pivot and is_instance_valid(_drone_pivot):
+		_drone_hover_t += delta * 2.8
+		_drone_pivot.position = Vector3(0.24, -0.20 + sin(_drone_hover_t) * 0.012, -0.42)
+		_drone_pivot.rotation = Vector3(0.18 + sin(_drone_hover_t * 0.7) * 0.03, -0.35, -0.05 + cos(_drone_hover_t * 0.85) * 0.03)
+	var tool_vis := _tool_rig != null and is_instance_valid(_tool_rig) and _tool_rig.visible
+	var scythe_vis := _scythe_rig != null and is_instance_valid(_scythe_rig) and _scythe_rig.visible
+	if not tool_vis and not scythe_vis:
 		return
 	if _arm_pivot == null or not is_instance_valid(_arm_pivot):
 		return
@@ -396,6 +427,9 @@ func _update_pickaxe_swing(delta: float) -> void:
 	if is_instance_valid(camera):
 		camera.rotation.x = _pickaxe_cam_kick
 		camera.rotation.z = _pickaxe_cam_kick * 0.45
+	if scythe_vis and _scythe_arm_pivot and is_instance_valid(_scythe_arm_pivot):
+		_scythe_arm_pivot.position = _arm_pivot.position
+		_scythe_arm_pivot.rotation = _arm_pivot.rotation
 
 func _perform_pickaxe_strike_raycast() -> void:
 	if not is_instance_valid(camera):
@@ -577,6 +611,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				TechOpsManager.toggle_pickaxe_equipped()
 				_sync_tool_rig_visibility()
 				return
+		elif kev.keycode == KEY_2 and is_instance_valid(TechOpsManager):
+			if TechOpsManager.has_scythe:
+				TechOpsManager.toggle_scythe_equipped()
+				_sync_tool_rig_visibility()
+				return
+		elif kev.keycode == KEY_3 and is_instance_valid(TechOpsManager):
+			if TechOpsManager.can_hold_drone():
+				TechOpsManager.toggle_drone_held()
+				_sync_tool_rig_visibility()
+				return
 
 	# Mouse sempre libero per guardare in giro anche con telefono in mano; Click Sx conferma/scatta, Click Dx torna indietro
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -599,9 +643,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _phone_open and (event is InputEventMouseButton):
 			return
 		if not _phone_open and event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			if is_instance_valid(TechOpsManager) and TechOpsManager.is_pickaxe_equipped():
+			if is_instance_valid(TechOpsManager) and (TechOpsManager.is_pickaxe_equipped() or TechOpsManager.is_scythe_equipped()):
 				var st_val = current_target.get("station_type") if current_target != null else null
-				if current_target == null or str(st_val) == "extraction_node":
+				if current_target == null or str(st_val) in ["extraction_node", "wheat_plot"]:
 					trigger_pickaxe_swing()
 					return
 		if current_target != null:

@@ -114,6 +114,16 @@ func _connect_signals() -> void:
 			EventBus.campus_updated.connect(refresh_all)
 		if EventBus.has_signal("science_points_changed"):
 			EventBus.science_points_changed.connect(func(_sp, _d, _r): refresh_all())
+		if EventBus.has_signal("takeaway_updated"):
+			EventBus.takeaway_updated.connect(refresh_all)
+		if EventBus.has_signal("wheat_farm_updated"):
+			EventBus.wheat_farm_updated.connect(refresh_all)
+		if EventBus.has_signal("timed_jobs_updated"):
+			EventBus.timed_jobs_updated.connect(refresh_all)
+		if EventBus.has_signal("held_tool_changed"):
+			EventBus.held_tool_changed.connect(func(_tid): refresh_all())
+		if EventBus.has_signal("operational_alert"):
+			EventBus.operational_alert.connect(func(_id, _t, _d, _sev): refresh_all())
 		EventBus.contract_updated.connect(func(_id, _st): refresh_all())
 		EventBus.contract_completed.connect(func(_id, _r, _rep): refresh_all())
 
@@ -178,7 +188,8 @@ func _process(delta: float) -> void:
 		_update_status_bar()
 		var live_sprint := current_page == "sprint" and is_instance_valid(TechOpsManager) and TechOpsManager.bike_sprint_active
 		var live_poste := current_page == "poste" and is_instance_valid(TechOpsManager) and not TechOpsManager.active_poste_express.is_empty()
-		if live_sprint or live_poste:
+		var live_jobs := current_page == "takeaway_farm" and is_instance_valid(TechOpsManager) and not TechOpsManager.active_timed_jobs.is_empty()
+		if live_sprint or live_poste or live_jobs:
 			_rebuild_page()
 
 func _build_ui() -> void:
@@ -440,6 +451,10 @@ func _rebuild_page() -> void:
 			_build_sprint_page()
 		"stats":
 			_build_stats_page()
+		"takeaway_farm":
+			_build_takeaway_farm_page()
+		"external_staff":
+			_build_external_staff_page()
 	_highlight_focus()
 
 func _collect_phone_mails() -> Array[Dictionary]:
@@ -516,7 +531,8 @@ func _build_home_page() -> void:
 	var rc := TechOpsManager.research_credits if is_instance_valid(TechOpsManager) else 0
 	var bal := EconomyManager.balance if is_instance_valid(EconomyManager) else 0.0
 
-	var summary := _make_card(Color(0.09, 0.15, 0.26), Color(0.28, 0.72, 1.0, 0.85))
+	var alerts: Array[Dictionary] = TechOpsManager.get_operational_alerts() if is_instance_valid(TechOpsManager) else []
+	var summary := _make_card(Color(0.09, 0.15, 0.26), Color(0.98, 0.42, 0.30, 0.92) if alerts.size() > 0 else Color(0.28, 0.72, 1.0, 0.85))
 	var sv := VBoxContainer.new()
 	sv.add_theme_constant_override("separation", 4)
 	summary.add_child(sv)
@@ -525,6 +541,10 @@ func _build_home_page() -> void:
 		var a_id := TechOpsManager.active_campus_aula
 		var exam_str := "Esame pronto!" if TechOpsManager.is_exam_ready_today() else ("Lezione Aula %d" % a_id)
 		sv.add_child(_make_lbl("🎓 Campus: %s   |   📷 Foto: %d/%d" % [exam_str, TechOpsManager.photo_album.size(), TechOpsManager.PHOTO_LANDMARK_ORDER.size()], 14, Color(0.70, 0.92, 1.0)))
+		if alerts.size() > 0:
+			sv.add_child(_make_lbl("⚠ %d ALLERT%s: %s" % [alerts.size(), "A" if alerts.size() == 1 else "E", str(alerts[0].get("title", "Controlla Pizzeria/Staff"))], 13, Color(1.0, 0.62, 0.48)))
+		elif TechOpsManager.active_timed_jobs.size() > 0:
+			sv.add_child(_make_lbl("⏱ %d lavor%s in corso (3–6h)" % [TechOpsManager.active_timed_jobs.size(), "o" if TechOpsManager.active_timed_jobs.size() == 1 else "i"], 13, Color(0.62, 0.95, 0.82)))
 	_content_box.add_child(summary)
 
 	var grid := GridContainer.new()
@@ -537,20 +557,34 @@ func _build_home_page() -> void:
 	var photo_cnt := TechOpsManager.photo_album.size() if is_instance_valid(TechOpsManager) else 0
 	var photo_tot := TechOpsManager.PHOTO_LANDMARK_ORDER.size() if is_instance_valid(TechOpsManager) else 9
 	var van_step := TechOpsManager.poste_van_step if is_instance_valid(TechOpsManager) else 0
+	var pizz_sub := "Da comprare €20k"
+	if is_instance_valid(TechOpsManager) and TechOpsManager.takeaway_owned:
+		pizz_sub = "Fama %d/200%s" % [TechOpsManager.get_takeaway_fame(), (" · ⚠" if alerts.size() > 0 else "")]
+	var ext_rows: Array[Dictionary] = TechOpsManager.get_external_staff_rows() if is_instance_valid(TechOpsManager) else []
+	var ext_hired := 0
+	var ext_strike := 0
+	for r in ext_rows:
+		if bool(r.get("hired", false)):
+			ext_hired += 1
+		if bool(r.get("on_strike", false)):
+			ext_strike += 1
+	var ext_sub := "%d attivi · ✊%d" % [ext_hired, ext_strike] if ext_strike > 0 else "%d attivi" % ext_hired
 	var apps := [
 		{"id": "mail", "label": "✉ MAIL\n%d messaggi" % mail_cnt, "bg": Color(0.14, 0.36, 0.68), "fbg": Color(0.20, 0.48, 0.88)},
 		{"id": "camera", "label": "📷 FOTO LIVE\n%d/%d Scatti" % [photo_cnt, photo_tot], "bg": Color(0.58, 0.22, 0.48), "fbg": Color(0.76, 0.30, 0.64)},
 		{"id": "campus", "label": "🎓 CAMPUS\n🧪 %d SP" % sp, "bg": Color(0.14, 0.46, 0.62), "fbg": Color(0.20, 0.62, 0.82)},
 		{"id": "contacts", "label": "👥 CONTATTI\n%d numeri" % CONTACTS.size(), "bg": Color(0.14, 0.48, 0.36), "fbg": Color(0.20, 0.66, 0.50)},
 		{"id": "poste", "label": "📮 POSTE EV\nVan %d/6" % van_step, "bg": Color(0.62, 0.44, 0.12), "fbg": Color(0.80, 0.58, 0.18)},
-		{"id": "sprint", "label": "🚲 BICI & PRO\nSprint / Stats", "bg": Color(0.28, 0.24, 0.56), "fbg": Color(0.40, 0.36, 0.78)}
+		{"id": "sprint", "label": "🚲 BICI & PRO\nSprint / Stats", "bg": Color(0.28, 0.24, 0.56), "fbg": Color(0.40, 0.36, 0.78)},
+		{"id": "takeaway_farm", "label": "🍕 PIZZERIA & FARM\n%s" % pizz_sub, "bg": Color(0.62, 0.28, 0.14), "fbg": Color(0.82, 0.38, 0.18)},
+		{"id": "external_staff", "label": "🧑‍🍳 STAFF EST.\n%s" % ext_sub, "bg": Color(0.44, 0.26, 0.14) if ext_strike == 0 else Color(0.64, 0.14, 0.14), "fbg": Color(0.62, 0.38, 0.20) if ext_strike == 0 else Color(0.84, 0.20, 0.20)}
 	]
 	for app in apps:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(162, 98)
+		btn.custom_minimum_size = Vector2(162, 92)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.text = str(app["label"])
-		btn.add_theme_font_size_override("font_size", 17)
+		btn.add_theme_font_size_override("font_size", 16)
 		_apply_button_styles(btn, app["bg"], app["fbg"], Color(1, 1, 1, 0.28), 14)
 		var aid := str(app["id"])
 		btn.pressed.connect(func():
@@ -766,6 +800,291 @@ func _build_camera_page() -> void:
 			)
 			_content_box.add_child(b)
 			_list_buttons.append(b)
+
+func _build_takeaway_farm_page() -> void:
+	_page_title_lbl.text = "🍕 PIZZERIA & CAMPO GRANO"
+	if not is_instance_valid(TechOpsManager):
+		return
+
+	var alerts := TechOpsManager.get_operational_alerts()
+	if alerts.size() > 0:
+		var al_card := _make_card(Color(0.24, 0.08, 0.08), Color(1.0, 0.36, 0.28))
+		var av := VBoxContainer.new()
+		av.add_theme_constant_override("separation", 4)
+		al_card.add_child(av)
+		av.add_child(_make_lbl("⚠ ALLERTE OPERATIVE (%d)" % alerts.size(), 16, Color(1.0, 0.65, 0.45)))
+		for al in alerts:
+			av.add_child(_make_lbl("• %s: %s" % [str(al.get("title", "")), str(al.get("detail", ""))], 13, Color(1.0, 0.90, 0.88)))
+		_content_box.add_child(al_card)
+
+	var p_card := _make_card(Color(0.14, 0.11, 0.08), Color(0.96, 0.60, 0.22))
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 5)
+	p_card.add_child(pv)
+	if not TechOpsManager.takeaway_owned:
+		pv.add_child(_make_lbl("🍕 Pizzeria d'Asporto Oltre-Po (In Vendita)", 16, Color(1.0, 0.90, 0.50)))
+		pv.add_child(_make_lbl("Prezzo: € 20.000 · Rendita passiva € 24–45/h (scalata Fama 0–200) tra Campus Einaudi e Mole.", 14, Color(0.90, 0.92, 0.96)))
+		_content_box.add_child(p_card)
+
+		var buy_b := Button.new()
+		buy_b.custom_minimum_size = Vector2(0, 48)
+		buy_b.text = "💰 Acquista Pizzeria (€ 20.000)"
+		buy_b.add_theme_font_size_override("font_size", 16)
+		_apply_button_styles(buy_b, Color(0.56, 0.30, 0.10), Color(0.78, 0.42, 0.14))
+		buy_b.pressed.connect(func():
+			if TechOpsManager.buy_takeaway_pizzeria():
+				_rebuild_page()
+		)
+		_content_box.add_child(buy_b)
+		_list_buttons.append(buy_b)
+	else:
+		var fbd := TechOpsManager.get_takeaway_fame_breakdown()
+		var chef_lbl := "Nessun pizzaiolo"
+		if TechOpsManager.takeaway_pizzaiolo_id == "mario":
+			chef_lbl = "Mario Esposito (€45/h)"
+		elif TechOpsManager.takeaway_pizzaiolo_id == "lorenzo":
+			chef_lbl = "Lorenzo (€24/h)"
+		if TechOpsManager.is_pizzaiolo_on_strike():
+			chef_lbl += " ✊ SCIOPERO!"
+		pv.add_child(_make_lbl("🍕 Pizzeria d'Asporto · Fama %d/200 (x%.2f)" % [int(fbd["total"]), float(fbd["mult"])], 16, Color(1.0, 0.90, 0.45)))
+		pv.add_child(_make_lbl("👨‍🍳 Chef: %s · Incasso: € %.2f/h\n🌾 Farina: %.0f / %.0f (80/giorno)\n📦 Cartelli: %d/4 (+%d) · Web +%d · App +%d · Spot +%d\n💰 Incassato: € %.0f · Serviti: %d · Persi: %d" % [
+			chef_lbl,
+			TechOpsManager.get_takeaway_effective_hourly_income(),
+			TechOpsManager.takeaway_grain,
+			TechOpsManager.TAKEAWAY_GRAIN_MAX,
+			int(fbd["poster_count"]),
+			int(fbd["posters"]),
+			int(fbd["website"]),
+			int(fbd["app"]),
+			int(fbd["radio"]),
+			TechOpsManager.total_takeaway_earned,
+			TechOpsManager.takeaway_customers_served,
+			TechOpsManager.takeaway_customers_unsatisfied
+		], 13, Color(0.92, 0.95, 1.0)))
+		_content_box.add_child(p_card)
+
+	var gps_pizz := Button.new()
+	gps_pizz.custom_minimum_size = Vector2(0, 44)
+	gps_pizz.text = "⚑ GPS → Pizzeria d'Asporto Oltre-Po"
+	gps_pizz.add_theme_font_size_override("font_size", 15)
+	_apply_button_styles(gps_pizz, Color(0.42, 0.24, 0.12), Color(0.62, 0.36, 0.18))
+	gps_pizz.pressed.connect(func():
+		if is_instance_valid(GameManager):
+			GameManager.set_waypoint("pizzeria_asporto", "Pizzeria d'Asporto Oltre-Po", Vector3(58.0, 0.0, 124.0))
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_success()
+	)
+	_content_box.add_child(gps_pizz)
+	_list_buttons.append(gps_pizz)
+
+	var staff_jump := Button.new()
+	staff_jump.custom_minimum_size = Vector2(0, 44)
+	staff_jump.text = "🧑‍🍳 Apri App Staff Esterno (Pizzaiolo / Rider)"
+	staff_jump.add_theme_font_size_override("font_size", 15)
+	_apply_button_styles(staff_jump, Color(0.28, 0.20, 0.14), Color(0.46, 0.32, 0.20))
+	staff_jump.pressed.connect(func(): open_page("external_staff"))
+	_content_box.add_child(staff_jump)
+	_list_buttons.append(staff_jump)
+
+	# Campo Grano OGR & Strumenti in mano
+	var f_card := _make_card(Color(0.08, 0.16, 0.11), Color(0.55, 0.88, 0.32))
+	var fv := VBoxContainer.new()
+	fv.add_theme_constant_override("separation", 4)
+	f_card.add_child(fv)
+	fv.add_child(_make_lbl("🌾 Campo Grano OGR (dietro Mercato)", 16, Color(0.84, 1.0, 0.56)))
+	fv.add_child(_make_lbl("Maturo: %.0f/100 (100/24h) · In mano: %d/%d\nSilo Campo: %.0f · Trebbiatrice: %s · Rotta Drone: %s" % [
+		TechOpsManager.wheat_ready,
+		TechOpsManager.carried_grain,
+		TechOpsManager.CARRIED_GRAIN_MAX,
+		TechOpsManager.field_silo_grain,
+		("✔" if TechOpsManager.wheat_harvester_built else "Da sviluppare"),
+		("✔" if TechOpsManager.drone_wheat_route_built else "Prendi Drone [3] al campo!")
+	], 13, Color(0.90, 0.96, 0.90)))
+	_content_box.add_child(f_card)
+
+	var gps_field := Button.new()
+	gps_field.custom_minimum_size = Vector2(0, 44)
+	gps_field.text = "⚑ GPS → Campo Grano (Dietro Mercato OGR)"
+	gps_field.add_theme_font_size_override("font_size", 15)
+	_apply_button_styles(gps_field, Color(0.14, 0.34, 0.18), Color(0.22, 0.52, 0.28))
+	gps_field.pressed.connect(func():
+		if is_instance_valid(GameManager):
+			GameManager.set_waypoint("campo_grano", "Campo Grano OGR", Vector3(82.0, 0.0, -23.0))
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_success()
+	)
+	_content_box.add_child(gps_field)
+	_list_buttons.append(gps_field)
+
+	if TechOpsManager.has_scythe:
+		var sc_b := Button.new()
+		sc_b.custom_minimum_size = Vector2(0, 42)
+		sc_b.text = "🌾 Falce [2]: " + ("IN MANO ✔ (Riponi)" if TechOpsManager.is_scythe_equipped() else "Riposta (Impugna)")
+		sc_b.add_theme_font_size_override("font_size", 14)
+		_apply_button_styles(sc_b, Color(0.18, 0.30, 0.16), Color(0.28, 0.48, 0.24))
+		sc_b.pressed.connect(func(): TechOpsManager.toggle_scythe_equipped())
+		_content_box.add_child(sc_b)
+		_list_buttons.append(sc_b)
+
+	if TechOpsManager.can_hold_drone():
+		var dr_b := Button.new()
+		dr_b.custom_minimum_size = Vector2(0, 42)
+		dr_b.text = "🚁 Drone TO-MK1 [3]: " + ("IN MANO ✔ (Riponi)" if TechOpsManager.is_drone_held() else "Nello zaino (Impugna)")
+		dr_b.add_theme_font_size_override("font_size", 14)
+		_apply_button_styles(dr_b, Color(0.14, 0.28, 0.42), Color(0.22, 0.44, 0.68))
+		dr_b.pressed.connect(func(): TechOpsManager.toggle_drone_held())
+		_content_box.add_child(dr_b)
+		_list_buttons.append(dr_b)
+
+	# Progetti a Tempo (3-6h) & Ricambi raccolti da NPC
+	var jobs_card := _make_card(Color(0.08, 0.13, 0.22), Color(0.32, 0.78, 1.0))
+	var jv := VBoxContainer.new()
+	jv.add_theme_constant_override("separation", 4)
+	jobs_card.add_child(jv)
+	jv.add_child(_make_lbl("⏱ PROGETTI A TEMPO (3–6h) & RICAMBI (%d/%d)" % [TechOpsManager.collected_parts.size(), TechOpsManager.FIELD_PARTS.size()], 15, Color(0.65, 0.92, 1.0)))
+	for pid_k in TechOpsManager.FIELD_PARTS.keys():
+		var pinfo: Dictionary = TechOpsManager.FIELD_PARTS[pid_k]
+		var got := TechOpsManager.has_part(str(pid_k))
+		var p_from := str(pinfo.get("source", pinfo.get("npc", "Torino")))
+		jv.add_child(_make_lbl("%s %s (%s)" % [("✔" if got else "☐"), str(pinfo.get("name", pid_k)), p_from], 12, Color(0.55, 0.96, 0.72) if got else Color(0.84, 0.88, 0.96)))
+	_content_box.add_child(jobs_card)
+
+	for job in TechOpsManager.get_timed_jobs_list():
+		var jid := str(job["id"])
+		var jb := Button.new()
+		jb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		jb.custom_minimum_size = Vector2(0, 44)
+		jb.add_theme_font_size_override("font_size", 13)
+		if bool(job["done"]):
+			jb.text = "✔ %s (Completato)" % str(job["title"])
+			_apply_button_styles(jb, Color(0.10, 0.24, 0.18), Color(0.16, 0.36, 0.26))
+		elif bool(job["active"]):
+			var rem_m := int(job["remaining_mins"])
+			jb.text = "⏳ %s (%dh %02dm · %d%%)" % [str(job["title"]), rem_m / 60, rem_m % 60, int(roundf(float(job["progress"]) * 100.0))]
+			_apply_button_styles(jb, Color(0.18, 0.26, 0.42), Color(0.26, 0.38, 0.60))
+		else:
+			var tot_h := float(job["total_mins"]) / 60.0
+			jb.text = "▶ Avvia %s (%.1fh)" % [str(job["title"]), tot_h]
+			_apply_button_styles(jb, Color(0.12, 0.20, 0.34), Color(0.20, 0.34, 0.56))
+		jb.pressed.connect(func():
+			if TechOpsManager.start_timed_project(jid):
+				_rebuild_page()
+		)
+		_content_box.add_child(jb)
+		_list_buttons.append(jb)
+
+func _build_external_staff_page() -> void:
+	_page_title_lbl.text = "🧑‍🍳 STAFF ESTERNO (OPERATIVO)"
+	if not is_instance_valid(TechOpsManager):
+		return
+
+	var info_card := _make_card(Color(0.10, 0.14, 0.22), Color(0.88, 0.62, 0.28))
+	var iv := VBoxContainer.new()
+	iv.add_theme_constant_override("separation", 4)
+	info_card.add_child(iv)
+	iv.add_child(_make_lbl("Gestione Personale Esterno (Separato dal Team Tech)", 15, Color(1.0, 0.90, 0.55)))
+	iv.add_child(_make_lbl("Se gli stipendi restano non pagati per >2 giorni il dipendente entra in sciopero e la Fama cala!", 13, Color(0.86, 0.92, 0.98)))
+	_content_box.add_child(info_card)
+
+	var alerts := TechOpsManager.get_operational_alerts()
+	if alerts.size() > 0:
+		var al_card := _make_card(Color(0.24, 0.08, 0.08), Color(1.0, 0.35, 0.30))
+		var av := VBoxContainer.new()
+		av.add_theme_constant_override("separation", 3)
+		al_card.add_child(av)
+		for al in alerts:
+			av.add_child(_make_lbl("⚠ %s: %s" % [str(al.get("title", "")), str(al.get("detail", ""))], 12, Color(1.0, 0.88, 0.85)))
+		_content_box.add_child(al_card)
+
+	var rows := TechOpsManager.get_external_staff_rows()
+	var total_unpaid := 0
+	for r in rows:
+		if bool(r.get("hired", false)):
+			total_unpaid += int(r.get("unpaid_days", 0))
+	if total_unpaid > 0:
+		var pay_all := Button.new()
+		pay_all.custom_minimum_size = Vector2(0, 48)
+		pay_all.text = "💶 SALDA TUTTI GLI ARRETRATI"
+		pay_all.add_theme_font_size_override("font_size", 16)
+		_apply_button_styles(pay_all, Color(0.68, 0.16, 0.16), Color(0.88, 0.24, 0.24))
+		pay_all.pressed.connect(func():
+			TechOpsManager.pay_all_external_arrears()
+			_rebuild_page()
+		)
+		_content_box.add_child(pay_all)
+		_list_buttons.append(pay_all)
+
+	for row in rows:
+		var sid := str(row["id"])
+		var hired := bool(row["hired"])
+		var strike := bool(row["on_strike"])
+		var unpaid := int(row["unpaid_days"])
+		var wage := float(row["wage"])
+
+		var card_bg := Color(0.24, 0.09, 0.09) if strike else (Color(0.09, 0.20, 0.15) if hired else Color(0.10, 0.14, 0.22))
+		var card_br := Color(1.0, 0.30, 0.26) if strike else (Color(0.34, 0.92, 0.56) if hired else Color(0.45, 0.62, 0.85, 0.55))
+		var c := _make_card(card_bg, card_br)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 5)
+		c.add_child(v)
+
+		var status_tag := "NON ASSUNTO"
+		if strike:
+			status_tag = "✊ IN SCIOPERO! (%d gg scoperti)" % unpaid
+		elif hired and unpaid > 0:
+			status_tag = "⚠ ARRETRATO %d gg (sciopero a 3gg)" % unpaid
+		elif hired:
+			status_tag = "✔ OPERATIVO"
+
+		v.add_child(_make_lbl("%s · € %0.0f/giorno" % [str(row["name"]), wage], 16, Color(1.0, 0.92, 0.55)))
+		v.add_child(_make_lbl("%s\nStato: %s" % [str(row["role"]), status_tag], 13, Color(0.86, 0.94, 1.0)))
+
+		var btn_row := HBoxContainer.new()
+		btn_row.add_theme_constant_override("separation", 8)
+		v.add_child(btn_row)
+
+		if not hired:
+			var hb := Button.new()
+			hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hb.custom_minimum_size = Vector2(0, 42)
+			hb.text = "✓ Assumi (€ %0.0f/g)" % wage
+			hb.add_theme_font_size_override("font_size", 14)
+			_apply_button_styles(hb, Color(0.14, 0.42, 0.24), Color(0.22, 0.62, 0.36))
+			hb.pressed.connect(func():
+				TechOpsManager.hire_external_staff(sid)
+				_rebuild_page()
+			)
+			btn_row.add_child(hb)
+			_list_buttons.append(hb)
+		else:
+			if unpaid > 0:
+				var pb := Button.new()
+				pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				pb.custom_minimum_size = Vector2(0, 42)
+				pb.text = "💶 Salda (€ %0.0f)" % (wage * float(unpaid))
+				pb.add_theme_font_size_override("font_size", 14)
+				_apply_button_styles(pb, Color(0.62, 0.26, 0.12), Color(0.86, 0.38, 0.18))
+				pb.pressed.connect(func():
+					TechOpsManager.pay_external_staff_arrear(sid)
+					_rebuild_page()
+				)
+				btn_row.add_child(pb)
+				_list_buttons.append(pb)
+
+			var fb := Button.new()
+			fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			fb.custom_minimum_size = Vector2(0, 42)
+			fb.text = "✕ Licenzia"
+			fb.add_theme_font_size_override("font_size", 14)
+			_apply_button_styles(fb, Color(0.32, 0.16, 0.18), Color(0.52, 0.24, 0.28))
+			fb.pressed.connect(func():
+				TechOpsManager.fire_external_staff(sid)
+				_rebuild_page()
+			)
+			btn_row.add_child(fb)
+			_list_buttons.append(fb)
+
+		_content_box.add_child(c)
 
 func _build_campus_page() -> void:
 	_page_title_lbl.text = "🎓 CAMPUS EINAUDI (5 AULE)"

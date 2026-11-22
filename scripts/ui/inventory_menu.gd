@@ -68,6 +68,14 @@ func _ready() -> void:
 		EventBus.research_credits_changed.connect(func(_r, _d, _rs): _on_inventory_changed())
 	if EventBus.has_signal("vehicle_changed"):
 		EventBus.vehicle_changed.connect(func(_v): _on_inventory_changed())
+	if EventBus.has_signal("held_tool_changed"):
+		EventBus.held_tool_changed.connect(func(_t): _on_inventory_changed())
+	if EventBus.has_signal("wheat_farm_updated"):
+		EventBus.wheat_farm_updated.connect(_on_inventory_changed)
+	if EventBus.has_signal("takeaway_updated"):
+		EventBus.takeaway_updated.connect(_on_inventory_changed)
+	if EventBus.has_signal("tech_ops_updated"):
+		EventBus.tech_ops_updated.connect(_on_inventory_changed)
 	get_viewport().size_changed.connect(_fit_to_viewport)
 	_fit_to_viewport()
 
@@ -362,6 +370,66 @@ func _collect_entries() -> Array[Dictionary]:
 		})
 
 	if is_instance_valid(TechOpsManager):
+		var has_scythe := TechOpsManager.has_scythe
+		var eq_scythe := TechOpsManager.is_scythe_equipped()
+		out.append({
+			"kind": CATEGORY_GEAR,
+			"id": "scythe_campo",
+			"name": "🌾 Falce Agricola [2]",
+			"subtitle": "Attrezzo mietitura Campo Grano OGR ([2])",
+			"qty": 1 if has_scythe else 0,
+			"owned": has_scythe,
+			"badge": ("IN MANO ✔" if eq_scythe else "NELLO ZAINO") if has_scythe else "CAMPO GRANO OGR",
+			"color": Color(0.55, 0.92, 0.40),
+			"desc": "Falce manuale per mietere il Campo Grano dietro il Mercato OGR (100 grano/24h). Premi [2] per impugnarla!"
+		})
+
+		var can_drone := TechOpsManager.can_hold_drone()
+		var eq_drone := TechOpsManager.is_drone_held()
+		out.append({
+			"kind": CATEGORY_GEAR,
+			"id": "drone_hand",
+			"name": "🚁 TO-Drone MK1 Portatile [3]",
+			"subtitle": "Drone in mano [3] per rotta automatica Campo->Pizzeria",
+			"qty": 1 if can_drone else 0,
+			"owned": can_drone,
+			"badge": ("IN MANO ✔" if eq_drone else "NELLO ZAINO") if can_drone else "LAB DRONI BORGO PO",
+			"color": Color(0.32, 0.86, 1.0),
+			"desc": "Tieni il TO-Drone MK1 in mano [3] vicino alla Trebbiatrice del Campo Grano OGR per sbloccare l'automazione Farina -> Pizzeria!"
+		})
+
+		if TechOpsManager.carried_grain > 0:
+			out.append({
+				"kind": CATEGORY_GEAR,
+				"id": "grain_sack",
+				"name": "🌾 Sacco Grano / Farina",
+				"subtitle": "Consegna alla Pizzeria d'Asporto Oltre-Po",
+				"qty": TechOpsManager.carried_grain,
+				"owned": true,
+				"badge": "%d/%d" % [TechOpsManager.carried_grain, TechOpsManager.CARRIED_GRAIN_MAX],
+				"color": Color(0.95, 0.82, 0.35),
+				"desc": "Grano raccolto dal Campo OGR: consegnalo a piedi alla Pizzeria d'Asporto Oltre-Po (max 500 stoccabili, consumo 80/giorno)."
+			})
+
+		var parts_cnt := TechOpsManager.collected_parts.size()
+		var parts_tot := TechOpsManager.FIELD_PARTS.size()
+		var parts_lines: Array[String] = []
+		for pk in TechOpsManager.FIELD_PARTS.keys():
+			var pdef: Dictionary = TechOpsManager.FIELD_PARTS[pk]
+			var got := TechOpsManager.has_part(str(pk))
+			parts_lines.append("%s %s" % [("✔" if got else "☐"), str(pdef.get("name", pk))])
+		out.append({
+			"kind": CATEGORY_GEAR,
+			"id": "collected_parts_summary",
+			"name": "🔧 Ricambi Speciali Raccolti",
+			"subtitle": "Componenti NPC per progetti a tempo 3–6h",
+			"qty": parts_cnt,
+			"owned": parts_cnt > 0,
+			"badge": "%d/%d" % [parts_cnt, parts_tot],
+			"color": Color(1.0, 0.72, 0.35),
+			"desc": "Componenti speciali ottenuti da Elena, Davide, Bellini, Viale, Ferrero e Chiara per i progetti 3–6h:\n" + "\n".join(parts_lines)
+		})
+
 		var has_pick := TechOpsManager.has_pickaxe
 		var eq_pick := TechOpsManager.is_pickaxe_equipped()
 		var pick_badge := ("IN MANO ✔" if eq_pick else "NELLO ZAINO") if has_pick else "RASTRELLIERA MINIERA ALPINA"
@@ -576,7 +644,37 @@ func _update_inspector(e: Dictionary) -> void:
 		var bb := "[b]Dettagli & Bonus:[/b]\n%s\n\n" % str(item.get("desc", e.get("subtitle", "")))
 		bb += "[b]Sede Attuale:[/b] %s (Livello %d/4)" % [GameManager.get_company_tier_name(), GameManager.company_tier]
 		_detail_desc.text = bb
-		if eid == "pickaxe_miniera" and owned and is_instance_valid(TechOpsManager):
+		if eid == "scythe_campo" and owned and is_instance_valid(TechOpsManager):
+			var eq_s := TechOpsManager.is_scythe_equipped()
+			_detail_qty.text = "Stato: In Mano ✔ ([2])" if eq_s else "Stato: Riposta nello Zaino ([2])"
+			_detail_action_btn.visible = true
+			_detail_action_btn.disabled = false
+			_detail_action_btn.text = "Riponi Falce" if eq_s else "Impugna Falce"
+		elif eid == "scythe_campo":
+			_detail_qty.text = "Rastrelliera al Campo Grano (dietro Mercato OGR)"
+			_detail_action_btn.visible = true
+			_detail_action_btn.disabled = false
+			_detail_action_btn.text = "Segna Campo Grano sulla Mappa"
+		elif eid == "drone_hand" and owned and is_instance_valid(TechOpsManager):
+			var eq_d := TechOpsManager.is_drone_held()
+			_detail_qty.text = "Stato: In Mano ✔ ([3])" if eq_d else "Stato: Nello Zaino ([3])"
+			_detail_action_btn.visible = true
+			_detail_action_btn.disabled = false
+			_detail_action_btn.text = "Riponi Drone" if eq_d else "Impugna Drone"
+		elif eid == "drone_hand":
+			_detail_qty.text = "Assembla TO-Drone MK1 al Lab Droni di Borgo Po"
+			_detail_action_btn.visible = true
+			_detail_action_btn.disabled = false
+			_detail_action_btn.text = "Segna Lab Droni sulla Mappa"
+		elif eid == "grain_sack" and is_instance_valid(TechOpsManager):
+			_detail_qty.text = "Trasportato: %d / %d unità" % [TechOpsManager.carried_grain, TechOpsManager.CARRIED_GRAIN_MAX]
+			_detail_action_btn.visible = true
+			_detail_action_btn.disabled = false
+			_detail_action_btn.text = "Segna Pizzeria d'Asporto sulla Mappa"
+		elif eid == "collected_parts_summary" and is_instance_valid(TechOpsManager):
+			_detail_qty.text = "Ricambi raccolti: %d / %d" % [TechOpsManager.collected_parts.size(), TechOpsManager.FIELD_PARTS.size()]
+			_detail_action_btn.visible = false
+		elif eid == "pickaxe_miniera" and owned and is_instance_valid(TechOpsManager):
 			var eq_now := TechOpsManager.is_pickaxe_equipped()
 			_detail_qty.text = "Stato: In Mano ✔ ([Q]/[1])" if eq_now else "Stato: Riposto nello Zaino ([Q]/[1])"
 			_detail_action_btn.visible = true
@@ -603,20 +701,35 @@ func _on_detail_action_pressed() -> void:
 	if selected_entry.is_empty():
 		return
 	var kind := str(selected_entry.get("kind", ""))
+	var sel_id := str(selected_entry.get("id", ""))
 	if kind == CATEGORY_CONSUMABLES:
-		ShopManager.use_backpack_item(str(selected_entry.get("id", "")))
+		ShopManager.use_backpack_item(sel_id)
 		_refresh_stats()
 		_rebuild_entries()
-	elif kind == CATEGORY_GEAR and str(selected_entry.get("id", "")) == "pickaxe_miniera" and bool(selected_entry.get("owned", false)):
+	elif kind == CATEGORY_GEAR and sel_id == "scythe_campo" and bool(selected_entry.get("owned", false)):
+		if is_instance_valid(TechOpsManager):
+			TechOpsManager.toggle_scythe_equipped()
+		_rebuild_entries()
+	elif kind == CATEGORY_GEAR and sel_id == "drone_hand" and bool(selected_entry.get("owned", false)):
+		if is_instance_valid(TechOpsManager):
+			TechOpsManager.toggle_drone_held()
+		_rebuild_entries()
+	elif kind == CATEGORY_GEAR and sel_id == "pickaxe_miniera" and bool(selected_entry.get("owned", false)):
 		if is_instance_valid(TechOpsManager):
 			TechOpsManager.toggle_pickaxe_equipped()
 		_rebuild_entries()
-	elif kind == CATEGORY_HARDWARE or (kind == CATEGORY_GEAR and not bool(selected_entry.get("owned", false))):
+	elif kind == CATEGORY_HARDWARE or (kind == CATEGORY_GEAR and (not bool(selected_entry.get("owned", false)) or sel_id == "grain_sack")):
 		var have := int(selected_entry.get("qty", 0))
 		var req := int(selected_entry.get("required", 0))
 		var poi_id := "elettronica_to"
-		if str(selected_entry.get("id", "")) == "pickaxe_miniera":
+		if sel_id == "pickaxe_miniera":
 			poi_id = "miniera_alpina"
+		elif sel_id == "scythe_campo":
+			poi_id = "campo_grano"
+		elif sel_id == "drone_hand":
+			poi_id = "lab_droni"
+		elif sel_id == "grain_sack":
+			poi_id = "pizzeria_asporto"
 		elif kind == CATEGORY_HARDWARE and have >= maxi(1, req):
 			poi_id = "officina_bellini"
 		var poi: Dictionary = MapData.get_poi(poi_id)

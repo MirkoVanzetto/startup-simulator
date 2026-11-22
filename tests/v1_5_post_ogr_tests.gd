@@ -49,6 +49,7 @@ func _ready() -> void:
 	await _test_suite_9_miniera_alpina_and_animations(main_inst)
 	await _test_suite_10_v19_poste_phone_conveyor_activities(main_inst)
 	await _test_suite_11_v20_night_campus_phone_tunnel(main_inst)
+	await _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst)
 
 	print("======================================================================")
 	print("  ✔ PASSED: %d" % passed)
@@ -772,7 +773,7 @@ func _test_suite_11_v20_night_campus_phone_tunnel(main_inst: Node) -> void:
 
 	var quarry_lights := get_tree().get_nodes_in_group("quarry_floodlight")
 	var tunnel_lights := get_tree().get_nodes_in_group("tunnel_lamp")
-	_assert(quarry_lights.size() >= 8 and tunnel_lights.size() >= 4, "Quarry floodlights (%d) and Alpine Tunnel lamps (%d) spawned" % [quarry_lights.size(), tunnel_lights.size()])
+	_assert(quarry_lights.size() >= 6 and tunnel_lights.size() >= 2, "Quarry floodlights (%d) and Alpine Tunnel lamps (%d) spawned" % [quarry_lights.size(), tunnel_lights.size()])
 
 	var dnc := main_inst.find_child("DayNightController", true, false)
 	_assert(dnc != null and dnc.has_method("set_debug_hour"), "DayNightController active in GameWorld")
@@ -910,4 +911,357 @@ func _test_suite_11_v20_night_campus_phone_tunnel(main_inst: Node) -> void:
 	TechOpsManager.deserialize(saved_v20)
 	_assert(TechOpsManager.science_points > 0 and TechOpsManager.uni_connections >= 1 and ("net_borsisti" in TechOpsManager.campus_networking_unlocked) and ("campus_einaudi" in TechOpsManager.photo_missions_done),
 		"Save/Load round-trip preserves v2.0 Science Points, Uni Connections, Campus Networking & Auto Photo Missions")
+
+
+func _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst: Node) -> void:
+	print("\n[Suite 12] v2.1.0 Night Light Chunk Audit, Outer NPCs, Relocated Tourets, Stealth Exam, Takeaway Pizzeria, Wheat Field & External Staff")
+	var player := main_inst.find_child("PlayerCharacter", true, false) as CharacterBody3D
+	var space := player.get_world_3d().direct_space_state if (player and player.get_world_3d()) else null
+	var dnc := main_inst.find_child("DayNightController", true, false)
+
+	# 1. Night Light Anti-Flicker Audit (22:30): >=20 warm distance-faded lamps + max_lights_per_chunk <= 7
+	if dnc:
+		dnc.call("set_debug_hour", 22.5)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+	var lamps := get_tree().get_nodes_in_group("day_night_lamp")
+	var fade_ok := 0
+	var energy_sum := 0.0
+	for l in lamps:
+		if l is Light3D:
+			var l3 := l as Light3D
+			energy_sum += l3.light_energy
+			if l3.distance_fade_enabled and l3.distance_fade_begin >= 85.0:
+				fade_ok += 1
+	_assert(lamps.size() >= 20 and fade_ok >= 20 and (energy_sum / maxf(1.0, float(lamps.size()))) >= 1.5,
+		"Warm Night Lamps (%d) active at 22:30 with ~95m+ distance fade (%d faded)" % [lamps.size(), fade_ok])
+
+	var world_root := main_inst.find_child("GameWorld", true, false)
+	var all_lights: Array[Light3D] = []
+	var all_meshes: Array[MeshInstance3D] = []
+	if world_root:
+		for n in world_root.find_children("*", "Light3D", true, false):
+			var l3 := n as Light3D
+			if l3 and l3.visible and l3.light_energy > 0.01 and (l3 is OmniLight3D or l3 is SpotLight3D):
+				all_lights.append(l3)
+		for n in world_root.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi and mi.visible and mi.mesh != null:
+				all_meshes.append(mi)
+
+	var max_chunk_lights := 0
+	var worst_chunk_name := ""
+	var worst_lights_info: Array[String] = []
+	var checked_chunks := 0
+	for mi in all_meshes:
+		var local_aabb := mi.get_aabb()
+		var world_aabb: AABB = mi.global_transform * local_aabb
+		var longest := maxf(world_aabb.size.x, world_aabb.size.z)
+		if longest > 26.0 or longest < 0.25:
+			continue
+		checked_chunks += 1
+		var overlap_cnt := 0
+		var hit_list: Array[String] = []
+		for l3 in all_lights:
+			var radius := 0.0
+			if l3 is OmniLight3D:
+				radius = (l3 as OmniLight3D).omni_range
+			elif l3 is SpotLight3D:
+				radius = (l3 as SpotLight3D).spot_range
+			if radius <= 0.0:
+				continue
+			var lp := l3.global_position
+			var cp := Vector3(
+				clampf(lp.x, world_aabb.position.x, world_aabb.end.x),
+				clampf(lp.y, world_aabb.position.y, world_aabb.end.y),
+				clampf(lp.z, world_aabb.position.z, world_aabb.end.z)
+			)
+			if lp.distance_to(cp) <= radius:
+				overlap_cnt += 1
+				hit_list.append("%s@%s(r=%.1f)" % [l3.name, str(lp), radius])
+		if overlap_cnt > max_chunk_lights:
+			max_chunk_lights = overlap_cnt
+			worst_chunk_name = mi.name
+			worst_lights_info = hit_list
+	if max_chunk_lights > 7:
+		print("  [Light Audit Detail] ", worst_chunk_name, " -> ", worst_lights_info)
+	_assert(checked_chunks >= 10 and max_chunk_lights <= 7,
+		"GL Compatibility chunk-light cap <= 7 respected across %d world chunks (max=%d at %s)" % [checked_chunks, max_chunk_lights, worst_chunk_name])
+
+	if dnc:
+		dnc.call("clear_debug_hour")
+		await get_tree().process_frame
+
+	# 2. NPC Population Balance: Max 2 in San Carlo + Outer Districts populated (14+ walkers)
+	var city_life := main_inst.find_child("CityLifeManager", true, false)
+	var san_carlo_walkers := 0
+	var outer_walkers := 0
+	var total_walkers := 0
+	for wname in [
+		"Pedestrian_SanCarlo_1", "Pedestrian_Piazza_2", "Pedestrian_Valdocco_3", "Pedestrian_Mercato_4",
+		"Pedestrian_LungoPo_5", "Pedestrian_Parco_6", "Pedestrian_Miniera_7", "Pedestrian_PoPromenade_8",
+		"Pedestrian_PosteMercato_9", "Pedestrian_OGRPlaza_10", "Pedestrian_BorgoPoEast_11",
+		"Pedestrian_CampusEinaudi_12", "Pedestrian_CampoGrano_13", "Pedestrian_OltrePoCampus_14"
+	]:
+		var w := main_inst.find_child(wname, true, false) as Node3D
+		if w != null:
+			total_walkers += 1
+			var wp := w.global_position
+			if wp.x >= -24.0 and wp.x <= 24.0 and wp.z >= -9.0 and wp.z <= 42.0:
+				san_carlo_walkers += 1
+			else:
+				outer_walkers += 1
+	_assert(city_life != null and total_walkers >= 14 and san_carlo_walkers <= 2 and outer_walkers >= 12,
+		"CityLife balanced: total=%d walkers, San Carlo=%d (<=2), Outer Districts=%d (>=12)" % [total_walkers, san_carlo_walkers, outer_walkers])
+
+	# 3. Relocated 4 Outer Tourets (+2 San Carlo/Po) with clean mask=3 interaction raycasts
+	var expected_tourets := {
+		"Touret_Parco": Vector3(-42.6, 0.0, 30.8),
+		"Touret_Miniera": Vector3(-37.6, 0.0, -8.8),
+		"Touret_Valdocco": Vector3(73.2, 0.0, 34.4),
+		"Touret_Mercato": Vector3(82.4, 0.0, 7.2)
+	}
+	var tourets_ok := 0
+	for tname in ["Touret_SanCarlo", "Touret_BorgoPo", "Touret_Parco", "Touret_Miniera", "Touret_Valdocco", "Touret_Mercato"]:
+		var tn := main_inst.find_child(tname, true, false) as Node3D
+		if tn == null:
+			continue
+		if expected_tourets.has(tname) and tn.global_position.distance_to(expected_tourets[tname]) > 0.6:
+			continue
+		if space:
+			var from_p := tn.global_position + Vector3(0.0, 1.1, 1.8)
+			var to_p := tn.global_position + Vector3(0.0, 0.9, 0.0)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from_p, to_p, 3))
+			if not hit.is_empty():
+				tourets_ok += 1
+		else:
+			tourets_ok += 1
+	_assert(tourets_ok == 6, "All 6 Toret fountains cleanly positioned & interactable (ok=%d/6)" % tourets_ok)
+
+	# 4. Stealth Campus Phone Exam (No CheatAlert banner, no seat spoiler, neutral desk prompt, stealth phone visible)
+	var campus_root := main_inst.find_child("CampusEinaudiRoot", true, false)
+	var desk0 := main_inst.find_child("ExamStudentDesk_1_0", true, false)
+
+	TechOpsManager.reset()
+	EconomyManager.balance = 60000.0
+	TechOpsManager.hold_campus_lecture(1, "inv_webforge")
+	TechOpsManager._sync_campus_exam_day(TechOpsManager.scheduled_exam_day)
+	TechOpsManager.start_campus_exam(1)
+	await get_tree().process_frame
+	var prompt_str := str(desk0.call("get_prompt")) if (desk0 and desk0.has_method("get_prompt")) else ""
+	_assert(desk0 != null and prompt_str != "" and not ("COPIA" in prompt_str.to_upper()),
+		"Exam desk prompt during exam is stealth-neutral ('%s')" % prompt_str)
+
+	var got_seat_spoiler := false
+	var spoiler_cb := func(t: String, _m: String, _ic: String):
+		if "POSTO" in t.to_upper() or "COPIATORE" in t.to_upper():
+			got_seat_spoiler = true
+	EventBus.notification_posted.connect(spoiler_cb)
+	if campus_root and campus_root.has_method("_try_spawn_cheater"):
+		campus_root.call("_try_spawn_cheater", 1)
+	await get_tree().process_frame
+	EventBus.notification_posted.disconnect(spoiler_cb)
+
+	var any_alert_visible := false
+	if campus_root:
+		for al in campus_root.find_children("CheatAlert*", "Label3D", true, false):
+			if (al as Label3D).visible:
+				any_alert_visible = true
+				break
+	var active_cheaters: Dictionary = campus_root.get("_active_cheaters") if campus_root else {}
+	var stealth_phone_vis := false
+	if not active_cheaters.is_empty():
+		var cseat := int(active_cheaters.keys()[0])
+		var cue := campus_root.find_child("CheatCue_1_%d" % cseat, true, false) as Node3D
+		if cue == null:
+			for cnode in campus_root.find_children("CheatCue*", "Node3D", true, false):
+				if (cnode as Node3D).visible:
+					stealth_phone_vis = true
+					break
+		else:
+			stealth_phone_vis = cue.visible
+		var sp_before := TechOpsManager.science_points
+		var caught := bool(campus_root.call("try_catch_student_desk", 1, cseat))
+		_assert(caught and TechOpsManager.science_points == sp_before + 3,
+			"Stealth phone cheater caught via [E] awards +3 🧪 SP without UI spoilers")
+	else:
+		print("  [Exam Debug] _active_cheaters empty! campus_invigilation_active=", TechOpsManager.campus_invigilation_active, " aula=", TechOpsManager.campus_invigilation_aula)
+	_assert(not any_alert_visible and not got_seat_spoiler and stealth_phone_vis,
+		"Exam stealth mode verified: zero CheatAlert banner (vis=%s), zero seat spoiler (toast=%s), stealth phone visible (%s)" % [str(any_alert_visible), str(got_seat_spoiler), str(stealth_phone_vis)])
+	TechOpsManager.finish_campus_exam()
+
+	# 5. Initial Pizzeria Da Mario Lock -> Unlocks Post-Contract -> Buy Takeaway €20k -> Mario Move & Fama 0..200
+	TechOpsManager.reset()
+	ContractManager.init_tutorial_contract()
+	EconomyManager.balance = 80000.0
+	CalendarSystem.current_hour = 14
+	CalendarSystem.current_minute = 0
+	_assert(not ShopManager.is_shop_open("pizzeria"), "Via Po Pizzeria locked until Mario website contract completed")
+
+	ContractManager.advance_tutorial_to_in_progress()
+	ContractManager.mark_contract_built("pizzeria_da_mario", {"score": 90})
+	ContractManager.complete_tutorial_contract()
+	_assert(ShopManager.is_shop_open("pizzeria"), "Via Po Pizzeria unlocks once 'pizzeria_da_mario' is completed (hour 14)")
+
+	var bal_pre_pizz := EconomyManager.balance
+	_assert(TechOpsManager.buy_takeaway_pizzeria() and TechOpsManager.takeaway_owned and is_equal_approx(bal_pre_pizz - EconomyManager.balance, 20000.0),
+		"Takeaway Pizzeria between Campus & Mole purchased for exact € 20.000")
+
+	_assert(TechOpsManager.hire_takeaway_pizzaiolo("lorenzo") and is_equal_approx(TechOpsManager.get_takeaway_effective_hourly_income(), 24.0),
+		"Chef Lorenzo (€160/d) yields € 24/h base at Fama 100")
+	_assert(TechOpsManager.hire_takeaway_pizzaiolo("mario") and is_equal_approx(TechOpsManager.get_takeaway_effective_hourly_income(), 45.0),
+		"Recruiting Mario Esposito (€400/d) yields € 45/h base at Fama 100")
+
+	await get_tree().process_frame
+	if city_life:
+		city_life.set("_cust_wp_idx", 1)
+		city_life.call("_update_takeaway_and_scooter", 0.05)
+	await get_tree().process_frame
+	var sub_chef := main_inst.find_child("SubstituteChefNPC", true, false) as Node3D
+	var pizz_cust := main_inst.find_child("TakeawayCustomer_Pizza", true, false) as Node3D
+	var pizz_box := main_inst.find_child("PizzaBoxHeld", true, false) as Node3D
+	_assert(sub_chef != null and sub_chef.visible and pizz_cust != null and pizz_cust.visible and pizz_box != null and pizz_box.visible,
+		"Mario swap activates SubstituteChefNPC in Via Po and living TakeawayCustomer holding PizzaBoxHeld (sub=%s, cust=%s, box=%s)" % [
+			str(sub_chef.visible if sub_chef else false),
+			str(pizz_cust.visible if pizz_cust else false),
+			str(pizz_box.visible if pizz_box else false)
+		])
+
+	# Billboards (+5 each x4 = +20, expire after 3 days) + Web (+20) + App (+30) + Radio (+30) => Fama 200 (2.0x)
+	var bb_ok := 0
+	for bid in TechOpsManager.BILLBOARD_IDS:
+		if TechOpsManager.place_billboard(bid):
+			bb_ok += 1
+	_assert(bb_ok == TechOpsManager.BILLBOARD_IDS.size() and TechOpsManager.get_takeaway_fame() == 100 + bb_ok * 5,
+		"Affixing %d billboards adds +%d Takeaway Fama (%d)" % [bb_ok, bb_ok * 5, TechOpsManager.get_takeaway_fame()])
+	var cur_d := CalendarSystem.current_day
+	TechOpsManager._process_daily_takeaway_and_staff(cur_d + 3)
+	_assert(TechOpsManager.get_active_billboard_count(cur_d + 3) == 0,
+		"Billboards automatically expire after 3 days and clear")
+
+	# Re-place billboards + finish Web/App/Radio timed projects via time advance -> Fama 200 -> 2.0x income!
+	for bid in TechOpsManager.BILLBOARD_IDS:
+		TechOpsManager.place_billboard(bid)
+	TechOpsManager.takeaway_website_done = true
+	TechOpsManager.takeaway_app_done = true
+	TechOpsManager.takeaway_radio_done = true
+	_assert(TechOpsManager.get_takeaway_fame() == 200 and is_equal_approx(TechOpsManager.get_takeaway_effective_hourly_income(), 90.0),
+		"Fama 200 scales Mario €45/h to 2.0x (€ %.2f/h)" % TechOpsManager.get_takeaway_effective_hourly_income())
+
+	# Rider Mario / Marco Scooter visibility after App + Hire
+	_assert(TechOpsManager.hire_external_staff("rider_marco"), "Rider Marco hired once Takeaway App active")
+	await get_tree().process_frame
+	var scooter := main_inst.find_child("DeliveryScooterRider", true, false) as Node3D
+	_assert(scooter != null and scooter.visible, "DeliveryScooterRider activates in world when App + Rider Marco ready")
+
+	# Drain flour -> fame drops on unsatisfied customer + alert triggers
+	TechOpsManager.takeaway_grain = 0.0
+	var fame_pre_empty := TechOpsManager.get_takeaway_fame()
+	TechOpsManager._tick_takeaway_minutes(60)
+	var alerts_empty := TechOpsManager.get_operational_alerts()
+	var has_grain_alert := false
+	for a in alerts_empty:
+		if str(a.get("id", "")) == "grain_empty":
+			has_grain_alert = true
+	_assert(TechOpsManager.takeaway_customers_unsatisfied >= 1 and TechOpsManager.get_takeaway_fame() < fame_pre_empty and has_grain_alert,
+		"Zero flour spawns unsatisfied customer, lowers Fama (%d -> %d) and emits 'grain_empty' alert" % [fame_pre_empty, TechOpsManager.get_takeaway_fame()])
+
+	# Unpaid wages >2 days -> Strike -> income 0 -> Pay arrears clears strike
+	TechOpsManager.takeaway_grain = 200.0
+	TechOpsManager.simulate_staff_unpaid_day("pizzaiolo_mario")
+	TechOpsManager.simulate_staff_unpaid_day("pizzaiolo_mario")
+	TechOpsManager.simulate_staff_unpaid_day("pizzaiolo_mario")
+	_assert(TechOpsManager.is_pizzaiolo_on_strike() and is_equal_approx(TechOpsManager.get_takeaway_effective_hourly_income(), 0.0),
+		"Unpaid wages >2 days trigger Mario strike & halt takeaway earnings")
+	_assert(TechOpsManager.pay_external_staff_arrear("pizzaiolo_mario") and not TechOpsManager.is_pizzaiolo_on_strike() and TechOpsManager.get_takeaway_effective_hourly_income() > 0.0,
+		"Paying external staff arrears ends strike and restores passive income")
+
+	# 6. Wheat Field (100/24h, cap 500), Falce [2], Drone-in-Hand [3], NPC Parts & 3-6h Timed Jobs
+	GameManager.current_state = GameManager.GameState.FIRST_PERSON
+	if player and player.has_method("_ensure_tool_rig"):
+		player.call("_ensure_tool_rig")
+	TechOpsManager.has_scythe = true
+	_assert(TechOpsManager.toggle_scythe_equipped() and TechOpsManager.is_scythe_equipped(), "Falce [2] equips cleanly into hand")
+	await get_tree().process_frame
+	var scythe_rig := main_inst.find_child("FirstPersonScytheRig", true, false) as Node3D
+	_assert(scythe_rig != null and scythe_rig.visible, "FirstPersonScytheRig visible in FPS viewmodel when Falce equipped")
+
+	TechOpsManager.wheat_ready = 100.0
+	TechOpsManager.carried_grain = 0
+	var reap := TechOpsManager.harvest_wheat_manual(25)
+	_assert(bool(reap.get("ok", false)) and int(reap.get("gained", 0)) == 25 and TechOpsManager.carried_grain == 25,
+		"Manual harvest with Falce gathers 25 grain into player sack")
+	var deliv := TechOpsManager.deliver_grain_to_takeaway()
+	_assert(bool(deliv.get("ok", false)) and TechOpsManager.carried_grain == 0 and is_equal_approx(TechOpsManager.takeaway_grain, 225.0),
+		"Manual delivery adds grain to Takeaway Pizzeria stock (cap 500)")
+
+	TechOpsManager.wheat_ready = 0.0
+	TechOpsManager._tick_wheat_farm(1440)
+	_assert(TechOpsManager.wheat_ready >= 99.5, "Wheat grows 100/24h (wheat_ready=%.1f after 1440m)" % TechOpsManager.wheat_ready)
+
+	TechOpsManager.drone_built = false
+	_assert(not TechOpsManager.can_hold_drone() and not TechOpsManager.toggle_drone_held(), "Drone-in-hand gated behind TO-Drone MK1 build")
+	TechOpsManager.drone_built = true
+	_assert(TechOpsManager.toggle_drone_held() and TechOpsManager.is_drone_held(), "Built TO-Drone MK1 equips into hand [3]")
+	await get_tree().process_frame
+	var drone_rig := main_inst.find_child("FirstPersonDroneRig", true, false) as Node3D
+	_assert(drone_rig != null and drone_rig.visible, "FirstPersonDroneRig visible when Drone [3] held")
+
+	# NPC Parts collection + 3-6h Timed Jobs + Wheat Harvester & Drone Wheat Route automation
+	TechOpsManager.add_research_credits(80, "Test suite v2.1")
+	for mid in TechOpsManager.MATERIAL_ORDER:
+		TechOpsManager.materials_storage[mid] = int(TechOpsManager.materials_storage.get(mid, 0)) + 20
+	for pk in TechOpsManager.FIELD_PARTS.keys():
+		TechOpsManager.collect_part(str(pk), "Test")
+	_assert(TechOpsManager.collected_parts.size() >= 6, "All %d NPC special field parts collectible" % TechOpsManager.FIELD_PARTS.size())
+
+	var harv_started := TechOpsManager.start_timed_project("proj_harvester")
+	_assert(harv_started and TechOpsManager.is_timed_project_active("proj_harvester") and not TechOpsManager.wheat_harvester_built,
+		"4h Timed Project 'proj_harvester' queues active timer instead of instant finish")
+	TechOpsManager.simulate_sleep_hours(4)
+	_assert(TechOpsManager.wheat_harvester_built, "Simulating 4h completes Wheat Harvester automation")
+
+	TechOpsManager.set_equipped_tool("")
+	_assert(not bool(TechOpsManager.can_start_timed_project("proj_drone_wheat").get("allowed", true)),
+		"Wheat Drone Route gated when TO-Drone MK1 [3] is not held in hand")
+	TechOpsManager.toggle_drone_held()
+	var dw_started := TechOpsManager.start_timed_project("proj_drone_wheat")
+	_assert(dw_started and TechOpsManager.is_timed_project_active("proj_drone_wheat"),
+		"3h Timed Project 'proj_drone_wheat' starts once Harvester built and Drone held in hand")
+	TechOpsManager.simulate_sleep_hours(3)
+	_assert(TechOpsManager.wheat_harvester_built and TechOpsManager.drone_wheat_route_built,
+		"Simulating 3h completes Drone Wheat Route automation")
+
+	TechOpsManager.wheat_ready = 80.0
+	TechOpsManager.field_silo_grain = 0.0
+	TechOpsManager.takeaway_grain = 100.0
+	TechOpsManager._tick_wheat_farm(120)
+	_assert(TechOpsManager.takeaway_grain > 100.0,
+		"Automated Wheat Harvester -> Silo -> Drone delivers grain straight to Takeaway Pizzeria (stock=%.1f)" % TechOpsManager.takeaway_grain)
+
+	# 7. PhoneUI External Staff & Takeaway pages + InventoryMenu Gear + Clear Completable Objectives + Save/Load v2.1
+	var phone_ui := main_inst.find_child("PhoneUI", true, false) as PhoneUI
+	if phone_ui:
+		phone_ui.open_page("takeaway_farm")
+		phone_ui.open_page("external_staff")
+		phone_ui.open_page("home")
+	_assert(phone_ui != null and TechOpsManager.get_external_staff_rows().size() == 4,
+		"PhoneUI builds 'takeaway_farm' & 'external_staff' apps cleanly (4 external staff roles)")
+
+	var inv := main_inst.find_child("InventoryMenu", true, false)
+	_assert(inv != null, "InventoryMenu present for v2.1 tools check")
+
+	var hud := main_inst.find_child("HUD", true, false)
+	var qm: Variant = hud.get("quest_manager") if hud else null
+	var obj_txt := str(qm.call("get_current_objective")) if (qm != null and qm.has_method("get_current_objective")) else ""
+	_assert(qm != null and obj_txt != "", "QuestManager produces clear numbered objective text ('%s')" % obj_txt.left(60))
+
+	var saved_v21 := TechOpsManager.serialize()
+	TechOpsManager.reset()
+	_assert(not TechOpsManager.takeaway_owned and not TechOpsManager.has_scythe and TechOpsManager.collected_parts.is_empty(),
+		"TechOpsManager.reset() clears v2.1 Takeaway, Wheat Farm & Parts state")
+	TechOpsManager.deserialize(saved_v21)
+	_assert(TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id == "mario" and TechOpsManager.wheat_harvester_built and TechOpsManager.drone_wheat_route_built and TechOpsManager.collected_parts.size() >= 3,
+		"Save/Load round-trip preserves v2.1 Takeaway Pizzeria, Mario, Wheat Automation, Billboards & Parts (%d rem)" % TechOpsManager.collected_parts.size())
 

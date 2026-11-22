@@ -160,11 +160,8 @@ func _try_spawn_cheater(aula_id: int) -> void:
 	if candidates.is_empty():
 		return
 	var chosen: int = candidates[_rng.randi_range(0, candidates.size() - 1)]
-	_active_cheaters[chosen] = {"timer": 0.0, "max_t": _rng.randf_range(7.8, 9.8)}
+	_active_cheaters[chosen] = {"timer": 0.0, "max_t": _rng.randf_range(8.5, 11.0)}
 	_set_seat_cheat_visual(aula_id, chosen, true)
-	SoundManager.play_ui_click()
-	if is_instance_valid(EventBus):
-		EventBus.notification_posted.emit("⚠ Sorveglianza Esame", "Uno studente sta sbirciando al Banco #%d! Avvicinati e premi [E]!" % (chosen + 1), "warning")
 
 
 func _set_seat_cheat_visual(aula_id: int, seat_idx: int, active: bool) -> void:
@@ -177,9 +174,11 @@ func _set_seat_cheat_visual(aula_id: int, seat_idx: int, active: bool) -> void:
 			if cue != null:
 				cue.visible = active
 			if alert != null:
-				alert.visible = active
+				# Mantieni sempre invisibile il cartellone gigante: il giocatore osserva lo smartphone in mano
+				alert.visible = false
 			if student != null:
 				student.rotation.y = float(entry.get("base_rot_y", 0.0))
+				student.rotation.x = 0.0
 				student.rotation.z = 0.0
 			break
 
@@ -189,10 +188,14 @@ func _animate_cheating_seat(aula_id: int, seat_idx: int) -> void:
 	for entry in arr:
 		if int(entry.get("seat_idx", -1)) == seat_idx:
 			var student: Node3D = entry.get("student", null)
+			var cue: Node3D = entry.get("cue", null)
 			if student != null:
 				var base_y: float = float(entry.get("base_rot_y", 0.0))
-				student.rotation.y = base_y + 0.38 * sin(_pulse_t * 5.2 + float(seat_idx))
-				student.rotation.z = 0.08 * sin(_pulse_t * 4.1)
+				student.rotation.x = 0.14
+				student.rotation.y = base_y + 0.24 * sin(_pulse_t * 3.8 + float(seat_idx))
+				student.rotation.z = 0.04 * sin(_pulse_t * 3.1)
+			if cue != null:
+				cue.rotation.z = 0.06 * sin(_pulse_t * 6.0 + float(seat_idx))
 			break
 
 

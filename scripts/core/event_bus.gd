@@ -75,3 +75,11 @@ signal extraction_progress_changed(active: bool, title: String, progress: float,
 # Campus Einaudi, Punti Scienza, Fotocamera & Terza Missione Universitaria (v2.0)
 signal science_points_changed(current_sp: int, delta: int, reason: String)
 signal campus_updated()
+
+# Takeaway Pizzeria, Campo Grano, Lavori a Tempo, Attrezzi & Staff Esterno (v2.1)
+signal takeaway_updated()
+signal wheat_farm_updated()
+signal timed_jobs_updated()
+signal held_tool_changed(tool_id: String)
+signal operational_alert(alert_id: String, title: String, detail: String, severity: String)
+

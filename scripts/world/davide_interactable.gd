@@ -70,5 +70,7 @@ func _on_interact(_player: Node) -> void:
 					{"text": "Acquista Componenti Hardware (-20% Sconto Partner!)", "action": "open_hardware_shop"},
 					{"text": "Ottima dritta Davide, passo presto da Borgo Valdocco!", "action": "close"}
 				]
+	if is_instance_valid(TechOpsManager) and not TechOpsManager.has_part("part_lidar_lens") and not TechOpsManager.drone_heavy_upgraded:
+		choices.insert(0, {"text": "🔧 Ritira Ottica LiDAR Multistrato (ricambio Upgrade Droni Heavy-Lift)", "action": "pickup_part_part_lidar_lens"})
 				
 	EventBus.dialogue_started.emit("Davide (Tecnico Elettronica TO)", lines, choices)

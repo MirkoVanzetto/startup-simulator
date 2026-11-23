@@ -52,6 +52,7 @@ func _ready() -> void:
 	await _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst)
 	await _test_suite_13_v22_ux_progression_store_economy(main_inst)
 	await _test_suite_14_v23_ogr_pavilions_city_map2_scooter_pedestrians(main_inst)
+	await _test_suite_15_v24_city2_motoshop_fuel_solid_cars_tall_alloggio_objectives(main_inst)
 
 	print("======================================================================")
 	print("  ✔ PASSED: %d" % passed)
@@ -1593,9 +1594,9 @@ func _test_suite_14_v23_ogr_pavilions_city_map2_scooter_pedestrians(main_inst: N
 		var hit_garage_ramp := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(-2.1, 1.0, -26.5), co + Vector3(-13.0, 1.0, -26.5), 1))
 		var hit_piz_door := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(6.5, 1.0, -13.0), co + Vector3(13.0, 1.0, -13.0), 1))
 		var hit_cm_door := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(6.5, 1.0, 13.0), co + Vector3(13.0, 1.0, 13.0), 1))
-		var hit_apt_door := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(22.0, 1.0, -13.0), co + Vector3(27.5, 1.0, -13.0), 1))
+		var hit_apt_door := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(26.5, 1.0, -7.0), co + Vector3(26.5, 1.0, -13.0), 1))
 		_assert(hit_lobby.is_empty() and hit_garage_ramp.is_empty() and hit_piz_door.is_empty() and hit_cm_door.is_empty() and hit_apt_door.is_empty(),
-			"All 5 Map 2 doorways (Office Lobby, Garage->Road Ramp, Pizzeria, CM Trap, Mini Alloggio) are 100% open & walkable")
+			"All 5 Map 2 doorways (Office Lobby, Garage->Road Ramp, Pizzeria, CM Trap, Tall Alloggio Lobby) are 100% open & walkable")
 
 	# Test Elevator up to Panoramic Glass Office and back down
 	if elev_down and elev_down.has_method("_on_interact"):
@@ -1661,6 +1662,192 @@ func _test_suite_14_v23_ogr_pavilions_city_map2_scooter_pedestrians(main_inst: N
 	_assert(TechOpsManager.is_ogr_project_unlocked("ogr_proj_auto") and TechOpsManager.is_ogr_project_unlocked("ogr_proj_robot_warehouse") and TechOpsManager.is_ogr_project_unlocked("ogr_proj_aerospace") and TechOpsManager.has_vehicle("scooter"),
 		"Save/Load round-trip preserves v2.3 OGR Pavilion projects (€50k/€100k/€500k), Map 2 unlock & €15k Scooter")
 	TechOpsManager.travel_to_map1("tunnel")
+
+
+func _test_suite_15_v24_city2_motoshop_fuel_solid_cars_tall_alloggio_objectives(main_inst: Node) -> void:
+	print("\n--- SUITE 15: v2.4.0 MotoShop GT Black Scooter, Dedicated Cockpit, Fuel Nozzle & 7/11 Payment/Fine, Solid Cars, Tall Alloggio Loft, City NPCs, Closed Gym/Campetto/Parking & City2 Objectives ---")
+	TechOpsManager.reset()
+	GameManager.start_new_game()
+	_unlock_ogr_for_testing()
+	TechOpsManager.ogr_tech_mission_started = true
+	TechOpsManager.robots[1]["built"] = true
+	TechOpsManager.drone_built = true
+	TechOpsManager.drone_assembly_step = 7
+	TechOpsManager.buy_takeaway_pizzeria()
+	TechOpsManager.uni_connections = 5
+	TechOpsManager.science_points = 250
+	TechOpsManager.unlock_campus_networking("net_borsisti")
+	TechOpsManager.unlock_campus_networking("net_spinoff")
+	TechOpsManager.unlock_campus_networking("net_pnrr")
+	EconomyManager.balance = 500000.0
+	TechOpsManager.unlock_ogr_project("ogr_proj_auto")
+	TechOpsManager.travel_to_map2("tunnel")
+	await get_tree().process_frame
+
+	var co: Vector3 = TechOpsManager.CITY_ORIGIN
+	var city_life := main_inst.find_child("CityLifeManager", true, false)
+	var player := (GameManager.player_node if is_instance_valid(GameManager.player_node) else main_inst.find_child("PlayerCharacter", true, false)) as CharacterBody3D
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state if (player and player.get_world_3d()) else null
+
+	# 1. City 2 Objectives on HUD & QuestManager show "Obiettivi Città 2" / "nessun obiettivo" and switch back on Map 1
+	var q_city: String = QuestManager.get_objective()
+	var cat_city: String = QuestManager.instance.get_current_category() if QuestManager.instance else ""
+	_assert(("Città 2" in q_city or "CITTÀ 2" in q_city.to_upper()) and ("nessun" in q_city.to_lower()) and cat_city == "Città 2",
+		"Arriving in Map 2 displays City 2 objective ('nessun obiettivo') instead of Map 1 spam (%s)" % q_city)
+
+	# 2. MotoShop GT Showroom + Pure Black Scooter (No Rider, No Pizza Box, No Cyan Street Circle)
+	var moto_dealer := main_inst.find_child("MotoDealerNPC", true, false) as Node3D
+	var sc_station := main_inst.find_child("ScooterStation_City", true, false) as Node3D
+	var black_model := sc_station.find_child("BlackScooterVisual", true, false) if sc_station else null
+	var rider_ghost := sc_station.find_child("RiderNPC", true, false) if sc_station else null
+	var pizza_box_ghost := sc_station.find_child("PizzaBox", true, false) if sc_station else null
+	_assert(moto_dealer != null and sc_station != null and black_model != null and rider_ghost == null and pizza_box_ghost == null,
+		"Scooter moved to MotoShop GT with pure black Scooter model (no rider NPC, no pizza box)")
+	_assert(sc_station.global_position.distance_to(co + Vector3(-10.8, 0.16, 14.5)) < 2.0,
+		"Scooter is parked inside open MotoShop GT showroom bay, not on center street circle")
+	if space:
+		var q_moto := PhysicsRayQueryParameters3D.create(co + Vector3(-6.0, 1.0, 14.5), co + Vector3(-15.0, 1.0, 14.5), 1)
+		q_moto.exclude = [sc_station.get_rid()]
+		var hit_moto := space.intersect_ray(q_moto)
+		var hit_moto_side := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(-6.0, 1.0, 16.0), co + Vector3(-15.0, 1.0, 16.0), 1))
+		_assert(hit_moto.is_empty() and hit_moto_side.is_empty(), "MotoShop GT open showroom bay allows clear drive-out onto Corso Metropolitano")
+
+	# 3. Dedicated ScooterCockpit (Not BikeCockpit!) + Jump Disabled on Scooter + Fuel Consumption
+	TechOpsManager.buy_or_toggle_vehicle("scooter")
+	await get_tree().process_frame
+	var scooter_cp := player.find_child("ScooterCockpit", true, false) as Node3D
+	var bike_cp := player.find_child("BikeCockpit", true, false) as Node3D
+	_assert(TechOpsManager.active_vehicle == "scooter" and scooter_cp != null and scooter_cp.visible and (bike_cp == null or not bike_cp.visible),
+		"Mounting Black Scooter shows dedicated ScooterCockpit while BikeCockpit remains hidden")
+
+	# Consume fuel while riding & ensure cannot jump
+	var fuel0 := TechOpsManager.scooter_fuel_liters
+	TechOpsManager.consume_scooter_fuel(15.0, 12.2)
+	_assert(TechOpsManager.scooter_fuel_liters < fuel0,
+		"Riding Black Scooter consumes gasoline (%.2fL -> %.2fL)" % [fuel0, TechOpsManager.scooter_fuel_liters])
+
+	# Verify jump key suppression while on scooter
+	if player:
+		player.velocity.y = 0.0
+		Input.action_press("jump") if InputMap.has_action("jump") else null
+		var ev_space := InputEventKey.new()
+		ev_space.keycode = KEY_SPACE
+		ev_space.pressed = true
+		Input.parse_input_event(ev_space)
+		await get_tree().physics_frame
+		_assert(player.velocity.y <= 0.01, "Jumping with SPACE is disabled while riding Black Scooter (vy=%.2f)" % player.velocity.y)
+		ev_space.pressed = false
+		Input.parse_input_event(ev_space)
+		if InputMap.has_action("jump"):
+			Input.action_release("jump")
+
+	# Dismount scooter near gas station TO-Oil
+	TechOpsManager.buy_or_toggle_vehicle("scooter")
+	sc_station.global_position = co + Vector3(48.8, 0.25, 11.2)
+	TechOpsManager.scooter_fuel_liters = 3.5
+
+	# 4. Interactive Fuel Pump -> Nozzle in Hand -> Variable Refuel -> 7/11 Payment & 2-Minute Fine
+	var pump1 := main_inst.find_child("FuelPump_1", true, false) as Node3D
+	var holster := pump1.find_child("HolsteredNozzle", true, false) as Node3D if pump1 else null
+	var nozzle_rig := player.find_child("FirstPersonFuelNozzleRig", true, false) as Node3D
+	var cashier := main_inst.find_child("FuelCashierCounter", true, false) as Node3D
+	_assert(pump1 != null and holster != null and cashier != null,
+		"TO-Oil 24h Gas Station Pumps & 7/11 Fuel Cashier Counter exist in Map 2")
+
+	if pump1 and pump1.has_method("interact"):
+		pump1.call("interact", player)
+	await get_tree().process_frame
+	_assert(TechOpsManager.has_fuel_nozzle_in_hand and nozzle_rig != null and nozzle_rig.visible and not holster.visible,
+		"Picking up fuel pump places FirstPersonFuelNozzleRig in player hand and hides HolsteredNozzle")
+
+	# Start refueling on parked scooter
+	if sc_station and sc_station.has_method("interact"):
+		sc_station.call("interact", player)
+	_assert(TechOpsManager.is_refueling_scooter, "Interacting with parked Scooter starts pumping gasoline")
+	TechOpsManager._tick_fuel_system(2.0)
+	_assert(TechOpsManager.scooter_fuel_liters > 6.0 and TechOpsManager.unpaid_fuel_eur > 5.0,
+		"Pumping adds fuel (%.2fL) and accrues unpaid bill (€%.2f)" % [TechOpsManager.scooter_fuel_liters, TechOpsManager.unpaid_fuel_eur])
+
+	# Stop early (custom partial fill!) & Pay inside 7/11 before 2-min timer
+	if sc_station and sc_station.has_method("interact"):
+		sc_station.call("interact", player)
+	var due_partial := TechOpsManager.unpaid_fuel_eur
+	var bal_pre_pay := EconomyManager.balance
+	_assert(not TechOpsManager.is_refueling_scooter and TechOpsManager.fuel_payment_timer > 60.0 and due_partial > 5.0,
+		"Player can stop pumping early at custom level; 2-min payment grace timer started (%.0fs)" % TechOpsManager.fuel_payment_timer)
+	_assert(TechOpsManager.pay_fuel_bill() and is_equal_approx(bal_pre_pay - EconomyManager.balance, due_partial) and TechOpsManager.unpaid_fuel_eur == 0.0,
+		"Paying at 7/11 Cashier settles fuel bill (€%.2f) and clears timer" % due_partial)
+
+	# 2-Minute Unpaid Fuel Fine Check
+	TechOpsManager.scooter_fuel_liters = 5.0
+	TechOpsManager.pickup_fuel_nozzle("pump_2")
+	TechOpsManager.start_refueling_scooter()
+	TechOpsManager._tick_fuel_system(1.5)
+	TechOpsManager.stop_refueling_scooter()
+	var unpaid_fine_test := TechOpsManager.unpaid_fuel_eur
+	var bal_pre_fine := EconomyManager.balance
+	var rep_pre_fine := GameManager.reputation_points
+	TechOpsManager._tick_fuel_system(125.0)
+	_assert(TechOpsManager.fuel_fine_count >= 1 and is_equal_approx(bal_pre_fine - EconomyManager.balance, unpaid_fine_test + TechOpsManager.FUEL_FINE_AMOUNT) and GameManager.reputation_points < rep_pre_fine,
+		"Failing to pay fuel within 2 minutes triggers €%.0f municipal fine + fuel debt & lowers reputation" % TechOpsManager.FUEL_FINE_AMOUNT)
+
+	# 5. Solid Cars Across Traffic, Autonomous EV & Parked Cars (Layer 1 Colliders!)
+	var moving_city_car := main_inst.find_child("MovingCar_City_Southbound", true, false) as Node3D
+	var moving_po_car := main_inst.find_child("MovingCar_LungoPo_East", true, false) as Node3D
+	var auto_car := main_inst.find_child("AutonomousCityCar", true, false) as Node3D
+	var parked_nw := main_inst.find_child("ParkedCar_NW_1", true, false) as Node3D
+	_assert(moving_city_car != null and moving_po_car != null and auto_car != null and parked_nw != null,
+		"Traffic cars, Autonomous Car & Parked Cars all spawned")
+	var cbody_mc := moving_city_car.find_child("CarSolidBody", true, false) as StaticBody3D if moving_city_car else null
+	var cbody_po := moving_po_car.find_child("CarSolidBody", true, false) as StaticBody3D if moving_po_car else null
+	var cbody_ac := auto_car.find_child("CarSolidBody", true, false) as StaticBody3D if auto_car else null
+	var cbody_pk := parked_nw.find_child("CarSolidBody", true, false) as StaticBody3D if parked_nw else null
+	_assert(cbody_mc != null and cbody_po != null and cbody_ac != null and cbody_pk != null and cbody_ac.collision_layer == 1 and cbody_pk.collision_layer == 1,
+		"Every MovingCar, AutonomousCityCar & ParkedCar has a solid StaticBody3D collider on layer 1")
+	if space and parked_nw:
+		var pk_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(parked_nw.global_position + Vector3(-4.0, 0.7, 0.0), parked_nw.global_position + Vector3(4.0, 0.7, 0.0), 1))
+		_assert(not pk_hit.is_empty(), "Physics raycast cannot pass through solid ParkedCar_NW_1")
+
+	# 6. Tall Improved Alloggio + 5th-Floor Elevator -> Warm Penthouse (Y=12.28)
+	var apt_up := main_inst.find_child("CityApartmentElevator_Up", true, false) as Node3D
+	var apt_down := main_inst.find_child("CityApartmentElevator_Down", true, false) as Node3D
+	_assert(apt_up != null and apt_down != null, "Tall Alloggio tower spawns Ground & 5th-Floor Elevators")
+	if apt_up and apt_up.has_method("interact"):
+		apt_up.call("interact", player)
+	_assert(player.global_position.y > 12.0, "Apartment Elevator takes player up to 5th-Floor Loft (Y=%.2f)" % player.global_position.y)
+	if apt_down and apt_down.has_method("interact"):
+		apt_down.call("interact", player)
+	_assert(player.global_position.y < 1.0, "Apartment Elevator Down returns player to ground lobby (Y=%.2f)" % player.global_position.y)
+
+	# 7. Interior NPCs (Pizzeria, CM Trap, 7/11, Campetto), 7/11 Market, Closed Gym, Campetto & 3 Parking Lots
+	for npc_name in [
+		"PizzaioloCittaNPC", "PizzaioloAssistantNPC", "PizzaCustomer_0", "PizzaCustomer_1",
+		"CMTrapCashierNPC", "CMTrapCookNPC", "CMTrapCustomer_0", "CMTrapCustomer_1",
+		"SevenClerkNPC", "SevenCustomer_0", "StreetballPlayer_0", "StreetballPlayer_1"
+	]:
+		var n := main_inst.find_child(npc_name, true, false) as Node3D
+		_assert(n != null, "Map 2 interior/court NPC '%s' spawned" % npc_name)
+
+	_assert(ShopManager.buy("seven_eleven_citta", "seven_iced_coffee"), "7/11 TO-Seven 24h shop allows purchasing items anytime")
+	var gym_st := main_inst.find_child("ClosedGymStation", true, false) as Node3D
+	_assert(gym_st != null and main_inst.find_child("ParkedCar_SE_1", true, false) != null and main_inst.find_child("ParkedCar_W_1", true, false) != null,
+		"Closed Iron Gym, Sports Court & all 3 Parking Lots exist in enlarged Map 2")
+	if space:
+		var hit_gym := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(-28.5, 1.0, 8.5), co + Vector3(-28.5, 1.0, 14.0), 1))
+		_assert(not hit_gym.is_empty(), "Palestra Iron Gym entrance is physically closed & solid")
+
+	# 8. Return to Map 1 restores Map 1 Story Objective + v2.4 Save/Load Round-Trip
+	var saved_v24 := TechOpsManager.serialize()
+	TechOpsManager.reset()
+	_assert(TechOpsManager.fuel_fine_count == 0 and is_equal_approx(TechOpsManager.scooter_fuel_liters, TechOpsManager.SCOOTER_FUEL_MAX_LITERS),
+		"TechOpsManager.reset() resets v2.4 scooter fuel & fine count")
+	TechOpsManager.deserialize(saved_v24)
+	_assert(TechOpsManager.fuel_fine_count >= 1, "Save/Load preserves v2.4 fuel fine count & state")
+	TechOpsManager.travel_to_map1("tunnel")
+	var q_m1 := QuestManager.get_objective()
+	_assert(TechOpsManager.current_map_id == 1 and not ("nessun obiettivo" in q_m1.to_lower()),
+		"Returning to Map 1 restores active Torino Borgo story objective (%s)" % q_m1)
+
 
 
 

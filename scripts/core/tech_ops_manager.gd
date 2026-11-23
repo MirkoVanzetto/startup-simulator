@@ -359,12 +359,12 @@ const VEHICLES: Dictionary = {
 	},
 	"scooter": {
 		"id": "scooter",
-		"icon": "🛵",
-		"name": "Scooter Elettrico GT Città",
+		"icon": "🏍",
+		"name": "Scooter Nero GT Città",
 		"cost": 15000.0,
 		"speed_mult": 2.05,
 		"carry_bonus": 8,
-		"desc": "+105% velocità urbana (molto più veloce della bici!), +8 capienza cassa materiali e guida agile tra i grattacieli."
+		"desc": "+105% velocità urbana (molto più veloce della bici!), consuma benzina da rifornire al Benzinaio 7/11."
 	}
 }
 
@@ -1050,6 +1050,23 @@ const OGR_PAVILION_PROJECTS: Dictionary = {
 var unlocked_ogr_projects: Array[String] = []
 var tracked_sub_project: String = ""
 var current_map_id: int = 1
+
+# --- v2.4 Carburante Scooter, Pompa Benzina, Cassa 7/11 & Multa 2 Minuti ---
+const SCOOTER_FUEL_MAX_LITERS: float = 12.0
+const FUEL_PRICE_PER_LITER: float = 1.90
+const FUEL_PAYMENT_GRACE_SECONDS: float = 120.0
+const FUEL_FINE_AMOUNT: float = 85.0
+const FUEL_FLOW_LITERS_PER_SEC: float = 1.65
+
+var scooter_fuel_liters: float = 12.0
+var has_fuel_nozzle_in_hand: bool = false
+var is_refueling_scooter: bool = false
+var active_fuel_pump_id: String = ""
+var unpaid_fuel_eur: float = 0.0
+var unpaid_fuel_liters: float = 0.0
+var fuel_payment_timer: float = 0.0
+var fuel_fine_count: int = 0
+var _fuel_alert_half_sent: bool = false
 
 # --- Alias di compatibilità UI/Test ---
 var ogr_tech_mission_started: bool:
@@ -2550,6 +2567,8 @@ func buy_or_toggle_vehicle(vehicle_id: String) -> bool:
 			return false
 		EconomyManager.spend(cost, "Mobilità Aziendale: " + str(def["name"]))
 		owned_vehicles.append(vehicle_id)
+		if vehicle_id == "scooter":
+			scooter_fuel_liters = SCOOTER_FUEL_MAX_LITERS
 		if vehicle_id == "company_ev":
 			GameManager.reputation_points += 15
 		SoundManager.play_cash_register()
@@ -2568,14 +2587,22 @@ func buy_or_toggle_vehicle(vehicle_id: String) -> bool:
 		active_vehicle = "foot"
 		EventBus.notification_posted.emit("Mobilità Urbana", "Sei sceso dal mezzo: ti muovi ora a piedi.", "info")
 	else:
+		if has_fuel_nozzle_in_hand or is_refueling_scooter:
+			if is_instance_valid(SoundManager):
+				SoundManager.play_ui_error()
+			EventBus.notification_posted.emit("Pistola Benzina Attiva", "Finisci il rifornimento allo scooter e riaggancia la pompa prima di salire!", "warning")
+			return false
 		active_vehicle = vehicle_id
 		if active_vehicle in ["bike", "scooter"]:
-			pickaxe_equipped = false
-		EventBus.notification_posted.emit(
-			"Mezzo Attivo: " + str(def["name"]),
-			str(def["desc"]),
-			"success"
-		)
+			equipped_tool = ""
+		if active_vehicle == "scooter" and scooter_fuel_liters <= 0.05:
+			EventBus.notification_posted.emit("⛽ Serbatoio Vuoto!", "Lo Scooter Nero ha esaurito la benzina: rifornisci alla Stazione TO-Oil & 7/11!", "warning")
+		else:
+			EventBus.notification_posted.emit(
+				"Mezzo Attivo: " + str(def["name"]),
+				str(def["desc"]),
+				"success"
+			)
 	SoundManager.play_ui_click()
 	EventBus.vehicle_changed.emit(active_vehicle)
 	EventBus.tech_ops_updated.emit()
@@ -2597,6 +2624,219 @@ func get_vehicle_sprint_drain_mult() -> float:
 
 func unlock_and_toggle_vehicle(vehicle_id: String) -> bool:
 	return buy_or_toggle_vehicle(vehicle_id)
+
+func get_scooter_fuel_pct() -> float:
+	return clampf((scooter_fuel_liters / SCOOTER_FUEL_MAX_LITERS) * 100.0, 0.0, 100.0)
+
+func consume_scooter_fuel(delta: float, speed_mps: float) -> void:
+	if delta <= 0.0 or active_vehicle != "scooter" or scooter_fuel_liters <= 0.0:
+		return
+	var load_ratio := clampf(speed_mps / 12.2, 0.05, 1.35)
+	var burn := delta * 0.028 * load_ratio
+	var prev := scooter_fuel_liters
+	scooter_fuel_liters = maxf(0.0, scooter_fuel_liters - burn)
+	if prev > 0.0 and scooter_fuel_liters <= 0.0:
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("⛽ Benzina Finita!", "Lo Scooter si è spento! Raggiungi il Benzinaio TO-Oil & 7/11 e fai rifornimento.", "warning")
+			EventBus.tech_ops_updated.emit()
+	elif prev > 2.4 and scooter_fuel_liters <= 2.4:
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("⛽ Riserva Carburante (20%)", "Meno di 2.4L rimasti: passa alla Pompa Benzina 7/11!", "warning")
+
+func pickup_fuel_nozzle(pump_id: String = "pump_1") -> bool:
+	if is_refueling_scooter:
+		stop_refueling_scooter()
+		return false
+	if has_fuel_nozzle_in_hand:
+		hangup_fuel_nozzle()
+		return true
+	has_fuel_nozzle_in_hand = true
+	active_fuel_pump_id = pump_id
+	if equipped_tool != "":
+		equipped_tool = ""
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_instance_valid(EventBus):
+		if EventBus.has_signal("held_tool_changed"):
+			EventBus.held_tool_changed.emit(get_equipped_tool())
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"⛽ Pistola Benzina Presa",
+			"Avvicinati al tuo Scooter Nero GT parcheggiato al distributore e premi [E] per fare quanto carburante vuoi! Poi paga dentro al 7/11.",
+			"info"
+		)
+	return true
+
+func hangup_fuel_nozzle() -> void:
+	if is_refueling_scooter:
+		stop_refueling_scooter()
+		return
+	if not has_fuel_nozzle_in_hand:
+		return
+	has_fuel_nozzle_in_hand = false
+	active_fuel_pump_id = ""
+	if unpaid_fuel_eur > 0.0 and fuel_payment_timer <= 0.0:
+		fuel_payment_timer = FUEL_PAYMENT_GRACE_SECONDS
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit("⛽ Pistola Riagganciata", "Ricorda di pagare alla Cassa dentro il 7/11 se hai erogato benzina!", "info")
+
+func start_refueling_scooter() -> bool:
+	if not has_vehicle("scooter"):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		EventBus.notification_posted.emit("Nessuno Scooter", "Acquista prima lo Scooter Nero GT (€ 15.000) da MotoShop GT!", "warning")
+		return false
+	if not has_fuel_nozzle_in_hand:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		EventBus.notification_posted.emit("Prendi la Pompa Prima!", "Prendi prima la pistola erogatrice [E] alla colonnina del benzinaio.", "warning")
+		return false
+	if scooter_fuel_liters >= SCOOTER_FUEL_MAX_LITERS - 0.02:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+		EventBus.notification_posted.emit("⛽ Serbatoio Già Pieno", "Lo Scooter Nero è già al 100%% (%.1f/%.1f L)." % [scooter_fuel_liters, SCOOTER_FUEL_MAX_LITERS], "info")
+		return false
+	is_refueling_scooter = true
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"⛽ Rifornimento Avviato...",
+			"Attendi il pieno automatico o premi di nuovo [E] sullo Scooter per fermarti al livello che preferisci!",
+			"info"
+		)
+	return true
+
+func stop_refueling_scooter() -> void:
+	var was_ref := is_refueling_scooter
+	is_refueling_scooter = false
+	has_fuel_nozzle_in_hand = false
+	active_fuel_pump_id = ""
+	if unpaid_fuel_eur > 0.01 and fuel_payment_timer <= 0.0:
+		fuel_payment_timer = FUEL_PAYMENT_GRACE_SECONDS
+		_fuel_alert_half_sent = false
+	if was_ref and is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if was_ref and is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		if unpaid_fuel_eur > 0.01:
+			EventBus.notification_posted.emit(
+				"⛽ Erogazione Terminata (€ %0.2f)" % unpaid_fuel_eur,
+				"Hai fatto %.2f L (€ %0.2f). Entra nel negozio 7/11 a fianco e paga alla cassa entro 2:00 o riceverai una MULTA da € %.0f!" % [unpaid_fuel_liters, unpaid_fuel_eur, FUEL_FINE_AMOUNT],
+				"warning"
+			)
+
+func toggle_refueling_scooter() -> bool:
+	if is_refueling_scooter:
+		stop_refueling_scooter()
+		return false
+	return start_refueling_scooter()
+
+func _tick_fuel_system(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	if is_refueling_scooter:
+		if scooter_fuel_liters >= SCOOTER_FUEL_MAX_LITERS - 0.001:
+			scooter_fuel_liters = SCOOTER_FUEL_MAX_LITERS
+			stop_refueling_scooter()
+		else:
+			var add_l := minf(SCOOTER_FUEL_MAX_LITERS - scooter_fuel_liters, FUEL_FLOW_LITERS_PER_SEC * delta)
+			scooter_fuel_liters += add_l
+			unpaid_fuel_liters += add_l
+			unpaid_fuel_eur = snappedf(unpaid_fuel_liters * FUEL_PRICE_PER_LITER, 0.01)
+			if fuel_payment_timer <= 0.0:
+				fuel_payment_timer = FUEL_PAYMENT_GRACE_SECONDS
+				_fuel_alert_half_sent = false
+			if scooter_fuel_liters >= SCOOTER_FUEL_MAX_LITERS - 0.001:
+				scooter_fuel_liters = SCOOTER_FUEL_MAX_LITERS
+				stop_refueling_scooter()
+	elif unpaid_fuel_eur > 0.01:
+		fuel_payment_timer = maxf(0.0, fuel_payment_timer - delta)
+		if fuel_payment_timer <= 30.0 and not _fuel_alert_half_sent and fuel_payment_timer > 0.0:
+			_fuel_alert_half_sent = true
+			if is_instance_valid(EventBus):
+				EventBus.notification_posted.emit("⏳ Ultimi 30s per Pagare la Benzina!", "Corri alla Cassa dentro il 7/11 (€ %0.2f) o parte la multa!" % unpaid_fuel_eur, "warning")
+		if fuel_payment_timer <= 0.0:
+			trigger_fuel_fine()
+
+func pay_fuel_bill() -> bool:
+	if is_refueling_scooter:
+		stop_refueling_scooter()
+	if unpaid_fuel_eur <= 0.01:
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Cassa Carburante 7/11", "Nessun rifornimento da pagare al momento.", "info")
+		return false
+	var due := snappedf(unpaid_fuel_eur, 0.01)
+	if not EconomyManager.can_afford(due):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Fondi Insufficienti", "Servono € %0.2f alla cassa 7/11 per saldare la benzina!" % due, "warning")
+		return false
+	EconomyManager.spend(due, "Carburante Scooter TO-Oil / 7/11 (%.2f L)" % unpaid_fuel_liters)
+	unpaid_fuel_eur = 0.0
+	unpaid_fuel_liters = 0.0
+	fuel_payment_timer = 0.0
+	has_fuel_nozzle_in_hand = false
+	active_fuel_pump_id = ""
+	_fuel_alert_half_sent = false
+	if is_instance_valid(SoundManager):
+		SoundManager.play_cash_register()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"✔ Carburante Pagato (€ %0.2f)" % due,
+			"Ricevuta 7/11 emessa. Buon viaggio per la Città con il tuo Scooter Nero!",
+			"success"
+		)
+	SaveManager.request_auto_save()
+	return true
+
+func trigger_fuel_fine() -> void:
+	if unpaid_fuel_eur <= 0.01:
+		return
+	var fuel_due := snappedf(unpaid_fuel_eur, 0.01)
+	var total_penalty := fuel_due + FUEL_FINE_AMOUNT
+	EconomyManager.balance -= total_penalty
+	if EconomyManager.has_method("record_ledger_entry"):
+		EconomyManager.record_ledger_entry(-total_penalty, "Multa Mancato Pagamento Benzina 7/11 (+€ %.0f sanzione)" % FUEL_FINE_AMOUNT)
+	EventBus.funds_changed.emit(EconomyManager.balance, -total_penalty, "Multa Polizia Municipale · Mancato Pagamento Benzina")
+	GameManager.reputation_points = maxi(0, GameManager.reputation_points - 8)
+	fuel_fine_count += 1
+	unpaid_fuel_eur = 0.0
+	unpaid_fuel_liters = 0.0
+	fuel_payment_timer = 0.0
+	is_refueling_scooter = false
+	has_fuel_nozzle_in_hand = false
+	active_fuel_pump_id = ""
+	_fuel_alert_half_sent = false
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_error()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🚨 MULTA MANCATO PAGAMENTO BENZINA!",
+			"Non hai pagato dentro il 7/11 entro 2 minuti! Addebitati € %0.2f (€ %0.2f benzina + € %.0f multa) e -8 Reputazione." % [total_penalty, fuel_due, FUEL_FINE_AMOUNT],
+			"error"
+		)
+	SaveManager.request_auto_save()
+
+func sync_player_map_location(world_x: float) -> void:
+	var new_map := 2 if world_x > 300.0 else 1
+	if new_map != current_map_id:
+		current_map_id = new_map
+		if is_instance_valid(EventBus):
+			EventBus.tech_ops_updated.emit()
+
+func get_city2_objective_text() -> String:
+	var base := "Obiettivi Città 2: nessun obiettivo attivo per ora. Esplora Concessionario MotoShop, Benzinaio 7/11, Torre Alloggio, Ufficio, Garage, Pizzeria, CM Trap e Campetto!"
+	if unpaid_fuel_eur > 0.01:
+		base += "\n⚠ DEBITO BENZINA (€ %0.2f): paga alla Cassa 7/11 entro %ds o scatta la multa!" % [unpaid_fuel_eur, int(ceilf(fuel_payment_timer))]
+	return base
 
 func fast_travel_to_bus_stop(stop_id: String) -> bool:
 	var norm_id := stop_id
@@ -2625,6 +2865,7 @@ func fast_travel_to_bus_stop(stop_id: String) -> bool:
 	if is_instance_valid(GameManager.player_node):
 		GameManager.player_node.global_position = stop["pos"]
 	SoundManager.play_ui_success()
+	EventBus.tech_ops_updated.emit()
 	EventBus.notification_posted.emit(
 		"🚌 Linea Elettrica GTT Torino",
 		"Arrivato a: %s." % str(stop["name"]),
@@ -2714,7 +2955,7 @@ func travel_to_map2(via: String = "tunnel") -> bool:
 		if via == "bus":
 			GameManager.player_node.global_position = BUS_STOPS["bus_citta"]["pos"]
 		else:
-			GameManager.player_node.global_position = CITY_ORIGIN + Vector3(0.0, 0.25, -36.5)
+			GameManager.player_node.global_position = CITY_ORIGIN + Vector3(0.0, 0.25, -56.0)
 			GameManager.player_node.rotation.y = PI
 	if is_instance_valid(SoundManager):
 		SoundManager.play_ui_success()
@@ -2722,7 +2963,7 @@ func travel_to_map2(via: String = "tunnel") -> bool:
 		EventBus.tech_ops_updated.emit()
 		EventBus.notification_posted.emit(
 			"🏙 Mappa 2 · Città Direzionale",
-			"Benvenuto nella Città! Visita il tuo Mini Alloggio, l'Ufficio con Ascensore, il Garage Auto Autonoma, Pizzeria, CM Trap e lo Scooter (€ 15.000).",
+			"Benvenuto nella Città 2! Esplora MotoShop (€15k Scooter Nero), Benzinaio 7/11, Torre Alloggio, Ufficio, Garage, Pizzeria, CM Trap e Campetto.",
 			"success"
 		)
 	return true
@@ -2829,6 +3070,7 @@ func _process(delta: float) -> void:
 	_tick_poste_express(delta)
 	_tick_poste_parcel(delta)
 	_tick_campus_exam_invigilation(delta)
+	_tick_fuel_system(delta)
 	if bike_sprint_active:
 		bike_sprint_elapsed_sec += delta
 
@@ -4655,6 +4897,8 @@ func evaluate_story_sms(notify_new: bool = true) -> void:
 	_last_chapter_idx = cidx
 
 func get_recommended_skill_info() -> Dictionary:
+	if current_map_id == 2:
+		return {}
 	var has_mario := is_instance_valid(ContractManager) and ContractManager.is_contract_completed("pizzeria_da_mario")
 	var has_elena := is_instance_valid(ContractManager) and ContractManager.is_contract_completed("caffe_san_carlo")
 	var has_davide := is_instance_valid(ContractManager) and ContractManager.is_contract_completed("elettronica_to")
@@ -4737,6 +4981,22 @@ func is_skill_recommended(source: String, skill_id: String) -> bool:
 	return str(rec.get("source", "")) == source and str(rec.get("id", "")) == skill_id and skill_id != ""
 
 func get_macro_chapter_info() -> Dictionary:
+	if current_map_id == 2:
+		return {
+			"chapter_idx": 1,
+			"total_chapters": 1,
+			"title": "CITTÀ DIREZIONALE (MAPPA 2)",
+			"step_text": get_city2_objective_text(),
+			"progress": 1.0,
+			"overall_progress": 1.0,
+			"reward_hint": "Esplorazione libera · MotoShop GT & Benzinaio 7/11 attivi",
+			"recommended_skill": {},
+			"target_poi": "citta_scooter",
+			"checklist": [
+				{"label": "Nessun obiettivo richiesto in Città 2 per ora", "done": true},
+				{"label": "Esplora Alloggio Alto, Ufficio, Garage, MotoShop, 7/11, Pizzeria, CM Trap, Campetto & Palestra", "done": true}
+			]
+		}
 	var has_mario: bool = is_instance_valid(ContractManager) and ContractManager.is_contract_completed("pizzeria_da_mario")
 	var has_hw: bool = is_instance_valid(GameManager) and not GameManager.studio_upgrades_installed.is_empty()
 	var has_elena: bool = is_instance_valid(ContractManager) and ContractManager.is_contract_completed("caffe_san_carlo")
@@ -4970,6 +5230,15 @@ func _reset_v21_state() -> void:
 	unlocked_ogr_projects.clear()
 	tracked_sub_project = ""
 	current_map_id = 1
+	scooter_fuel_liters = SCOOTER_FUEL_MAX_LITERS
+	has_fuel_nozzle_in_hand = false
+	is_refueling_scooter = false
+	active_fuel_pump_id = ""
+	unpaid_fuel_eur = 0.0
+	unpaid_fuel_liters = 0.0
+	fuel_payment_timer = 0.0
+	fuel_fine_count = 0
+	_fuel_alert_half_sent = false
 
 func _reset_v19_state() -> void:
 	conveyor_total_collected = 0
@@ -5079,7 +5348,12 @@ func serialize() -> Dictionary:
 		"completed_poste_parcels": completed_poste_parcels,
 		"unlocked_ogr_projects": unlocked_ogr_projects.duplicate(),
 		"tracked_sub_project": tracked_sub_project,
-		"current_map_id": current_map_id
+		"current_map_id": current_map_id,
+		"scooter_fuel_liters": scooter_fuel_liters,
+		"unpaid_fuel_eur": unpaid_fuel_eur,
+		"unpaid_fuel_liters": unpaid_fuel_liters,
+		"fuel_payment_timer": fuel_payment_timer,
+		"fuel_fine_count": fuel_fine_count
 	}
 
 func deserialize(data: Dictionary) -> void:
@@ -5284,6 +5558,14 @@ func deserialize(data: Dictionary) -> void:
 				unlocked_ogr_projects.append(pids)
 	tracked_sub_project = str(data.get("tracked_sub_project", ""))
 	current_map_id = clampi(int(data.get("current_map_id", 1)), 1, 2)
+	scooter_fuel_liters = clampf(float(data.get("scooter_fuel_liters", SCOOTER_FUEL_MAX_LITERS)), 0.0, SCOOTER_FUEL_MAX_LITERS)
+	unpaid_fuel_eur = maxf(0.0, float(data.get("unpaid_fuel_eur", 0.0)))
+	unpaid_fuel_liters = maxf(0.0, float(data.get("unpaid_fuel_liters", 0.0)))
+	fuel_payment_timer = maxf(0.0, float(data.get("fuel_payment_timer", 0.0)))
+	fuel_fine_count = maxi(0, int(data.get("fuel_fine_count", 0)))
+	has_fuel_nozzle_in_hand = false
+	is_refueling_scooter = false
+	active_fuel_pump_id = ""
 	if phone_messages.is_empty():
 		evaluate_story_sms(false)
 

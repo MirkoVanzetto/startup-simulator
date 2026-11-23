@@ -250,52 +250,52 @@ func _spawn_city_map2_pedestrians_and_autonomous_car() -> void:
 	var city_routes: Array[Dictionary] = [
 		{
 			"name": "CityPedestrian_1", "elegant": true, "speed": 1.38,
-			"wps": [co + Vector3(-5.8, 0.0, -21.0), co + Vector3(-5.8, 0.0, -7.0), co + Vector3(-18.0, 0.0, -7.0), co + Vector3(-5.8, 0.0, -14.0)],
+			"wps": [co + Vector3(-6.4, 0.08, -21.0), co + Vector3(-6.4, 0.08, -6.5), co + Vector3(-22.0, 0.08, -6.5), co + Vector3(-6.4, 0.08, -14.0)],
 			"style": ELEGANT_CITY_STYLES[0]
 		},
 		{
 			"name": "CityPedestrian_2", "elegant": true, "speed": 1.34,
-			"wps": [co + Vector3(5.8, 0.0, -20.0), co + Vector3(5.8, 0.0, -6.5), co + Vector3(20.0, 0.0, -6.5), co + Vector3(5.8, 0.0, -12.0)],
+			"wps": [co + Vector3(6.4, 0.08, -22.0), co + Vector3(6.4, 0.08, -6.5), co + Vector3(26.5, 0.08, -6.5), co + Vector3(6.4, 0.08, -12.0)],
 			"style": ELEGANT_CITY_STYLES[1]
 		},
 		{
 			"name": "CityPedestrian_3", "elegant": true, "speed": 1.42,
-			"wps": [co + Vector3(-5.8, 0.0, 7.0), co + Vector3(-5.8, 0.0, 26.0), co + Vector3(-20.0, 0.0, 7.0)],
+			"wps": [co + Vector3(-6.4, 0.08, 6.5), co + Vector3(-6.4, 0.08, 29.0), co + Vector3(-28.0, 0.08, 6.5)],
 			"style": ELEGANT_CITY_STYLES[2]
 		},
 		{
 			"name": "CityPedestrian_4", "elegant": true, "speed": 1.32,
-			"wps": [co + Vector3(5.8, 0.0, 7.0), co + Vector3(5.8, 0.0, 25.0), co + Vector3(19.0, 0.0, 7.0)],
+			"wps": [co + Vector3(6.4, 0.08, 6.5), co + Vector3(6.4, 0.08, 29.0), co + Vector3(24.0, 0.08, 6.5)],
 			"style": ELEGANT_CITY_STYLES[3]
 		},
 		{
 			"name": "CityPedestrian_5", "elegant": true, "speed": 1.44,
-			"wps": [co + Vector3(-24.0, 0.0, -6.2), co + Vector3(-7.0, 0.0, -6.2), co + Vector3(-7.0, 0.0, -19.0)],
+			"wps": [co + Vector3(-28.0, 0.08, -6.2), co + Vector3(-6.8, 0.08, -6.2), co + Vector3(-6.8, 0.08, -20.0)],
 			"style": ELEGANT_CITY_STYLES[4]
 		},
 		{
 			"name": "CityPedestrian_6", "elegant": true, "speed": 1.30,
-			"wps": [co + Vector3(7.5, 0.0, -6.2), co + Vector3(24.0, 0.0, -6.2), co + Vector3(22.0, 0.0, -16.0), co + Vector3(22.0, 0.0, -6.2)],
+			"wps": [co + Vector3(7.5, 0.08, -6.2), co + Vector3(29.0, 0.08, -6.2), co + Vector3(26.5, 0.08, -9.0), co + Vector3(21.0, 0.08, -6.2)],
 			"style": ELEGANT_CITY_STYLES[5]
 		},
 		{
 			"name": "CityPedestrian_7", "elegant": true, "speed": 1.36,
-			"wps": [co + Vector3(-25.0, 0.0, 6.2), co + Vector3(-7.0, 0.0, 6.2), co + Vector3(-7.0, 0.0, 18.0)],
+			"wps": [co + Vector3(-29.0, 0.08, 6.2), co + Vector3(-6.8, 0.08, 6.2), co + Vector3(-6.8, 0.08, 22.0)],
 			"style": ELEGANT_CITY_STYLES[6]
 		},
 		{
 			"name": "CityPedestrian_8", "elegant": true, "speed": 1.40,
-			"wps": [co + Vector3(7.0, 0.0, 6.2), co + Vector3(25.0, 0.0, 6.2), co + Vector3(7.0, 0.0, 16.0)],
+			"wps": [co + Vector3(7.0, 0.08, 6.2), co + Vector3(31.0, 0.08, 6.2), co + Vector3(24.5, 0.08, 19.5), co + Vector3(7.0, 0.08, 19.5)],
 			"style": ELEGANT_CITY_STYLES[7]
 		},
 		{
 			"name": "CityPedestrian_9", "elegant": true, "speed": 1.35,
-			"wps": [co + Vector3(-8.5, 0.0, -10.5), co + Vector3(-8.5, 0.0, -18.5), co + Vector3(-5.8, 0.0, -15.0)],
+			"wps": [co + Vector3(-6.8, 0.08, -42.0), co + Vector3(-6.8, 0.08, -54.0), co + Vector3(-6.8, 0.08, -46.0)],
 			"style": ELEGANT_CITY_STYLES[8]
 		},
 		{
 			"name": "CityPedestrian_10", "elegant": false, "speed": 1.46,
-			"wps": [co + Vector3(7.2, 0.0, 9.0), co + Vector3(7.2, 0.0, 18.0), co + Vector3(6.0, 0.0, 13.0)],
+			"wps": [co + Vector3(45.2, 0.08, -22.0), co + Vector3(45.2, 0.08, -7.0), co + Vector3(45.2, 0.08, -14.0)],
 			"style": VILLAGE_CASUAL_STYLES[2]
 		}
 	]
@@ -343,14 +343,14 @@ func _spawn_city_map2_pedestrians_and_autonomous_car() -> void:
 
 	# Auto a Guida Autonoma che esce dal Garage sul retro dell'Ufficio e gira nelle vie della Città!
 	_auto_car_wps = [
-		co + Vector3(-11.8, 0.0, -26.5), # Uscita dal Garage sul retro dell'Ufficio
-		co + Vector3(-2.1, 0.0, -26.5),  # Rampa -> Immissione su Corso Metropolitano
-		co + Vector3(-2.1, 0.0, 2.1),    # Passa sotto le vetrate dell'Ufficio & incrocio centrale
-		co + Vector3(38.5, 0.0, 2.1),    # Viale dei Grattacieli Est (davanti a Pizzeria & CM Trap)
-		co + Vector3(38.5, 0.0, -37.8),  # Anello Est -> Nord (dietro Alloggio)
-		co + Vector3(2.1, 0.0, -37.8),   # Raccordo Nord
-		co + Vector3(2.1, 0.0, -26.5),   # Ritorno verso l'imbocco del Garage
-		co + Vector3(-7.5, 0.0, -26.5)   # Rientro sulla rampa del Garage
+		co + Vector3(-11.8, 0.0, -26.5),
+		co + Vector3(-2.3, 0.0, -26.5),
+		co + Vector3(-2.3, 0.0, 2.2),
+		co + Vector3(40.0, 0.0, 2.2),
+		co + Vector3(40.0, 0.0, -40.0),
+		co + Vector3(2.3, 0.0, -40.0),
+		co + Vector3(2.3, 0.0, -26.5),
+		co + Vector3(-7.5, 0.0, -26.5)
 	]
 	_autonomous_car = Node3D.new()
 	_autonomous_car.name = "AutonomousCityCar"
@@ -358,6 +358,7 @@ func _spawn_city_map2_pedestrians_and_autonomous_car() -> void:
 	_autonomous_car.rotation.y = PI * 0.5
 	add_child(_autonomous_car)
 	CITY_MAP_BUILDER_SCRIPT.build_autonomous_car_visual(_autonomous_car)
+	VillageProps.attach_solid_car_collider(_autonomous_car)
 	_auto_car_wheels.clear()
 	for wi in range(4):
 		var wn := _autonomous_car.get_node_or_null("Wheel_%d" % wi) as MeshInstance3D
@@ -390,7 +391,7 @@ func _spawn_takeaway_and_scooter_entities() -> void:
 
 func _spawn_moving_traffic() -> void:
 	var co: Vector3 = TechOpsManager.CITY_ORIGIN
-	# Traffico automobilistico in Mappa 1 (Viale Lungo Po) + Mappa 2 (Corso Metropolitano & Viale dei Grattacieli)
+	# Traffico automobilistico in Mappa 1 (Viale Lungo Po) + Mappa 2 ampliata (148x140m) — TUTTE LE AUTO SOLIDE!
 	var lanes := [
 		{
 			"name": "MovingCar_LungoPo_East",
@@ -410,35 +411,51 @@ func _spawn_moving_traffic() -> void:
 		},
 		{
 			"name": "MovingCar_City_Southbound",
-			"start": co + Vector3(-2.1, 0.0, -34.0),
-			"end": co + Vector3(-2.1, 0.0, 32.0),
+			"start": co + Vector3(-2.3, 0.0, -54.0),
+			"end": co + Vector3(-2.3, 0.0, 52.0),
 			"rot_y": 0.0,
-			"speed": 6.6,
+			"speed": 6.8,
 			"color": "car_yellow"
 		},
 		{
 			"name": "MovingCar_City_Northbound",
-			"start": co + Vector3(2.1, 0.0, 32.0),
-			"end": co + Vector3(2.1, 0.0, -34.0),
+			"start": co + Vector3(2.3, 0.0, 52.0),
+			"end": co + Vector3(2.3, 0.0, -54.0),
 			"rot_y": PI,
-			"speed": 6.4,
+			"speed": 6.6,
 			"color": "car_blue"
 		},
 		{
 			"name": "MovingCar_City_Eastbound",
-			"start": co + Vector3(-34.0, 0.0, 2.1),
-			"end": co + Vector3(34.0, 0.0, 2.1),
+			"start": co + Vector3(-62.0, 0.0, 2.2),
+			"end": co + Vector3(62.0, 0.0, 2.2),
 			"rot_y": PI * 0.5,
-			"speed": 6.0,
+			"speed": 6.2,
 			"color": "car_red"
 		},
 		{
 			"name": "MovingCar_City_Westbound",
-			"start": co + Vector3(34.0, 0.0, -2.1),
-			"end": co + Vector3(-34.0, 0.0, -2.1),
+			"start": co + Vector3(62.0, 0.0, -2.2),
+			"end": co + Vector3(-62.0, 0.0, -2.2),
 			"rot_y": -PI * 0.5,
-			"speed": 6.2,
+			"speed": 6.4,
 			"color": "car_cream"
+		},
+		{
+			"name": "MovingCar_City_WestAve",
+			"start": co + Vector3(-40.0, 0.0, -40.0),
+			"end": co + Vector3(-40.0, 0.0, 40.0),
+			"rot_y": 0.0,
+			"speed": 6.0,
+			"color": "car_sage"
+		},
+		{
+			"name": "MovingCar_City_SouthRing",
+			"start": co + Vector3(-56.0, 0.0, 40.0),
+			"end": co + Vector3(56.0, 0.0, 40.0),
+			"rot_y": PI * 0.5,
+			"speed": 5.9,
+			"color": "car_blue"
 		}
 	]
 
@@ -461,6 +478,7 @@ func _spawn_moving_traffic() -> void:
 		mi.name = "Body"
 		mi.mesh = sm.to_mesh(Callable(VillageMaterials, "mat"))
 		car_node.add_child(mi)
+		VillageProps.attach_solid_car_collider(car_node)
 
 		var wheels: Array[MeshInstance3D] = []
 		for wi in range(wheel_offsets.size()):
@@ -614,8 +632,10 @@ func _update_city_pedestrians_and_autonomous_car(delta: float) -> void:
 		to_tgt.y = 0.0
 		var dist := to_tgt.length()
 		var spd := float(p["speed"])
+		var co_x: float = TechOpsManager.CITY_ORIGIN.x
+		var on_sidewalk_y: float = 0.08 if absf(node.position.x - co_x) > 5.1 else 0.02
 		if dist <= spd * delta + 0.08:
-			node.position = Vector3(tgt.x, 0.0, tgt.z)
+			node.position = Vector3(tgt.x, on_sidewalk_y, tgt.z)
 			var step_n := int(p.get("step_count", 0)) + 1
 			p["step_count"] = step_n
 			p["target_idx"] = (tidx + 1) % wps.size()
@@ -630,7 +650,7 @@ func _update_city_pedestrians_and_autonomous_car(delta: float) -> void:
 			if yaw_err < 0.45:
 				var forward_vec := Vector3(sin(node.rotation.y), 0.0, cos(node.rotation.y))
 				node.position += forward_vec * minf(dist, spd * delta)
-			node.position.y = 0.0
+			node.position.y = on_sidewalk_y
 
 	if is_instance_valid(_autonomous_car) and not _auto_car_wps.is_empty():
 		var player_pos: Vector3 = GameManager.player_node.global_position if is_instance_valid(GameManager.player_node) else Vector3(0, 0, -999)

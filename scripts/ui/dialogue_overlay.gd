@@ -288,6 +288,35 @@ func _on_choice_clicked(action: String) -> void:
 				TechOpsManager.travel_to_map2("tunnel")
 			elif act_s == "travel_map1_tunnel" and is_instance_valid(TechOpsManager):
 				TechOpsManager.travel_to_map1("tunnel")
+			elif act_s == "moto_buy_scooter" and is_instance_valid(TechOpsManager):
+				if not TechOpsManager.has_vehicle("scooter"):
+					var sc_cost := float(TechOpsManager.VEHICLES.get("scooter", {}).get("cost", 15000.0))
+					if not EconomyManager.can_afford(sc_cost):
+						if is_instance_valid(SoundManager):
+							SoundManager.play_ui_error()
+						EventBus.notification_posted.emit("Fondi Insufficienti", "Servono € %0.0f per acquistare lo Scooter Nero GT!" % sc_cost, "warning")
+					else:
+						EconomyManager.spend(sc_cost, "Acquisto Scooter Nero GT · MotoShop GT")
+						TechOpsManager.owned_vehicles.append("scooter")
+						TechOpsManager.scooter_fuel_liters = TechOpsManager.SCOOTER_FUEL_MAX_LITERS
+						if is_instance_valid(SoundManager):
+							SoundManager.play_cash_register()
+						EventBus.notification_posted.emit(
+							"🛵 Scooter Nero GT Acquistato!",
+							"Parcheggiato nella vetrina aperta di MotoShop GT (€ 15.000 · Serbatoio 12/12 L). Premi [E] sullo Scooter per salire!",
+							"success"
+						)
+						EventBus.tech_ops_updated.emit()
+						SaveManager.request_auto_save()
+			elif act_s == "seven_pay_fuel" and is_instance_valid(TechOpsManager):
+				TechOpsManager.pay_fuel_bill()
+			elif act_s == "seven_hangup_nozzle" and is_instance_valid(TechOpsManager):
+				TechOpsManager.hangup_fuel_nozzle()
+			elif act_s == "open_seven_eleven_shop":
+				_close_dialogue()
+				if is_instance_valid(EventBus):
+					EventBus.shop_opened.emit("seven_eleven_citta")
+				return
 			_close_dialogue()
 
 

@@ -44,6 +44,9 @@ func _process(_delta: float) -> void:
 	if "--v17-visual" in OS.get_cmdline_user_args():
 		_process_v17_visual()
 		return
+	if "--v24-visual" in OS.get_cmdline_user_args():
+		_process_v24_visual()
+		return
 
 	if frame_count == 4:
 		var menu = get_tree().root.find_child("MainMenu", true, false)
@@ -648,4 +651,54 @@ func _process_v17_visual() -> void:
 	if frame_count == 30:
 		_cap("v17_bike_cockpit.png", "1st-Person Rideable E-Bike Cockpit")
 		get_tree().quit(0)
+
+
+func _cap_tmp(abs_path: String, label: String) -> void:
+	var image := get_viewport().get_texture().get_image()
+	if image:
+		image.save_png(abs_path)
+		print("✔ " + label + " (" + abs_path + ")")
+
+
+func _process_v24_visual() -> void:
+	var co: Vector3 = TechOpsManager.CITY_ORIGIN
+	if frame_count == 3:
+		var menu := get_tree().root.find_child("MainMenu", true, false)
+		if menu:
+			menu.visible = false
+		GameManager.start_new_game()
+		TechOpsManager.ogr_tech_mission_started = true
+		TechOpsManager.robots[1]["built"] = true
+		TechOpsManager.drone_built = true
+		TechOpsManager.drone_assembly_step = 7
+		TechOpsManager.buy_takeaway_pizzeria()
+		TechOpsManager.uni_connections = 5
+		TechOpsManager.science_points = 250
+		TechOpsManager.unlock_campus_networking("net_borsisti")
+		TechOpsManager.unlock_campus_networking("net_spinoff")
+		TechOpsManager.unlock_campus_networking("net_pnrr")
+		EconomyManager.balance = 500000.0
+		TechOpsManager.unlock_ogr_project("ogr_proj_auto")
+		TechOpsManager.travel_to_map2("tunnel")
+		player = GameManager.player_node
+		if player:
+			TechOpsManager.sync_player_map_location(player.global_position.x)
+		CalendarSystem.current_hour = 11
+		var dnc := get_tree().root.find_child("DayNightController", true, false)
+		if dnc and dnc.has_method("_sync_lighting_instant"):
+			dnc.call("_sync_lighting_instant")
+		_look_at_flat(co + Vector3(29.2, 12.28, -11.8), co + Vector3(23.2, 13.0, -18.8), -5.0)
+
+	if frame_count == 5:
+		_cap_tmp("/tmp/v24_05_alloggio_penthouse.png", "5th-Floor Warm Alloggio Loft Penthouse")
+		_look_at_flat(co + Vector3(16.0, 0.25, 21.5), co + Vector3(25.5, 1.8, 26.2), -2.0)
+
+	if frame_count == 7:
+		_cap_tmp("/tmp/v24_06_campetto_court.png", "Campetto Streetball & Players")
+		_look_at_flat(co + Vector3(10.5, 0.25, 13.0), co + Vector3(17.5, 1.1, 13.0), -3.0)
+
+	if frame_count == 9:
+		_cap_tmp("/tmp/v24_07_cm_trap_npcs.png", "CM Trap Interior Staff & Customers")
+		get_tree().quit(0)
+
 

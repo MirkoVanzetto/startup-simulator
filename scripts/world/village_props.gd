@@ -3336,4 +3336,185 @@ static func add_delivery_scooter(parent: Node3D) -> Node3D:
 	return root
 
 
+static func attach_solid_car_collider(car_node: Node3D) -> StaticBody3D:
+	if car_node == null:
+		return null
+	var existing := car_node.get_node_or_null("CarSolidBody") as StaticBody3D
+	if existing != null:
+		return existing
+	var sb := StaticBody3D.new()
+	sb.name = "CarSolidBody"
+	sb.collision_layer = 1
+	sb.collision_mask = 0
+	sb.set_meta("surface", "metal")
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.82, 1.38, 3.68)
+	cs.shape = box
+	cs.position = Vector3(0.0, 0.70, 0.0)
+	sb.add_child(cs)
+	car_node.add_child(sb)
+	return sb
+
+
+static func add_black_scooter(parent: Node3D) -> Node3D:
+	# Scooter Nero GT (Maxi-Scooter senza nessun omino / senza bauletto pizza!)
+	var root := Node3D.new()
+	root.name = "BlackScooterVisual"
+	var sm := StyleMesh.new()
+
+	# Ruote larghe nere da maxi-scooter con cerchi cromati & pinze freno
+	_merge_rotated_x_cyl(sm, Vector3(0.0, 0.27, 0.68), 0.27, 0.14, 16, "tire", "chrome_exhaust")
+	_merge_rotated_x_cyl(sm, Vector3(0.0, 0.27, -0.68), 0.27, 0.17, 16, "tire", "chrome_exhaust")
+
+	# Forcelle anteriori sportive + parafango nero lucido
+	sm.capsule_seg("chrome_exhaust", Vector3(-0.11, 0.27, 0.68), Vector3(-0.09, 0.88, 0.44), 0.024, 0.026, 8)
+	sm.capsule_seg("chrome_exhaust", Vector3(0.11, 0.27, 0.68), Vector3(0.09, 0.88, 0.44), 0.024, 0.026, 8)
+	sm.box("scooter_black", Vector3(0.0, 0.48, 0.66), Vector3(0.24, 0.12, 0.42), {"rot_x": -0.25})
+
+	# Scudo anteriore sportivo nero lucido, carene laterali & tunnel pedana carbonio opaco
+	sm.box("carbon_matte", Vector3(0.0, 0.30, 0.02), Vector3(0.42, 0.14, 0.86))
+	sm.box("scooter_black", Vector3(0.0, 0.48, 0.10), Vector3(0.22, 0.26, 0.56))
+	sm.hexa("scooter_black", [
+		Vector3(-0.24, 0.38, 0.36), Vector3(0.24, 0.38, 0.36), Vector3(0.18, 0.44, 0.84), Vector3(-0.18, 0.44, 0.84),
+		Vector3(-0.26, 0.96, 0.24), Vector3(0.26, 0.96, 0.24), Vector3(0.16, 0.96, 0.58), Vector3(-0.16, 0.96, 0.58)
+	])
+	# Codino posteriore rastremato + fianchi carena nera
+	sm.hexa("scooter_black", [
+		Vector3(-0.22, 0.44, -0.82), Vector3(0.22, 0.44, -0.82), Vector3(0.24, 0.40, -0.14), Vector3(-0.24, 0.40, -0.14),
+		Vector3(-0.16, 0.78, -0.88), Vector3(0.16, 0.78, -0.88), Vector3(0.21, 0.76, -0.14), Vector3(-0.21, 0.76, -0.14)
+	])
+
+	# Parabrezza fumè sportivo, doppio faro LED anteriore & stop rosso posteriore
+	sm.box("glass_exterior", Vector3(0.0, 1.16, 0.42), Vector3(0.36, 0.36, 0.04), {"rot_x": -0.45})
+	sm.box("led_white", Vector3(-0.10, 0.74, 0.68), Vector3(0.11, 0.09, 0.05))
+	sm.box("led_white", Vector3(0.10, 0.74, 0.68), Vector3(0.11, 0.09, 0.05))
+	sm.box("cm_trap_red", Vector3(0.0, 0.76, -0.88), Vector3(0.24, 0.08, 0.05))
+
+	# Sella sagomata biposto in ecopelle scura, maniglione passeggero & tappo benzina argento
+	sm.box("carbon_matte", Vector3(0.0, 0.80, -0.18), Vector3(0.34, 0.14, 0.62))
+	sm.box("carbon_matte", Vector3(0.0, 0.88, -0.34), Vector3(0.32, 0.10, 0.34))
+	sm.cyl("chrome_exhaust", Vector3(0.0, 0.48, 0.24), 0.05, 0.05, 0.04, 10)
+	sm.box("chrome_exhaust", Vector3(0.0, 0.84, -0.68), Vector3(0.34, 0.04, 0.12))
+
+	# Manubrio moto nero, manopole, leve & specchietti retrovisori
+	sm.box("scooter_black", Vector3(0.0, 1.04, 0.34), Vector3(0.72, 0.05, 0.06))
+	sm.cyl("carbon_matte", Vector3(-0.34, 1.04, 0.34), 0.032, 0.032, 0.14, 8)
+	sm.cyl("carbon_matte", Vector3(0.34, 1.04, 0.34), 0.032, 0.032, 0.14, 8)
+	sm.capsule_seg("chrome_exhaust", Vector3(-0.24, 1.06, 0.34), Vector3(-0.32, 1.24, 0.32), 0.012, 0.012, 6)
+	sm.capsule_seg("chrome_exhaust", Vector3(0.24, 1.06, 0.34), Vector3(0.32, 1.24, 0.32), 0.012, 0.012, 6)
+	sm.box("scooter_black", Vector3(-0.34, 1.26, 0.32), Vector3(0.14, 0.08, 0.03))
+	sm.box("scooter_black", Vector3(0.34, 1.26, 0.32), Vector3(0.14, 0.08, 0.03))
+	sm.box("auto_lidar_cyan", Vector3(0.0, 1.01, 0.37), Vector3(0.16, 0.05, 0.04))
+
+	# Scarico sportivo laterale cromato + cavalletto laterale
+	sm.capsule_seg("chrome_exhaust", Vector3(0.19, 0.26, -0.05), Vector3(0.21, 0.40, -0.72), 0.045, 0.055, 10)
+	sm.capsule_seg("carbon_matte", Vector3(0.22, 0.41, -0.70), Vector3(0.22, 0.44, -0.78), 0.048, 0.036, 8)
+	sm.capsule_seg("iron_dark", Vector3(-0.16, 0.22, -0.10), Vector3(-0.28, 0.02, -0.22), 0.018, 0.014, 6)
+
+	var sc_mi := MeshInstance3D.new()
+	sc_mi.name = "BlackScooterMesh"
+	sc_mi.mesh = sm.to_mesh(Callable(VillageMaterials, "mat"))
+	sc_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(sc_mi)
+
+	parent.add_child(root)
+	return root
+
+
+static func add_scooter_cockpit(parent: Node3D) -> Node3D:
+	# Cockpit in prima persona dedicato esclusivamente allo SCOOTER NERO GT (zero telaio/manubrio bicicletta!)
+	var root := Node3D.new()
+	root.name = "ScooterCockpit"
+	root.visible = false
+	parent.add_child(root)
+
+	# Scudo inferiore nero & cruscotto portastrumenti fisso dello scooter (visibile ad altezza sguardo guida)
+	var cowl_sm := StyleMesh.new()
+	cowl_sm.box("scooter_black", Vector3(0.0, 0.94, -0.44), Vector3(0.46, 0.34, 0.24), {"rot_x": 0.22})
+	cowl_sm.box("carbon_matte", Vector3(0.0, 1.12, -0.48), Vector3(0.42, 0.08, 0.20), {"rot_x": -0.32})
+	cowl_sm.box("scooter_black", Vector3(-0.22, 0.84, -0.34), Vector3(0.10, 0.36, 0.28))
+	cowl_sm.box("scooter_black", Vector3(0.22, 0.84, -0.34), Vector3(0.10, 0.36, 0.28))
+	# Cupolino parabrezza trasparente davanti alla camera
+	cowl_sm.box("glass_office_clear", Vector3(0.0, 1.33, -0.52), Vector3(0.44, 0.34, 0.03), {"rot_x": -0.35})
+	cowl_sm.box("carbon_matte", Vector3(0.0, 1.17, -0.52), Vector3(0.45, 0.03, 0.04))
+	var cowl_mi := MeshInstance3D.new()
+	cowl_mi.name = "FairingStub"
+	cowl_mi.mesh = cowl_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	cowl_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(cowl_mi)
+
+	var steer_pivot := Node3D.new()
+	steer_pivot.name = "HandlebarPivot"
+	steer_pivot.position = Vector3(0.0, 1.18, -0.40)
+	root.add_child(steer_pivot)
+
+	var hsm := StyleMesh.new()
+	# Plancia centrale nera dello scooter + manopole sportive nere + leve freno
+	hsm.box("scooter_black", Vector3(0.0, 0.02, -0.02), Vector3(0.48, 0.08, 0.14))
+	hsm.box("carbon_matte", Vector3(-0.29, 0.02, 0.04), Vector3(0.18, 0.055, 0.055), {"rot": 0.14})
+	hsm.box("carbon_matte", Vector3(0.29, 0.02, 0.04), Vector3(0.18, 0.055, 0.055), {"rot": -0.14})
+	hsm.box("chrome_exhaust", Vector3(-0.26, 0.005, -0.02), Vector3(0.14, 0.016, 0.028), {"rot": 0.12})
+	hsm.box("chrome_exhaust", Vector3(0.26, 0.005, -0.02), Vector3(0.14, 0.016, 0.028), {"rot": -0.12})
+	# Display LCD moto (tachimetro + livello benzina)
+	hsm.box("iron_dark", Vector3(0.0, 0.075, -0.02), Vector3(0.20, 0.04, 0.09))
+	hsm.box("screen_cyan", Vector3(-0.04, 0.096, -0.02), Vector3(0.08, 0.008, 0.055))
+	hsm.box("tunnel_amber", Vector3(0.055, 0.096, -0.02), Vector3(0.06, 0.008, 0.055))
+	# Specchietti retrovisori sinistro & destro dello scooter
+	hsm.capsule_seg("chrome_exhaust", Vector3(-0.22, 0.04, 0.01), Vector3(-0.33, 0.21, -0.02), 0.012, 0.012, 6)
+	hsm.capsule_seg("chrome_exhaust", Vector3(0.22, 0.04, 0.01), Vector3(0.33, 0.21, -0.02), 0.012, 0.012, 6)
+	hsm.box("scooter_black", Vector3(-0.36, 0.23, -0.02), Vector3(0.15, 0.08, 0.035), {"rot": -0.15})
+	hsm.box("scooter_black", Vector3(0.36, 0.23, -0.02), Vector3(0.15, 0.08, 0.035), {"rot": 0.15})
+	hsm.box("blade_steel", Vector3(-0.36, 0.23, 0.0), Vector3(0.12, 0.06, 0.01))
+	hsm.box("blade_steel", Vector3(0.36, 0.23, 0.0), Vector3(0.12, 0.06, 0.01))
+	# Parafango anteriore nero sopra la ruota
+	hsm.box("scooter_black", Vector3(0.0, -0.36, -0.18), Vector3(0.22, 0.08, 0.34), {"rot_x": -0.18})
+	var hmi := MeshInstance3D.new()
+	hmi.name = "HandlebarMesh"
+	hmi.mesh = hsm.to_mesh(Callable(VillageMaterials, "mat"))
+	hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	steer_pivot.add_child(hmi)
+
+	var fw_pivot := Node3D.new()
+	fw_pivot.name = "FrontWheelPivot"
+	fw_pivot.position = Vector3(0.0, -0.60, -0.20)
+	steer_pivot.add_child(fw_pivot)
+	var wmi := MeshInstance3D.new()
+	wmi.name = "FrontWheelMesh"
+	wmi.mesh = add_car_wheel_mesh("tire", "chrome_exhaust", 0.26, 0.13)
+	wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fw_pivot.add_child(wmi)
+
+	return root
+
+
+static func add_first_person_fuel_nozzle_rig(camera: Node3D) -> Node3D:
+	# Pistola benzina in prima persona impugnata con la mano destra
+	var rig := Node3D.new()
+	rig.name = "FirstPersonFuelNozzleRig"
+	rig.visible = false
+	camera.add_child(rig)
+
+	var pivot := Node3D.new()
+	pivot.name = "NozzlePivot"
+	pivot.position = Vector3(0.28, -0.24, -0.44)
+	pivot.rotation = Vector3(-0.10, 0.20, 0.0)
+	rig.add_child(pivot)
+
+	var sm := StyleMesh.new()
+	sm.capsule_seg("shirt_sky", Vector3(0.08, -0.22, 0.24), Vector3(0.03, -0.10, 0.08), 0.052, 0.044, 10)
+	sm.capsule_seg("skin_warm", Vector3(0.03, -0.10, 0.08), Vector3(0.0, -0.01, 0.0), 0.038, 0.032, 10)
+	# Corpo pistola erogatore benzina verde & beccuccio cromato
+	sm.box("fuel_green", Vector3(0.0, 0.04, -0.04), Vector3(0.055, 0.12, 0.18))
+	sm.box("iron_dark", Vector3(0.0, -0.03, 0.01), Vector3(0.042, 0.11, 0.045), {"rot_x": 0.22})
+	sm.capsule_seg("chrome_exhaust", Vector3(0.0, 0.05, -0.12), Vector3(0.0, -0.01, -0.32), 0.016, 0.012, 8)
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm.to_mesh(Callable(VillageMaterials, "mat"))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(mi)
+
+	return rig
+
+
+
 

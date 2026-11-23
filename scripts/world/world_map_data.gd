@@ -299,13 +299,13 @@ static func get_city_map2_pois() -> Array[Dictionary]:
 		},
 		{
 			"id": "citta_alloggio",
-			"name": "Mini Alloggio Nuovo (Mappa 2)",
-			"short": "Alloggio Città",
+			"name": "Residenza Direzionale · Alloggio Alto (5° Piano)",
+			"short": "Alloggio Alto",
 			"district": "Città Direzionale",
-			"pos": Vector3(528.5, 0.0, -13.0),
-			"footprint": Vector2(9.2, 8.4),
+			"pos": Vector3(526.5, 0.0, -15.5),
+			"footprint": Vector2(12.0, 12.0),
 			"color": Color(0.55, 0.88, 1.0),
-			"desc": "Il tuo nuovo mini alloggio in Città: letto per dormire, scrivania gaming, frigo, divano e TV."
+			"desc": "Torre Terracotta a 6 piani con Ascensore fino al Loft Panoramico al 5° Piano Alto (letto, armadio, TV, divano, PC e frigo)."
 		},
 		{
 			"id": "citta_pizzeria",
@@ -315,7 +315,7 @@ static func get_city_map2_pois() -> Array[Dictionary]:
 			"pos": Vector3(514.5, 0.0, -13.0),
 			"footprint": Vector2(10.2, 9.0),
 			"color": Color(1.0, 0.56, 0.24),
-			"desc": "Pizzeria con forno a legna a cupola nel cuore della Città Direzionale."
+			"desc": "Pizzeria con forno a legna, pizzaioli e clienti nel cuore della Città Direzionale."
 		},
 		{
 			"id": "citta_cm_trap",
@@ -325,17 +325,57 @@ static func get_city_map2_pois() -> Array[Dictionary]:
 			"pos": Vector3(514.5, 0.0, 13.0),
 			"footprint": Vector2(10.2, 9.0),
 			"color": Color(0.96, 0.24, 0.20),
-			"desc": "Fast food aperto 24h con burger croccanti, menu doppi, nuggets e milkshake."
+			"desc": "Fast food aperto 24h con staff, cassieri, burger croccanti, patatine e milkshake."
 		},
 		{
 			"id": "citta_scooter",
-			"name": "Scooter Elettrico GT Città (€ 15.000)",
-			"short": "Scooter €15k",
+			"name": "MotoShop GT · Scooter Nero (€ 15.000)",
+			"short": "MotoShop GT",
 			"district": "Città Direzionale",
-			"pos": Vector3(508.5, 0.0, -2.5),
-			"footprint": Vector2(3.0, 3.0),
+			"pos": Vector3(484.25, 0.0, 14.5),
+			"footprint": Vector2(12.5, 12.0),
 			"color": Color(1.0, 0.88, 0.28),
-			"desc": "Acquista lo Scooter Elettrico GT (€ 15.000) per muoverti molto più veloce della bicicletta!"
+			"desc": "Concessionaria MotoShop GT con Diego e lo Scooter Nero GT (€ 15.000): guida fluida senza salto e con consumo carburante."
+		},
+		{
+			"id": "citta_benzinaio",
+			"name": "Benzinaio TO-Oil 24h & TO-Seven (7/11)",
+			"short": "7/11 Benzinaio",
+			"district": "Città Direzionale",
+			"pos": Vector3(556.0, 0.0, 13.0),
+			"footprint": Vector2(22.0, 16.0),
+			"color": Color(0.32, 0.92, 0.52),
+			"desc": "Pompe carburante interattive TO-Oil (€ 1.90/L) + negozio TO-Seven 24h (7/11) dove pagare entro 2 minuti per evitare la multa."
+		},
+		{
+			"id": "citta_campetto",
+			"name": "Campetto Streetball Città 2",
+			"short": "Campetto",
+			"district": "Città Direzionale",
+			"pos": Vector3(524.5, 0.0, 26.2),
+			"footprint": Vector2(16.0, 11.4),
+			"color": Color(0.28, 0.72, 0.98),
+			"desc": "Campetto da basket all'aperto con canestri, panchine e giocatori."
+		},
+		{
+			"id": "citta_palestra",
+			"name": "Palestra Iron Gym (Chiusa per ora)",
+			"short": "Palestra",
+			"district": "Città Direzionale",
+			"pos": Vector3(471.5, 0.0, 19.5),
+			"footprint": Vector2(10.0, 18.0),
+			"color": Color(0.92, 0.36, 0.36),
+			"desc": "Palestra moderna attrezzata con vetrate su Corso Sud (chiusa per ora)."
+		},
+		{
+			"id": "citta_parcheggio_nw",
+			"name": "Parcheggi Pubblici Città 2",
+			"short": "Parcheggi",
+			"district": "Città Direzionale",
+			"pos": Vector3(471.0, 0.0, -18.5),
+			"footprint": Vector2(10.0, 14.0),
+			"color": Color(0.62, 0.78, 0.96),
+			"desc": "Aree parcheggio urbane Nord-Ovest, CM Trap ed Estremo Ovest."
 		}
 	]
 

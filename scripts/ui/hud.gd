@@ -104,8 +104,11 @@ func _process(delta: float) -> void:
 	if _rep_refresh_accum >= 0.4:
 		_rep_refresh_accum = 0.0
 		_update_reputation_label()
-	if not GameManager.active_waypoint.is_empty() or (is_instance_valid(TechOpsManager) and TechOpsManager.campus_invigilation_active):
+	if not GameManager.active_waypoint.is_empty() or (is_instance_valid(TechOpsManager) and (TechOpsManager.campus_invigilation_active or TechOpsManager.is_refueling_scooter or TechOpsManager.unpaid_fuel_eur > 0.01 or TechOpsManager.active_vehicle == "scooter")):
 		_update_waypoint_tracker()
+		_update_hints_label()
+		if TechOpsManager.unpaid_fuel_eur > 0.01:
+			_update_objective_display()
 
 func _setup_need_bar(bar: ProgressBar, color: Color) -> void:
 	var bg = StyleBoxFlat.new()
@@ -174,6 +177,8 @@ func _update_waypoint_tracker() -> void:
 	if not is_instance_valid(waypoint_panel) or not is_instance_valid(waypoint_label):
 		return
 	var exam_active := is_instance_valid(TechOpsManager) and TechOpsManager.campus_invigilation_active
+	var fuel_refueling := is_instance_valid(TechOpsManager) and TechOpsManager.is_refueling_scooter
+	var fuel_debt := is_instance_valid(TechOpsManager) and TechOpsManager.unpaid_fuel_eur > 0.01
 	var wp := GameManager.active_waypoint
 	if wp.is_empty():
 		if exam_active:
@@ -184,6 +189,26 @@ func _update_waypoint_tracker() -> void:
 				int(ceilf(TechOpsManager.campus_invigilation_time_left)),
 				TechOpsManager.campus_invigilation_caught,
 				TechOpsManager.campus_invigilation_escaped
+			]
+			return
+		if fuel_refueling:
+			waypoint_panel.visible = true
+			_trim_toasts_to_budget()
+			waypoint_label.text = "⛽ EROGAZIONE BENZINA: %.1f / %.1f L · € %0.2f — [E] Ferma quando vuoi!" % [
+				TechOpsManager.scooter_fuel_liters,
+				TechOpsManager.SCOOTER_FUEL_MAX_LITERS,
+				TechOpsManager.unpaid_fuel_eur
+			]
+			return
+		if fuel_debt:
+			waypoint_panel.visible = true
+			_trim_toasts_to_budget()
+			var secs := int(ceilf(TechOpsManager.fuel_payment_timer))
+			waypoint_label.text = "⛽ PAGA BENZINA € %0.2f al 7/11 entro %d:%02d o MULTA € %.0f!" % [
+				TechOpsManager.unpaid_fuel_eur,
+				secs / 60,
+				secs % 60,
+				TechOpsManager.FUEL_FINE_AMOUNT
 			]
 			return
 		waypoint_panel.visible = false
@@ -249,19 +274,24 @@ func _update_hints_label() -> void:
 	var total := ShopManager.get_total_inventory_count()
 	var extra := ""
 	var on_bike := false
+	var on_scooter := false
 	if is_instance_valid(TechOpsManager):
 		var c_tot := TechOpsManager.get_carried_total()
 		if c_tot > 0:
 			extra += " · 📦 %d/%d" % [c_tot, TechOpsManager.get_carry_capacity()]
-		if TechOpsManager.active_vehicle == "bike":
+		if TechOpsManager.active_vehicle == "scooter":
+			on_scooter = true
+		elif TechOpsManager.active_vehicle == "bike":
 			on_bike = true
 		elif TechOpsManager.active_vehicle != "foot":
 			extra += " · " + TechOpsManager.get_active_vehicle_name()
-		if TechOpsManager.has_pickaxe and not on_bike:
+		if TechOpsManager.has_fuel_nozzle_in_hand:
+			extra += " · ⛽ Pistola in mano"
+		if TechOpsManager.has_pickaxe and not on_bike and not on_scooter:
 			extra += " · [Q]/[1] Piccone"
-		if TechOpsManager.has_scythe and not on_bike:
+		if TechOpsManager.has_scythe and not on_bike and not on_scooter:
 			extra += " · [2] Falce" + (" ✔" if TechOpsManager.is_scythe_equipped() else "")
-		if TechOpsManager.can_hold_drone() and not on_bike:
+		if TechOpsManager.can_hold_drone() and not on_bike and not on_scooter:
 			extra += " · [3] Drone" + (" ✔" if TechOpsManager.is_drone_held() else "")
 		if TechOpsManager.carried_grain > 0:
 			extra += " · 🌾 %d/%d Grano" % [TechOpsManager.carried_grain, TechOpsManager.CARRIED_GRAIN_MAX]
@@ -270,6 +300,15 @@ func _update_hints_label() -> void:
 		var unread_sms := TechOpsManager.get_unread_phone_messages_count()
 		if unread_sms > 0 and (vp.x <= 0.0 or vp.x >= 960.0):
 			extra += " · 📩 %d SMS" % unread_sms
+	if on_scooter:
+		var f_pct := int(roundf(TechOpsManager.get_scooter_fuel_pct()))
+		if vp.x > 0 and vp.x < 960.0:
+			hints_label.text = "[W/S] Moto · ⛽ %d%% · [F] Parcheggia · [↑] Tel · [M]" % f_pct
+		else:
+			hints_label.text = "🏍 SCOOTER NERO GT · [W/S] Gas/Freno · ⛽ Benzina %d%% (%.1fL) · [F] Parcheggia · [↑] Tel · [M] Mappa%s" % [
+				f_pct, TechOpsManager.scooter_fuel_liters, extra
+			]
+		return
 	if on_bike:
 		if vp.x > 0 and vp.x < 960.0:
 			hints_label.text = "[W/S] Pedala · [F] Parcheggia · [↑] Tel · [M]"

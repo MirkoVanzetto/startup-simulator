@@ -98,6 +98,8 @@ func get_needs_hint() -> String:
 	return ""
 
 func _get_story_objective() -> String:
+	if is_instance_valid(TechOpsManager) and TechOpsManager.current_map_id == 2:
+		return TechOpsManager.get_city2_objective_text()
 	# Priority 1: Story contract 1 (pizzeria_da_mario)
 	if not ContractManager.is_contract_completed("pizzeria_da_mario"):
 		var tut = ContractManager.get_tutorial_contract()
@@ -201,6 +203,8 @@ func _get_story_objective() -> String:
 
 ## Returns the narrative/functional category for the active objective.
 func get_current_category() -> String:
+	if is_instance_valid(TechOpsManager) and TechOpsManager.current_map_id == 2:
+		return "Città 2"
 	if not ContractManager.is_contract_completed("pizzeria_da_mario"):
 		return "Storia"
 	if GameManager.studio_upgrades_installed.is_empty():

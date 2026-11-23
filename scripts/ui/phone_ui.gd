@@ -671,7 +671,7 @@ func _build_objectives_page() -> void:
 		_content_box.add_child(gps_b)
 		_list_buttons.append(gps_b)
 
-	if TechOpsManager.drone_built:
+	if TechOpsManager.drone_built and TechOpsManager.current_map_id == 1:
 		var sub_g: String = TechOpsManager.get_persistent_sub_objective_guidance()
 		var p_rows: Array[Dictionary] = TechOpsManager.get_active_parts_checklist()
 		var p_card := _make_card(Color(0.08, 0.16, 0.16), Color(0.28, 0.94, 0.78))

@@ -576,10 +576,19 @@ static func _spec_for(key: String) -> Dictionary:
 		"cheat_phone_body":  return {"tint": Color("#16191f"), "rough": 0.32, "metal": 0.45}
 		"cheat_phone_screen":return {"tint": Color("#70d6ff"), "emit": Color("#58ccff"), "emit_e": 1.35, "rough": 0.14}
 
-		# Mappa 2 Città Direzionale, Ufficio Panoramico, CM Trap, Auto Autonoma & Pedoni Eleganti (v2.3)
+		# Mappa 2 Città Direzionale, Ufficio Panoramico, CM Trap, Auto Autonoma & Pedoni Eleganti (v2.3 & v2.4)
 		"glass_office_clear":return {"mode": "glass_alpha", "tint": Color(0.62, 0.86, 0.98, 0.16), "rough": 0.06, "metal": 0.12, "spec_val": 0.90}
-		"skyscraper_glass":  return {"tint": Color("#4e8cb8"), "rough": 0.12, "metal": 0.28, "spec_val": 0.92, "emit": Color("#2a6896"), "emit_e": 0.22}
+		"skyscraper_glass":  return {"tint": Color("#1d3b54"), "glass": 1.0, "rough": 0.06, "metal": 0.24, "spec_val": 0.94, "emit": Color("#1a4263"), "emit_e": 0.16}
+		"city_glass_curtain":return {"tint": Color("#163147"), "glass": 1.0, "rough": 0.05, "metal": 0.28, "spec_val": 0.96, "emit": Color("#1d4f78"), "emit_e": 0.14}
+		"city_frame_dark":   return {"tint": Color("#1b212a"), "rough": 0.42, "metal": 0.56, "spec_val": 0.65}
 		"skyscraper_steel":  return {"tex": "concrete_ogr", "tint": Color("#cfd7e0"), "uv": 0.28, "ndepth": 0.55, "rough": 0.42, "metal": 0.32, "spec_val": 0.65}
+		"asphalt_city":      return {"tex": "asphalt", "tint": Color("#2a2f37"), "uv": 0.24, "ndepth": 0.85, "rough": 0.86, "ao": 0.88, "macro": 0.20, "grain": 0.0}
+		"curb_stone":        return {"tex": "concrete_ogr", "tint": Color("#bcc4ce"), "uv": 0.44, "ndepth": 0.78, "rough": 0.78, "ao": 0.90, "macro": 0.12}
+		"road_white":        return {"tint": Color("#eceff4"), "rough": 0.70, "spec_val": 0.30}
+		"plaster_terracotta_tall": return {"tex": "plaster", "tint": Color("#c85e3e"), "uv": 0.30, "ndepth": 1.32, "rough": 0.84, "ao": 0.92, "dirt": 0.22, "macro": 0.14}
+		"wood_parquet":      return {"tex": "planks_light", "tint": Color("#d9ab76"), "uv": 0.75, "ndepth": 0.82, "rough": 0.46, "spec_val": 0.52, "ao": 0.86, "grain": 0.0}
+		"wardrobe_walnut":   return {"tex": "planks_dark", "tint": Color("#543826"), "uv": 0.58, "ndepth": 0.74, "rough": 0.54, "spec_val": 0.44, "ao": 0.88}
+		"sofa_cushion_beige":return {"tex": "fabric", "tint": Color("#dfd2bc"), "uv": 1.4, "ndepth": 0.88, "rough": 0.88}
 		"office_carpet":     return {"tex": "concrete_ogr", "tint": Color("#9cb6d1"), "uv": 0.45, "ndepth": 0.45, "rough": 0.78, "spec_val": 0.25}
 		"office_wall":       return {"tex": "plaster", "tint": Color("#e4ecf4"), "uv": 0.35, "ndepth": 0.45, "rough": 0.75}
 		"cm_trap_red":       return {"tint": Color("#d8221c"), "rough": 0.36, "spec_val": 0.62, "emit": Color("#8c110c"), "emit_e": 0.08}
@@ -588,8 +597,25 @@ static func _spec_for(key: String) -> Dictionary:
 		"auto_car_silver":   return {"tint": Color("#9ec0d8"), "rough": 0.18, "metal": 0.52, "spec_val": 0.92}
 		"auto_lidar_cyan":   return {"tint": Color("#28f0ff"), "emit": Color("#14d8ff"), "emit_e": 1.85, "rough": 0.16}
 		"car_yellow":        return {"tint": Color("#eab824"), "rough": 0.24, "metal": 0.20, "spec_val": 0.80}
-		"rug_blue":          return {"tex": "fabric", "tint": Color("#4b6e96"), "uv": 1.2, "ndepth": 0.85, "rough": 0.86}
-		"pouf_green":        return {"tex": "fabric", "tint": Color("#6ba83e"), "uv": 1.2, "ndepth": 0.85, "rough": 0.84}
+		"rug_blue":          return {"tex": "fabric", "tint": Color("#386191"), "uv": 1.2, "ndepth": 0.92, "rough": 0.88}
+		"pouf_green":        return {"tex": "fabric", "tint": Color("#2a6e39"), "uv": 1.2, "ndepth": 0.90, "rough": 0.86}
+		"scooter_black":     return {"tint": Color("#13171e"), "rough": 0.16, "metal": 0.42, "spec_val": 0.92}
+		"carbon_matte":      return {"tint": Color("#20252e"), "rough": 0.58, "metal": 0.16, "spec_val": 0.46}
+		"chrome_exhaust":    return {"tint": Color("#dce4ed"), "rough": 0.14, "metal": 0.92, "spec_val": 0.95}
+		"fuel_green":        return {"tint": Color("#188848"), "rough": 0.32, "metal": 0.18, "spec_val": 0.70, "emit": Color("#0e542a"), "emit_e": 0.12}
+		"seven_orange":      return {"tint": Color("#f26d18"), "rough": 0.32, "spec_val": 0.68, "emit": Color("#c84d0c"), "emit_e": 0.14}
+		"seven_green":       return {"tint": Color("#128a46"), "rough": 0.34, "spec_val": 0.66, "emit": Color("#0d5c2e"), "emit_e": 0.12}
+		"seven_red":         return {"tint": Color("#d92420"), "rough": 0.34, "spec_val": 0.66, "emit": Color("#9c1412"), "emit_e": 0.10}
+		"court_blue":        return {"tex": "asphalt", "tint": Color("#285c8a"), "uv": 0.34, "ndepth": 0.55, "rough": 0.76, "ao": 0.84}
+		"court_terra":       return {"tex": "asphalt", "tint": Color("#a84838"), "uv": 0.34, "ndepth": 0.55, "rough": 0.78, "ao": 0.84}
+
+		# Divise Nuovi Personaggi Città (CM Trap, MotoShop, 7/11, Pizzeria, Basket) (v2.4)
+		"uniform_cm_red":    return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#c8241e"), "rough": 0.72, "spec_val": 0.24}
+		"uniform_moto_leather": return {"mode": "char_pbr", "kind": "leather", "tint": Color("#17191f"), "rough": 0.34, "spec_val": 0.62}
+		"uniform_seven_green": return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#167c44"), "rough": 0.72, "spec_val": 0.24}
+		"uniform_pizza_striped": return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#2a5e3c"), "rough": 0.74, "spec_val": 0.22}
+		"jersey_street_cyan": return {"mode": "char_pbr", "kind": "cloth", "pattern": "knit", "tint": Color("#1c88b8"), "rough": 0.72, "spec_val": 0.22}
+		"jersey_street_gold": return {"mode": "char_pbr", "kind": "cloth", "pattern": "knit", "tint": Color("#d6961e"), "rough": 0.72, "spec_val": 0.22}
 
 		# Abiti Formali & Eleganti per 90% Pedoni Città (v2.3)
 		"suit_charcoal":     return {"mode": "char_pbr", "kind": "cloth", "pattern": "pinstripe", "tint": Color("#232730"), "rough": 0.72, "spec_val": 0.26}
@@ -611,7 +637,8 @@ static func set_night_lighting_state(night_factor: float) -> void:
 		["lamp_glow", Color(1.0, 0.86, 0.52), lerpf(0.35, 2.25, n)],
 		["lamp_warm", Color(1.0, 0.78, 0.36), lerpf(0.45, 2.35, n)],
 		["tunnel_amber", Color(1.0, 0.56, 0.10), lerpf(1.40, 2.65, n)],
-		["skyscraper_glass", Color(0.50, 0.82, 1.0), lerpf(0.20, 0.85, n)]
+		["skyscraper_glass", Color(0.50, 0.82, 1.0), lerpf(0.16, 0.82, n)],
+		["city_glass_curtain", Color(0.56, 0.84, 1.0), lerpf(0.14, 0.76, n)]
 	]:
 		var m := mat(str(pair[0]))
 		if m is ShaderMaterial:

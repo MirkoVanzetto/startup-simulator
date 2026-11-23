@@ -210,12 +210,25 @@ func get_prompt() -> String:
 		"vehicle":
 			var vdef: Dictionary = TechOpsManager.VEHICLES.get(vehicle_id, {})
 			var vname := str(vdef.get("name", vehicle_id))
+			if vehicle_id == "scooter" and TechOpsManager.has_fuel_nozzle_in_hand:
+				var pump_center := TechOpsManager.CITY_ORIGIN + Vector3(50.0, 0.0, 13.0)
+				if global_position.distance_to(pump_center) > 24.0:
+					return "[E] ⛽ Porta lo Scooter vicino alle Pompe TO-Oil per rifornire (Hai la pistola in mano)"
+				if TechOpsManager.is_refueling_scooter:
+					return "[E] ⛽ Erogazione: %.1f/%.0f L (€ %0.2f) · [E] Ferma quando vuoi" % [
+						TechOpsManager.scooter_fuel_liters, TechOpsManager.SCOOTER_FUEL_MAX_LITERS, TechOpsManager.unpaid_fuel_eur
+					]
+				return "[E] ⛽ Inserisci Pistola & Fai Benzina (€ %.2f/L · %.1f/%.0f L)" % [
+					TechOpsManager.FUEL_PRICE_PER_LITER, TechOpsManager.scooter_fuel_liters, TechOpsManager.SCOOTER_FUEL_MAX_LITERS
+				]
 			if not TechOpsManager.has_vehicle(vehicle_id):
 				return "[E] Acquista & Usa %s (€ %.0f)" % [vname, float(vdef.get("cost", 240.0))]
 			if TechOpsManager.active_vehicle == vehicle_id:
 				return "[E] Scendi da %s (Torna a piedi)" % vname
 			if vehicle_id == "bike":
 				return "[E] 🚲 Sali su %s (Guida 3D · [F] Parcheggia · [G] Campanello)" % vname
+			if vehicle_id == "scooter":
+				return "[E] 🛵 Sali su %s (⛽ %.0f%% · %.1f/%.0fL)" % [vname, TechOpsManager.get_scooter_fuel_pct(), TechOpsManager.scooter_fuel_liters, TechOpsManager.SCOOTER_FUEL_MAX_LITERS]
 			return "[E] Sali su %s (+%d%% Velocità)" % [vname, int(roundf((float(vdef.get("speed_mult", 1.0)) - 1.0) * 100.0))]
 
 		"bus_stop":
@@ -371,6 +384,31 @@ func get_prompt() -> String:
 
 		"city_office_terminal":
 			return "[E] 💻 Postazione Direzionale Ufficio Città (Apri TO-OS)"
+
+		"moto_dealer":
+			if not TechOpsManager.has_vehicle("scooter"):
+				return "[E] 🏍 Diego · Concessionaria MotoShop GT (Acquista Scooter Nero € 15.000)"
+			return "[E] 🏍 Diego · Concessionaria MotoShop GT (Assistenza & Officina Scooter)"
+
+		"fuel_pump":
+			if TechOpsManager.is_refueling_scooter:
+				return "[E] ⛽ Ferma Erogazione & Riaggancia Pistola (€ %0.2f)" % TechOpsManager.unpaid_fuel_eur
+			if TechOpsManager.has_fuel_nozzle_in_hand:
+				return "[E] ⛽ Riaggancia Pistola Benzina alla Colonnina"
+			return "[E] ⛽ Prendi Pistola Benzina (€ %.2f/L) · Rifornisci il tuo Scooter!" % TechOpsManager.FUEL_PRICE_PER_LITER
+
+		"fuel_cashier":
+			if TechOpsManager.unpaid_fuel_eur > 0.01:
+				return "[E] 🏪 Cassa 7/11 · Paga Carburante (€ %0.2f · ⏱️ %ds alla multa!)" % [TechOpsManager.unpaid_fuel_eur, int(ceilf(TechOpsManager.fuel_payment_timer))]
+			return "[E] 🏪 Cassa TO-Seven 24h (7/11) · Market & Pagamento Benzina"
+
+		"city_apartment_elevator":
+			if node_id == "up":
+				return "[E] 🛗 Ascensore Residenza · Sali al 5° Piano Alto (Alloggio Loft)"
+			return "[E] 🛗 Ascensore Residenza · Scendi all'Atrio Strada"
+
+		"closed_gym":
+			return "[E] 🏋️ Palestra Iron Gym · Chiusa per ora"
 
 	return prompt_message
 
@@ -558,6 +596,17 @@ func _on_interact(_player: Node) -> void:
 			_open_chiara_dialogue()
 
 		"vehicle":
+			if vehicle_id == "scooter" and TechOpsManager.has_fuel_nozzle_in_hand:
+				var pump_center := TechOpsManager.CITY_ORIGIN + Vector3(50.0, 0.0, 13.0)
+				if global_position.distance_to(pump_center) > 24.0:
+					if is_instance_valid(SoundManager):
+						SoundManager.play_ui_error()
+					if is_instance_valid(EventBus):
+						EventBus.notification_posted.emit("Scooter Lontano dalla Pompa", "Parcheggia prima lo Scooter Nero vicino alle pompe TO-Oil (€ 1.90/L), poi prendi la pistola!", "warning")
+				else:
+					TechOpsManager.toggle_refueling_scooter()
+				_refresh_visuals()
+				return
 			TechOpsManager.buy_or_toggle_vehicle(vehicle_id)
 			_refresh_visuals()
 
@@ -646,6 +695,23 @@ func _on_interact(_player: Node) -> void:
 			if is_instance_valid(EventBus):
 				EventBus.computer_opened.emit()
 			GameManager.change_state(GameManager.GameState.COMPUTER)
+
+		"moto_dealer":
+			VillageCharacters.play_interact(self)
+			_open_moto_dealer_dialogue()
+
+		"fuel_pump":
+			TechOpsManager.pickup_fuel_nozzle(node_id)
+			_refresh_visuals()
+
+		"fuel_cashier":
+			_open_seven_eleven_cashier_dialogue()
+
+		"city_apartment_elevator":
+			_use_city_apartment_elevator()
+
+		"closed_gym":
+			_open_closed_gym_dialogue()
 
 func _open_processing_dialogue() -> void:
 	var lines := [
@@ -1152,6 +1218,85 @@ func _open_city_garage_dialogue() -> void:
 		{"text": "Ottimo, controllo la viabilità in città!", "action": "close"}
 	])
 
+func _open_moto_dealer_dialogue() -> void:
+	var owned: bool = TechOpsManager.has_vehicle("scooter")
+	var lines: Array = []
+	var choices: Array = []
+	if not owned:
+		lines = [
+			"Benvenuto da MotoShop GT, il concessionario ufficiale della Città Direzionale!",
+			"Qui trovi il nuovo Scooter Nero GT (€ 15.000): guida fluida in prima persona con cupolino nero fumé, strumentazione digitale e serbatoio da 12 L (ricorda: con lo scooter non si salta e quando scende la riserva fai benzina al TO-Oil & 7/11!)."
+		]
+		choices.append({"text": "🛵 Acquista Scooter Nero GT (€ 15.000)", "action": "moto_buy_scooter"})
+	else:
+		lines = [
+			"Bentornato da MotoShop GT! Il tuo Scooter Nero GT ha %.1f / %.0f L di carburante (%.0f%%)." % [
+				TechOpsManager.scooter_fuel_liters, TechOpsManager.SCOOTER_FUEL_MAX_LITERS, TechOpsManager.get_scooter_fuel_pct()
+			],
+			"Per fare benzina guida fino alla Stazione TO-Oil 24h in Viale Industria Est, scendi accanto alle colonnine [F]/[E], prendi la pistola, eroga quanto desideri sullo scooter e poi paga dentro al 7/11 entro 2 minuti!"
+		]
+	choices.append({"text": "Chiudi", "action": "close"})
+	EventBus.dialogue_started.emit("Diego · Concessionaria MotoShop GT", lines, choices)
+
+func _open_seven_eleven_cashier_dialogue() -> void:
+	var due: float = snappedf(TechOpsManager.unpaid_fuel_eur, 0.01)
+	var liters: float = snappedf(TechOpsManager.unpaid_fuel_liters, 0.02)
+	var secs: int = int(ceilf(TechOpsManager.fuel_payment_timer))
+	var lines: Array = []
+	var choices: Array = []
+	if due > 0.01:
+		lines = [
+			"Benvenuto al TO-Seven 24h (7/11)!",
+			"Risulta un rifornimento aperto di %.2f L per € %0.2f (€ %.2f/L). Tempo residuo prima della multa municipale da € %.0f: %d secondi!" % [
+				liters, due, TechOpsManager.FUEL_PRICE_PER_LITER, TechOpsManager.FUEL_FINE_AMOUNT, maxi(0, secs)
+			]
+		]
+		choices.append({"text": "💳 Paga Subito Benzina (€ %0.2f)" % due, "action": "seven_pay_fuel"})
+	else:
+		lines = [
+			"Benvenuto al Market TO-Seven 24h (7/11) · Stazione Benzina TO-Oil!",
+			"Aperto 24 ore su 24: nessuna pompa da saldare al momento. Puoi anche fare la spesa tra snack e bevande energizzanti!"
+		]
+	if TechOpsManager.has_fuel_nozzle_in_hand:
+		choices.append({"text": "⛽ Riaggancia Pistola Carburante", "action": "seven_hangup_nozzle"})
+	choices.append({"text": "🛒 Apri Market 7/11 (Caffè, Bibite & Snack)", "action": "open_seven_eleven_shop"})
+	choices.append({"text": "Chiudi", "action": "close"})
+	EventBus.dialogue_started.emit("Cassa TO-Seven 24h (7/11)", lines, choices)
+
+func _use_city_apartment_elevator() -> void:
+	if not is_instance_valid(GameManager.player_node):
+		return
+	if node_id == "up":
+		GameManager.player_node.global_position = TechOpsManager.CITY_ORIGIN + Vector3(26.2, 12.28, -14.2)
+		GameManager.player_node.rotation.y = 0.0
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_success()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"🛗 Residenza Direzionale · 5° Piano Alto",
+				"Benvenuto nel tuo Loft Panoramico al 5° piano con vista sulla Città 2!",
+				"info"
+			)
+	else:
+		GameManager.player_node.global_position = TechOpsManager.CITY_ORIGIN + Vector3(26.5, 0.25, -13.2)
+		GameManager.player_node.rotation.y = PI
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"🛗 Residenza Direzionale · Piano Strada",
+				"Sei sceso nell'atrio del grattacielo davanti a Via Direzionale.",
+				"info"
+			)
+
+func _open_closed_gym_dialogue() -> void:
+	EventBus.dialogue_started.emit("Palestra Iron Gym", [
+		"Palestra Iron Gym — Area Fitness & Pesistica (Città Direzionale).",
+		"Attualmente CHIUSA per lavori di allestimento interni: presto apriranno gli abbonamenti e gli allenamenti Stamina/Energia in un prossimo aggiornamento!"
+	], [
+		{"text": "Capito, esploro il resto della Città!", "action": "close"}
+	])
+
 func _refresh_visuals() -> void:
 	if not is_instance_valid(TechOpsManager):
 		return
@@ -1214,3 +1359,7 @@ func _refresh_visuals() -> void:
 				var mounted := (TechOpsManager.active_vehicle == vehicle_id)
 				visible = not mounted
 				collision_layer = 0 if mounted else _stored_col_layer
+		"fuel_pump":
+			var hol := vnode.get_node_or_null("HolsteredNozzle") as Node3D
+			if hol:
+				hol.visible = not (TechOpsManager.has_fuel_nozzle_in_hand and TechOpsManager.active_fuel_pump_id == node_id)

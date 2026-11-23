@@ -68,6 +68,9 @@ var _sprint_pulse_t: float = 0.0
 var _bike_cockpit: Node3D = null
 var _bike_handlebar: Node3D = null
 var _bike_front_wheel: Node3D = null
+var _scooter_cockpit: Node3D = null
+var _scooter_handlebar: Node3D = null
+var _scooter_front_wheel: Node3D = null
 var _bike_speed: float = 0.0
 var _bike_steer: float = 0.0
 var _bike_wheel_spin: float = 0.0
@@ -82,6 +85,7 @@ var _scythe_rig: Node3D = null
 var _scythe_arm_pivot: Node3D = null
 var _drone_rig: Node3D = null
 var _drone_pivot: Node3D = null
+var _fuel_nozzle_rig: Node3D = null
 var _drone_hover_t: float = 0.0
 var _tool_signal_bound: bool = false
 var _pickaxe_phase: int = PickaxeSwingPhase.IDLE
@@ -270,7 +274,7 @@ func check_void_or_river_rescue() -> String:
 			velocity = Vector3.ZERO
 			TechOpsManager.travel_to_map2("tunnel")
 			return "tunnel_to_city"
-		if absf(global_position.x - TechOpsManager.CITY_ORIGIN.x) <= 4.0 and global_position.z <= -43.5:
+		if absf(global_position.x - TechOpsManager.CITY_ORIGIN.x) <= 4.5 and global_position.z <= -63.0:
 			_rescue_cooldown = 1.5
 			velocity = Vector3.ZERO
 			TechOpsManager.travel_to_map1("tunnel")
@@ -316,6 +320,10 @@ func _ensure_tool_rig() -> void:
 		if _drone_rig == null:
 			_drone_rig = VillageProps.add_first_person_drone_rig(camera)
 		_drone_pivot = _drone_rig.get_node_or_null("DronePivot") as Node3D
+	if camera != null and (_fuel_nozzle_rig == null or not is_instance_valid(_fuel_nozzle_rig)):
+		_fuel_nozzle_rig = camera.get_node_or_null("FirstPersonFuelNozzleRig") as Node3D
+		if _fuel_nozzle_rig == null:
+			_fuel_nozzle_rig = VillageProps.add_first_person_fuel_nozzle_rig(camera)
 	if not _tool_signal_bound and is_instance_valid(EventBus):
 		EventBus.tech_ops_updated.connect(_sync_tool_rig_visibility)
 		EventBus.vehicle_changed.connect(func(_v): _sync_tool_rig_visibility())
@@ -326,15 +334,18 @@ func _ensure_tool_rig() -> void:
 
 func _sync_tool_rig_visibility() -> void:
 	var in_fp := (not _phone_open) and is_instance_valid(TechOpsManager) and GameManager.current_state == GameManager.GameState.FIRST_PERSON
-	var show_rig := in_fp and TechOpsManager.is_pickaxe_equipped()
-	var show_scythe := in_fp and TechOpsManager.is_scythe_equipped()
-	var show_drone := in_fp and TechOpsManager.is_drone_held()
+	var hold_nozzle := in_fp and TechOpsManager.has_fuel_nozzle_in_hand and not TechOpsManager.is_refueling_scooter
+	var show_rig := in_fp and (not hold_nozzle) and TechOpsManager.is_pickaxe_equipped()
+	var show_scythe := in_fp and (not hold_nozzle) and TechOpsManager.is_scythe_equipped()
+	var show_drone := in_fp and (not hold_nozzle) and TechOpsManager.is_drone_held()
 	if _tool_rig and is_instance_valid(_tool_rig):
 		_tool_rig.visible = show_rig
 	if _scythe_rig and is_instance_valid(_scythe_rig):
 		_scythe_rig.visible = show_scythe
 	if _drone_rig and is_instance_valid(_drone_rig):
 		_drone_rig.visible = show_drone
+	if _fuel_nozzle_rig and is_instance_valid(_fuel_nozzle_rig):
+		_fuel_nozzle_rig.visible = hold_nozzle
 	if not (show_rig or show_scythe) and _pickaxe_phase != PickaxeSwingPhase.IDLE:
 		_pickaxe_phase = PickaxeSwingPhase.IDLE
 		_pickaxe_phase_t = 0.0
@@ -487,17 +498,29 @@ func _ensure_bike_cockpit() -> void:
 			_bike_cam_cache = get_node_or_null("Head/Camera3D") as Camera3D
 		if _bike_cam_cache == null:
 			_bike_cam_cache = find_child("Camera3D", true, false) as Camera3D
+	if _scooter_cockpit == null or not is_instance_valid(_scooter_cockpit):
+		_scooter_cockpit = get_node_or_null("ScooterCockpit") as Node3D
+		if _scooter_cockpit == null:
+			_scooter_cockpit = VillageProps.add_scooter_cockpit(self)
+		_scooter_handlebar = _scooter_cockpit.get_node_or_null("HandlebarPivot") as Node3D
+		_scooter_front_wheel = _scooter_cockpit.get_node_or_null("HandlebarPivot/FrontWheelPivot") as Node3D
 	if not _bike_signal_bound and is_instance_valid(EventBus) and EventBus.has_signal("vehicle_changed"):
 		EventBus.vehicle_changed.connect(_on_vehicle_changed_bike)
 		_bike_signal_bound = true
-	if _bike_cockpit and is_instance_valid(TechOpsManager):
-		_bike_cockpit.visible = (TechOpsManager.active_vehicle in ["bike", "scooter"])
+	if is_instance_valid(TechOpsManager):
+		if _bike_cockpit and is_instance_valid(_bike_cockpit):
+			_bike_cockpit.visible = (TechOpsManager.active_vehicle == "bike")
+		if _scooter_cockpit and is_instance_valid(_scooter_cockpit):
+			_scooter_cockpit.visible = (TechOpsManager.active_vehicle == "scooter")
 
 func _on_vehicle_changed_bike(v_id: String) -> void:
-	var on_bike := (v_id in ["bike", "scooter"])
+	var on_bike := (v_id == "bike")
+	var on_scooter := (v_id == "scooter")
 	if _bike_cockpit and is_instance_valid(_bike_cockpit):
 		_bike_cockpit.visible = on_bike
-	if not on_bike:
+	if _scooter_cockpit and is_instance_valid(_scooter_cockpit):
+		_scooter_cockpit.visible = on_scooter
+	if not (on_bike or on_scooter):
 		_bike_speed = 0.0
 		_bike_steer = 0.0
 		if _bike_head_cache and is_instance_valid(_bike_head_cache):
@@ -514,9 +537,9 @@ func dismount_and_park_bike() -> bool:
 	var bike_sb := world_root.find_child(st_name, true, false) as Node3D
 	if bike_sb:
 		var cand_offsets: Array[Vector3] = [
-			transform.basis.x * 1.15 - transform.basis.z * 0.35,
-			-transform.basis.x * 1.15 - transform.basis.z * 0.35,
-			-transform.basis.z * 1.35,
+			transform.basis.x * 1.20 - transform.basis.z * 0.35,
+			-transform.basis.x * 1.20 - transform.basis.z * 0.35,
+			-transform.basis.z * 1.40,
 			Vector3.ZERO
 		]
 		var chosen: Vector3 = global_position + cand_offsets[0]
@@ -531,15 +554,16 @@ func dismount_and_park_bike() -> bool:
 			if space.intersect_ray(rq).is_empty():
 				chosen = test_p
 				break
-		bike_sb.global_position = Vector3(chosen.x, global_position.y + 0.85, chosen.z)
-		bike_sb.rotation.y = rotation.y + PI * 0.5
+		var ground_y := 0.0 if (global_position.x > 300.0 and global_position.y < 2.0) else global_position.y
+		bike_sb.global_position = Vector3(chosen.x, ground_y + 0.85, chosen.z)
+		bike_sb.rotation.y = rotation.y + (PI if was_scooter else PI * 0.5)
 	TechOpsManager.active_vehicle = "foot"
 	if is_instance_valid(EventBus):
 		EventBus.vehicle_changed.emit("foot")
 		EventBus.tech_ops_updated.emit()
 		EventBus.notification_posted.emit(
-			"Scooter Parcheggiato" if was_scooter else "Bicicletta Parcheggiata",
-			"Premi [E] vicino al mezzo per risalire.",
+			"🏍 Scooter Nero Parcheggiato" if was_scooter else "Bicicletta Parcheggiata",
+			"Premi [E] vicino al mezzo per risalire (o usa la Pompa al Benzinaio).",
 			"info"
 		)
 	return true
@@ -548,10 +572,11 @@ func _apply_bike_physics(delta: float, input_dir: Vector2) -> void:
 	var forward_in := -input_dir.y
 	var steer_in := -input_dir.x
 	var on_scooter := is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "scooter"
+	var out_of_fuel := on_scooter and TechOpsManager.scooter_fuel_liters <= 0.005
 	var is_boosting := Input.is_action_pressed("sprint") and is_instance_valid(NeedsManager) and NeedsManager.get_energy() > 0.0
-	var max_fwd := (14.6 if is_boosting else 12.2) if on_scooter else (9.1 if is_boosting else 7.8)
+	var max_fwd := 0.0 if out_of_fuel else ((14.6 if is_boosting else 12.2) if on_scooter else (9.1 if is_boosting else 7.8))
 	var accel := 11.2 if on_scooter else 6.8
-	if forward_in > 0.05:
+	if forward_in > 0.05 and not out_of_fuel:
 		_bike_speed = move_toward(_bike_speed, max_fwd * forward_in, accel * delta)
 		if is_boosting and is_on_floor():
 			var drain_mult: float = UpgradeManager.get_sprint_drain_mult() if is_instance_valid(UpgradeManager) else 1.0
@@ -560,10 +585,15 @@ func _apply_bike_physics(delta: float, input_dir: Vector2) -> void:
 	elif forward_in < -0.05:
 		if _bike_speed > 0.2:
 			_bike_speed = move_toward(_bike_speed, 0.0, 14.5 * delta)
-		else:
+		elif not out_of_fuel:
 			_bike_speed = move_toward(_bike_speed, -2.5 if on_scooter else -2.2, 4.5 * delta)
+		else:
+			_bike_speed = move_toward(_bike_speed, 0.0, 4.0 * delta)
 	else:
-		_bike_speed = move_toward(_bike_speed, 0.0, 2.2 * delta)
+		_bike_speed = move_toward(_bike_speed, 0.0, (4.5 if out_of_fuel else 2.2) * delta)
+
+	if on_scooter and absf(_bike_speed) > 0.35 and not out_of_fuel:
+		TechOpsManager.consume_scooter_fuel(delta, absf(_bike_speed))
 
 	_bike_steer = lerpf(_bike_steer, steer_in, clampf(delta * 8.0, 0.0, 1.0))
 	if absf(_bike_speed) > 0.35 and absf(steer_in) > 0.05:
@@ -577,18 +607,26 @@ func _apply_bike_physics(delta: float, input_dir: Vector2) -> void:
 	velocity.z = fwd_vec.z * _bike_speed + strafe_vec.z * side_slip
 	is_moving = absf(_bike_speed) > 0.35
 
-	_bike_wheel_spin -= (_bike_speed * delta) / 0.33
-	if _bike_handlebar and is_instance_valid(_bike_handlebar):
-		_bike_handlebar.rotation.y = _bike_steer * 0.30
-	if _bike_front_wheel and is_instance_valid(_bike_front_wheel):
-		_bike_front_wheel.rotation.x = _bike_wheel_spin
-	if _bike_cockpit and is_instance_valid(_bike_cockpit):
-		_bike_cockpit.rotation.z = -_bike_steer * clampf(absf(_bike_speed) / 7.8, 0.0, 1.0) * 0.055
+	_bike_wheel_spin -= (_bike_speed * delta) / (0.26 if on_scooter else 0.33)
+	if on_scooter:
+		if _scooter_handlebar and is_instance_valid(_scooter_handlebar):
+			_scooter_handlebar.rotation.y = _bike_steer * 0.26
+		if _scooter_front_wheel and is_instance_valid(_scooter_front_wheel):
+			_scooter_front_wheel.rotation.x = _bike_wheel_spin
+		if _scooter_cockpit and is_instance_valid(_scooter_cockpit):
+			_scooter_cockpit.rotation.z = -_bike_steer * clampf(absf(_bike_speed) / 12.2, 0.0, 1.0) * 0.065
+	else:
+		if _bike_handlebar and is_instance_valid(_bike_handlebar):
+			_bike_handlebar.rotation.y = _bike_steer * 0.30
+		if _bike_front_wheel and is_instance_valid(_bike_front_wheel):
+			_bike_front_wheel.rotation.x = _bike_wheel_spin
+		if _bike_cockpit and is_instance_valid(_bike_cockpit):
+			_bike_cockpit.rotation.z = -_bike_steer * clampf(absf(_bike_speed) / 7.8, 0.0, 1.0) * 0.055
 	if _bike_head_cache and is_instance_valid(_bike_head_cache):
-		var target_roll := -_bike_steer * clampf(absf(_bike_speed) / 7.8, 0.0, 1.0) * 0.045
+		var target_roll := -_bike_steer * clampf(absf(_bike_speed) / (12.2 if on_scooter else 7.8), 0.0, 1.0) * 0.045
 		_bike_head_cache.rotation.z = lerpf(_bike_head_cache.rotation.z, target_roll, clampf(delta * 8.0, 0.0, 1.0))
 	if _bike_cam_cache and is_instance_valid(_bike_cam_cache):
-		var target_fov := 75.0 + clampf(absf(_bike_speed) / 9.0, 0.0, 1.0) * 5.5
+		var target_fov := 75.0 + clampf(absf(_bike_speed) / (13.0 if on_scooter else 9.0), 0.0, 1.0) * 6.5
 		_bike_cam_cache.fov = lerpf(_bike_cam_cache.fov, target_fov, clampf(delta * 6.0, 0.0, 1.0))
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -626,7 +664,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if kev.keycode == KEY_F and is_instance_valid(TechOpsManager) and (TechOpsManager.active_vehicle in ["bike", "scooter"]):
 			if dismount_and_park_bike():
 				return
-		elif kev.keycode == KEY_G and is_instance_valid(TechOpsManager) and (TechOpsManager.active_vehicle in ["bike", "scooter"]):
+		elif kev.keycode == KEY_G and is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "bike":
 			if is_instance_valid(SoundManager) and SoundManager.has_method("play_bike_bell"):
 				SoundManager.play_bike_bell()
 		elif (kev.keycode == KEY_Q or kev.keycode == KEY_1) and is_instance_valid(TechOpsManager):
@@ -682,6 +720,9 @@ func _physics_process(delta: float) -> void:
 	_update_phone_pose(delta)
 	_update_bike_sprint_world(delta)
 
+	if is_instance_valid(TechOpsManager):
+		TechOpsManager.sync_player_map_location(global_position.x)
+
 	if GameManager.current_state != GameManager.GameState.FIRST_PERSON:
 		_sync_tool_rig_visibility()
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed)
@@ -689,12 +730,13 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 		
-	# Gravity & jump
+	var on_scooter_now := is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "scooter"
+	# Gravity & jump (MAI salto mentre si guida lo Scooter!)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 		_peak_fall_speed = maxf(_peak_fall_speed, -velocity.y)
 	else:
-		if Input.is_action_just_pressed("jump"):
+		if Input.is_action_just_pressed("jump") and not on_scooter_now:
 			velocity.y = jump_velocity
 			SoundManager.play_jump()
 			_was_on_floor = false

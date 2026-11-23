@@ -105,6 +105,17 @@ const SHOPS: Dictionary = {
 			{"id": "cm_trap_nuggets", "name": "Box 9 Trap Nuggets", "price": 5.20, "hunger": 40.0, "energy": 10.0, "portable": true},
 			{"id": "cm_trap_shake", "name": "Trap Shake Cioccolato & Caffè", "price": 3.80, "hunger": 14.0, "energy": 35.0, "portable": true}
 		]
+	},
+	"seven_eleven_citta": {
+		"title": "TO-Seven 24h · Benzinaio & Market",
+		"subtitle": "Minimarket aperto 24h con snack veloci, caffè freddo e bibite (Cassa Benzina separata)",
+		"items": [
+			{"id": "seven_toast_caldo", "name": "Club Sandwich & Toast Caldo", "price": 4.20, "hunger": 36.0, "energy": 10.0, "portable": true},
+			{"id": "seven_hotdog", "name": "Maxi Hot-Dog da Viaggio", "price": 3.50, "hunger": 30.0, "energy": 6.0, "portable": true},
+			{"id": "seven_slurp_energy", "name": "Seven Slurp Energy Ghiacciato", "price": 2.90, "hunger": 4.0, "energy": 38.0, "portable": true},
+			{"id": "seven_iced_coffee", "name": "Iced Latte Espresso 24h", "price": 2.60, "hunger": 5.0, "energy": 32.0, "portable": true},
+			{"id": "seven_water", "name": "Acqua Minerale 0.75L", "price": 1.10, "hunger": 2.0, "energy": 10.0, "portable": true}
+		]
 	}
 }
 
@@ -149,6 +160,7 @@ const SHOP_HOURS: Dictionary = {
 	"elettronica_componenti": {"open": 8, "close": 21},
 	"pizzeria_citta": {"open": 0, "close": 24},
 	"cm_trap": {"open": 0, "close": 24},
+	"seven_eleven_citta": {"open": 0, "close": 24},
 	"fridge": {"open": 0, "close": 24}
 }
 

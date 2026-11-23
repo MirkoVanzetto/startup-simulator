@@ -639,6 +639,28 @@ static func _ensure_walk_animation(ap: AnimationPlayer, skel: Skeleton3D) -> voi
 		lib.remove_animation(&"Walk")
 	lib.add_animation(&"Walk", anim)
 
+	var anim_hold := anim.duplicate() as Animation
+	var hold_poses := {
+		"clavicle_l": Vector3(0.0, 0.0, 0.0),
+		"clavicle_r": Vector3(0.0, 0.0, 0.0),
+		"upperarm_l": Vector3(-0.46, 0.16, -0.52),
+		"upperarm_r": Vector3(-0.46, -0.16, 0.52),
+		"lowerarm_l": Vector3(-0.78, -0.54, 0.0),
+		"lowerarm_r": Vector3(-0.78, 0.54, 0.0),
+		"hand_l": Vector3(0.0, 0.08, -0.10),
+		"hand_r": Vector3(0.0, -0.08, 0.10),
+	}
+	for hbone in hold_poses:
+		var tpath := "%s:%s" % [skel_rel, hbone]
+		var tr_idx := anim_hold.find_track(tpath, Animation.TYPE_ROTATION_3D)
+		if tr_idx >= 0:
+			var q_hold := Basis.from_euler(hold_poses[hbone], EULER_ORDER_ZYX).get_rotation_quaternion()
+			for ki in range(anim_hold.track_get_key_count(tr_idx)):
+				anim_hold.track_set_key_value(tr_idx, ki, q_hold)
+	if lib.has_animation(&"WalkHoldBox"):
+		lib.remove_animation(&"WalkHoldBox")
+	lib.add_animation(&"WalkHoldBox", anim_hold)
+
 static func _load_archetype_scene(path: String) -> PackedScene:
 	if not _scene_cache.has(path):
 		_scene_cache[path] = load(path)

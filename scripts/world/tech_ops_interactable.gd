@@ -253,6 +253,8 @@ func get_prompt() -> String:
 			return "[E] 🚐 %s%s" % [str(pstep.get("title", "Costruisci Furgone Postale")), cost_tag]
 
 		"campus_lectern":
+			if not TechOpsManager.can_unlock_campus_career():
+				return "[E] Cattedra Campus Einaudi (Sbloccata dopo TO-Drone MK1)"
 			var ainfo: Dictionary = TechOpsManager.CAMPUS_AULE.get(aula_id, {})
 			var ashort := String(ainfo.get("short", "Aula %d" % aula_id))
 			if TechOpsManager.campus_invigilation_active:
@@ -275,6 +277,8 @@ func get_prompt() -> String:
 			return "Banco #%d · Studente di Aula %d" % [seat_idx + 1, aula_id]
 
 		"campus_networking":
+			if not TechOpsManager.can_unlock_campus_career():
+				return "[E] Sportello Rettorato Campus (Sbloccato dopo TO-Drone MK1)"
 			return "[E] 🤝 Rettorato & Networking Campus (🧪 %d SP · %d Collegamenti · +€ %.0f/g)" % [
 				TechOpsManager.science_points, TechOpsManager.uni_connections, TechOpsManager.get_campus_daily_revenue()
 			]
@@ -309,7 +313,6 @@ func get_prompt() -> String:
 				return "⏳ Rotta Aerea Drone Campo->Pizzeria in sviluppo (%d min)" % rem_dw
 			if not TechOpsManager.wheat_harvester_built:
 				return "[E] 🚜 Costruisci Macchinario Trebbiatrice Grano (4h · Metalli + RC + Ricambi)"
-			# Interazione rotta Drone visibile SOLO se il giocatore ha il TO-Drone MK1 fisicamente in mano [3]!
 			if TechOpsManager.is_drone_held() and not TechOpsManager.drone_wheat_route_built:
 				return "[E] 🚁 Collega TO-Drone (Auto-Raccolta -> Consegna Farina a Pizzeria d'Asporto)"
 			if TechOpsManager.drone_wheat_route_built:
@@ -317,6 +320,8 @@ func get_prompt() -> String:
 			return "[E] 🚜 Silo Trebbiatrice Automatica (%.0f/%.0f · [E] Preleva Farina)" % [TechOpsManager.field_silo_grain, TechOpsManager.WHEAT_SILO_MAX]
 
 		"takeaway_counter":
+			if not TechOpsManager.can_unlock_takeaway_and_farm():
+				return "[E] Locale in Ristrutturazione Oltre-Po (Sbloccato dopo TO-Drone MK1)"
 			if not TechOpsManager.takeaway_owned:
 				return "[E] 🍕 Locale Pizzeria d'Asporto in Vendita (€ 20.000,00)"
 			var pizz := "Senza Pizzaiolo!"
@@ -691,7 +696,7 @@ func _open_ferrero_dialogue() -> void:
 	if st in ["assemble_drone", "expand_departments", "tech_giant", "torino_master"]:
 		lines.append("Grandioso lavoro nella Miniera! Inoltre ho un Kit Ingranaggi & Lame Titanio utile per potenziamenti e Trebbiatrice!")
 	var choices := []
-	if not TechOpsManager.has_part("part_titanium_gears") and (not TechOpsManager.wheat_harvester_built or not TechOpsManager.is_timed_project_completed("proj_robot_turbo")):
+	if TechOpsManager.can_offer_part("part_titanium_gears"):
 		choices.append({"text": "🔧 Ritira Kit Ingranaggi & Lame Titanio (pezzo speciale Cava)", "action": "pickup_part_part_titanium_gears"})
 	choices.append({"text": "Perfetto Ing. Ferrero, vado ai filoni della miniera!", "action": "close"})
 	EventBus.dialogue_started.emit("Ing. Dario Ferrero (Miniera Alpina)", lines, choices)
@@ -703,7 +708,7 @@ func _open_chiara_dialogue() -> void:
 		"Una volta pronto puoi anche prenderlo fisicamente in mano con [3] e portarlo al Campo Grano OGR per collegare le consegne di farina!"
 	]
 	var choices := []
-	if not TechOpsManager.has_part("part_carbon_props") and not TechOpsManager.drone_heavy_upgraded:
+	if TechOpsManager.can_offer_part("part_carbon_props"):
 		choices.append({"text": "🔧 Ritira Rotori Carbonio Heavy-Lift (per Upgrade Drone)", "action": "pickup_part_part_carbon_props"})
 	choices.append({"text": "Grazie Dr.ssa Conti, procedo al Lab Droni!", "action": "close"})
 	EventBus.dialogue_started.emit("Dr.ssa Chiara Conti (Lab Droni Torino)", lines, choices)
@@ -730,21 +735,18 @@ func _open_poste_npc_dialogue() -> void:
 		var lines_locked := [
 			"Benvenuto all'Ufficio Postale Torino Nord! Sono il Direttore Logistico del polo postale.",
 			"Al momento il nostro appalto di elettrificazione e consegne tech è riservato alle aziende che hanno già dimostrato sul campo capacità autonome collaudate.",
-			"Completa l'assemblaggio e il collaudo del TO-Drone MK1 al Lab Droni Torino (Borgo Po): poi potrai lavorare sui nostri progetti e costruire nella Baia Est il nuovo Furgone Elettrico TO-Posta EV!"
+			"Completa l'assemblaggio e il collaudo del TO-Drone MK1 al Lab Droni Torino (Borgo Po): poi potrai lavorare sui nostri progetti, consegnare pacchi e costruire nella Baia Est il nuovo Furgone Elettrico TO-Posta EV!"
 		]
-		var ch_locked := []
-		if not TechOpsManager.has_part("part_pos_modem") and not TechOpsManager.takeaway_app_done:
-			ch_locked.append({"text": "🔧 Ritira Modem 5G Delivery & Dispatch (pezzo speciale)", "action": "pickup_part_part_pos_modem"})
-		ch_locked.append({"text": "Perfetto, torno appena pronto col Drone!", "action": "close"})
+		var ch_locked := [{"text": "Perfetto, torno appena pronto col Drone!", "action": "close"}]
 		EventBus.dialogue_started.emit("Direttore Poste Torino Nord", lines_locked, ch_locked)
 		return
 	var lines := [
 		"Ottimo lavoro con il TO-Drone MK1! Ora sei Partner Ufficiale dell'Ufficio Postale Torino Nord.",
 		"Nella Baia Costruzione Furgone EV qui a destra puoi assemblare pezzo per pezzo il nuovo Furgone Elettrico Postale (%d/6 fasi completate)." % TechOpsManager.poste_van_step,
-		"Al Terminale Logistico puoi inoltre finanziare progetti RFID/EV AI e inviare rotte di trasporto oppure partire con una Corsa Espresso immediata!"
+		"Al Terminale Logistico puoi avviare Spedizioni Multi-Tappa in città (+€ / +RC / +SP + contratti giornalieri!) o potenziare RFID & Smart-Charge!"
 	]
 	var ch_ok := []
-	if not TechOpsManager.has_part("part_pos_modem") and not TechOpsManager.takeaway_app_done:
+	if TechOpsManager.can_offer_part("part_pos_modem"):
 		ch_ok.append({"text": "🔧 Ritira Modem 5G Delivery & Dispatch (per App Asporto)", "action": "pickup_part_part_pos_modem"})
 	ch_ok.append({"text": "Apri Terminale Gestione Poste & Furgone", "action": "close"})
 	EventBus.dialogue_started.emit("Direttore Poste Torino Nord", lines, ch_ok)
@@ -757,10 +759,10 @@ func _open_poste_terminal_dialogue() -> void:
 			[{"text": "Chiudi", "action": "close"}]
 		)
 		return
-	var van_str := "OPERATIVO ✔ (%d rotte completate)" % TechOpsManager.completed_poste_routes if TechOpsManager.poste_van_built else ("In costruzione nella Baia (%d/6 fasi)" % TechOpsManager.poste_van_step)
+	var van_str := "OPERATIVO ✔ (%d rotte · %d giri pacchi)" % [TechOpsManager.completed_poste_routes, TechOpsManager.completed_poste_parcels] if TechOpsManager.poste_van_built else ("In costruzione nella Baia (%d/6 fasi)" % TechOpsManager.poste_van_step)
 	var lines := [
-		"Terminale Logistico Ufficio Postale Torino Nord — Furgone EV: %s | Progetti completati: %d/4." % [van_str, TechOpsManager.poste_projects.size()],
-		"Lavora ai progetti postali per velocizzare e potenziare la flotta, assembla il TO-Posta Furgone EV nella baia o avvia rotte e consegne espresso."
+		"Terminale Logistico Poste Torino Nord — Furgone EV: %s | Progetti IT: %d/4 | Rendita Flotta: +€ %.0f/g." % [van_str, TechOpsManager.poste_projects.size(), TechOpsManager.get_poste_daily_revenue()],
+		"Lavora ai progetti postali, assembla il Furgone EV nella baia oppure avvia Consegne Multi-Tappa in città per alzare il canone giornaliero!"
 	]
 	var choices: Array = []
 	if not TechOpsManager.poste_van_built:
@@ -772,6 +774,13 @@ func _open_poste_terminal_dialogue() -> void:
 			choices.append({
 				"text": "🚚 Avvia %s (+€ %.0f · +%d 🔬 RC)" % [str(rdef["title"]), float(rdef["reward_eur"]) * TechOpsManager.get_poste_route_payout_mult(), int(rdef["reward_rc"])],
 				"action": "poste_route_" + rid
+			})
+	if TechOpsManager.active_poste_parcel.is_empty():
+		for pm in TechOpsManager.POSTE_PARCEL_MISSIONS:
+			var pm_eur: float = float(pm.get("eur", 460.0)) * TechOpsManager.get_poste_route_payout_mult()
+			choices.append({
+				"text": "📦 Giro Pacchi: %s (3 tappe · +€ %.0f · +%d RC · +%d SP)" % [str(pm["title"]), pm_eur, int(pm.get("rc", 10)), int(pm.get("sp", 6))],
+				"action": "poste_parcel_" + str(pm["id"])
 			})
 	if TechOpsManager.active_poste_express.is_empty():
 		choices.append({"text": "⚡ Avvia Corsa Espresso Pacco Prioritario (+€ 185 · 120s)", "action": "poste_express_start"})
@@ -786,6 +795,13 @@ func _open_poste_terminal_dialogue() -> void:
 	EventBus.dialogue_started.emit("Terminale Poste Torino Nord", lines, choices)
 
 func _open_campus_lectern_dialogue() -> void:
+	if not TechOpsManager.can_unlock_campus_career():
+		EventBus.dialogue_started.emit(
+			"Campus Universitario Einaudi (Post-Drone)",
+			["Le docenze e i laboratori Campus si sbloccano subito dopo aver completato e collaudato il TO-Drone MK1 al Lab Droni di Borgo Po!"],
+			[{"text": "Vado a completare il Drone!", "action": "close"}]
+		)
+		return
 	var ainfo: Dictionary = TechOpsManager.CAMPUS_AULE.get(aula_id, {})
 	var aname := String(ainfo.get("name", "Aula %d" % aula_id))
 	var topic := String(ainfo.get("topic", "Terza Missione Tech"))
@@ -861,6 +877,13 @@ func _open_campus_lectern_dialogue() -> void:
 	EventBus.dialogue_started.emit("Cattedra " + aname, lines, choices)
 
 func _open_campus_networking_dialogue() -> void:
+	if not TechOpsManager.can_unlock_campus_career():
+		EventBus.dialogue_started.emit(
+			"Sportello Rettorato Campus Einaudi",
+			["Questo sportello Spin-Off & Networking accademico apre dopo aver completato e collaudato il TO-Drone MK1!"],
+			[{"text": "Chiudi", "action": "close"}]
+		)
+		return
 	var lines := [
 		"Sportello Rettorato & Terza Missione Campus Einaudi — 🧪 %d Punti Scienza | 🤝 %d Connessioni Accademiche." % [TechOpsManager.science_points, TechOpsManager.uni_connections],
 		"Rendita passiva Campus attiva: +€ %.0f / giorno & +%d 🧪 SP / giorno. I Punti Scienza e le Connessioni sbloccano i Tier 3 & 4 di TorinoTech!" % [
@@ -886,16 +909,22 @@ func _open_campus_networking_dialogue() -> void:
 	EventBus.dialogue_started.emit("Networking Universitario & Spin-Off", lines, choices)
 
 func _open_campus_dean_dialogue() -> void:
+	var intro := "Siamo in attesa del tuo primo collaudo sul campo: completa prima il TO-Drone MK1 al Lab Droni, poi torna qui per mostrare le invenzioni e sbloccare Tier 3 & Spin-Off!" if not TechOpsManager.can_unlock_campus_career() else (
+		"1) Raggiungi l'Aula evidenziata (%s) e mostra dal vivo le tue invenzioni agli studenti per guadagnare 🧪 Punti Scienza.\n" % String(TechOpsManager.CAMPUS_AULE.get(TechOpsManager.active_campus_aula, {}).get("short", "Aula 1")) +
+		"2) Dopo 2 giorni torna in Aula per l'Esame: cammina tra i banchi e ferma con [E] gli studenti che copiano col telefono!"
+	)
 	var lines := [
 		"Benvenuto al Campus Universitario Einaudi! Sono la Prof.ssa Giulia Marchetti, delegata alla Terza Missione Tech.",
-		"1) Raggiungi l'Aula evidenziata (%s) e mostra dal vivo le tue invenzioni (WebForge, Robot, TO-Drone MK1...) agli studenti per guadagnare 🧪 Punti Scienza." % String(TechOpsManager.CAMPUS_AULE.get(TechOpsManager.active_campus_aula, {}).get("short", "Aula 1")),
-		"2) Dopo 2 giorni torna in Aula per l'Esame: cammina tra i banchi e ferma con [E] gli studenti che sbiricano per ottenere Connessioni Universitarie & attivare gli Spin-Off!"
+		intro
 	]
 	EventBus.dialogue_started.emit("Prof.ssa Giulia Marchetti (Campus Einaudi)", lines, [
-		{"text": "Ottimo, vado subito verso le Aule!", "action": "close"}
+		{"text": "Ottimo Professoressa, a presto!", "action": "close"}
 	])
 
 func _open_harvester_pad_dialogue() -> void:
+	if not TechOpsManager.can_unlock_takeaway_and_farm():
+		EventBus.dialogue_started.emit("Campo Grano OGR (Post-Drone)", ["Questo lotto agricolo si sblocca dopo il collaudo del TO-Drone MK1!"], [{"text": "Chiudi", "action": "close"}])
+		return
 	if TechOpsManager.is_timed_project_active("proj_harvester"):
 		var rem_h := int(TechOpsManager.active_timed_jobs["proj_harvester"].get("remaining_mins", 0))
 		EventBus.dialogue_started.emit(
@@ -918,18 +947,24 @@ func _open_harvester_pad_dialogue() -> void:
 
 	var lines_op := [
 		"Trebbiatrice Grano OGR Operativa! Grano nel Silo: %.0f / %.0f." % [TechOpsManager.field_silo_grain, TechOpsManager.WHEAT_SILO_MAX],
-		"Rotta Aerea TO-Drone (Campo -> Pizzeria d'Asporto): %s." % ("ATTIVA ✔" if TechOpsManager.drone_wheat_route_built else "Non ancora sviluppata")
+		"Rotta Aerea TO-Drone (Campo -> Pizzeria d'Asporto): %s." % ("ATTIVA ✔" if TechOpsManager.drone_wheat_route_built else "Non ancora sviluppata (ritira Centralina da Bellini e premi [E] col Drone in mano [3]!)")
 	]
 	var ch_op: Array = []
 	if TechOpsManager.field_silo_grain >= 1.0 and TechOpsManager.carried_grain < TechOpsManager.CARRIED_GRAIN_MAX:
 		ch_op.append({"text": "🌾 Preleva Farina dal Silo nello zaino", "action": "wheat_collect_silo"})
-	# Spunto Drone visibile SOLO se il giocatore impugna il TO-Drone MK1 in mano!
 	if TechOpsManager.is_drone_held() and not TechOpsManager.drone_wheat_route_built:
 		ch_op.append({"text": "🚁 Avvia Rotta Aerea Drone -> Pizzeria (3h · Centralina Bellini + 2 Compositi + 10 RC + €600)", "action": "timed_proj_proj_drone_wheat"})
 	ch_op.append({"text": "Chiudi", "action": "close"})
 	EventBus.dialogue_started.emit("Silo & Logistica Campo Grano OGR", lines_op, ch_op)
 
 func _open_takeaway_dialogue() -> void:
+	if not TechOpsManager.can_unlock_takeaway_and_farm():
+		EventBus.dialogue_started.emit(
+			"Locale in Ristrutturazione Oltre-Po",
+			["Questa Pizzeria d'Asporto sarà disponibile all'acquisto (€ 20.000) subito dopo aver completato e collaudato il TO-Drone MK1 al Lab Droni!"],
+			[{"text": "Tornerò dopo il Drone!", "action": "close"}]
+		)
+		return
 	if not TechOpsManager.takeaway_owned:
 		var lines_buy := [
 			"Locale Commerciale Pizzeria d'Asporto Oltre-Po (tra Campus Einaudi e la Mole Antonelliana).",
@@ -948,7 +983,7 @@ func _open_takeaway_dialogue() -> void:
 		if TechOpsManager.is_pizzaiolo_on_strike():
 			pizz_name += " [IN SCIOPERO!]"
 	var lines := [
-		"Pizzeria d'Asporto Oltre-Po — Pizzaiolo: %s | Ricavo Orario: € %0.2f/h." % [pizz_name, TechOpsManager.get_takeaway_effective_hourly_income()],
+		"Pizzeria d'Asporto Oltre-Po (TUA PROPRIETÀ) — Pizzaiolo: %s | Ricavo Orario: € %0.2f/h." % [pizz_name, TechOpsManager.get_takeaway_effective_hourly_income()],
 		"Scorta Farina: %.0f / %.0f (consumo 80/giorno) | Fama Locale: %d / 200 (x%.2f) [Base %d · Cartelli +%d (%d/4) · Sito +%d · App +%d · Social +%d]." % [
 			TechOpsManager.takeaway_grain, TechOpsManager.TAKEAWAY_GRAIN_MAX,
 			int(fb["total"]), float(fb["mult"]),
@@ -957,6 +992,8 @@ func _open_takeaway_dialogue() -> void:
 		]
 	]
 	var choices: Array = []
+	if TechOpsManager.takeaway_pizzaiolo_id != "" and not TechOpsManager.is_pizzaiolo_on_strike() and TechOpsManager.takeaway_grain >= 0.5:
+		choices.append({"text": "🍕 Compra & Mangia Pizza Calda (€ 5,00 · +38 Fame · +16 Energia)", "action": "takeaway_eat_pizza"})
 	if TechOpsManager.carried_grain > 0:
 		choices.append({"text": "🌾 Scarica +%d Farina dal Campo OGR" % TechOpsManager.carried_grain, "action": "takeaway_deliver_grain"})
 	if TechOpsManager.takeaway_pizzaiolo_id != "lorenzo":
@@ -998,6 +1035,10 @@ func _open_billboard_dialogue() -> void:
 func _refresh_visuals() -> void:
 	if not is_instance_valid(TechOpsManager):
 		return
+	if station_type == "takeaway_counter":
+		var bcn := get_node_or_null("Beacon") as Node3D
+		if bcn:
+			bcn.visible = TechOpsManager.drone_built and not TechOpsManager.takeaway_owned
 	if station_type == "extraction_node":
 		_sync_crystal_clusters()
 		return

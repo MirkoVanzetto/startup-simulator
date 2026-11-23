@@ -1,5 +1,5 @@
 ================================================================================
-STARTUP SIMULATOR — v2.1.0 "PIZZERIA D'ASPORTO, GRANO OGR, STAFF & ANTI-FLICKER"
+STARTUP SIMULATOR — v2.2.0 "PROGRESSIONE SEQUENZIALE, SMARTPHONE OS, FINANZE & POSTE EV"
 Release Windows x86_64
 ================================================================================
 
@@ -7,35 +7,36 @@ Benvenuto in STARTUP SIMULATOR — TORINO EDITION!
 Un simulatore gestionale e tecnologico 3D in prima persona ambientato tra i
 quartieri di Torino e le Alpi occidentali: Borgo San Carlo, Parco Valentino Ovest,
 Miniera Alpina, Borgo Valdocco, Mercato Nord / OGR Tech Hub Torino, Campo Grano
-OGR, Poste Torino Nord, Lungo Po, Campus Einaudi e Pizzeria d'Asporto Oltre-Po.
+OGR, Poste Torino Nord, Lungo Po, Quartiere Mole Oltre-Po, Campus Einaudi e
+Pizzeria d'Asporto Oltre-Po.
 
-NOVITA' v2.1.0:
+NOVITA' v2.2.0:
 --------------------------------------------------------------------------------
-1. ILLUMINAZIONE NOTTURNA ANTI-FLICKER (<= 7 LUCI/CHUNK) & BORGHI POPOLATI:
-   - Chunking spaziale ridotto a 16m con distance_fade ~95-123m per eliminare
-     ogni sfarfallio notturno, inclusi i fari in Cava bilanciati.
-   - 4 Toret periferici riposizionati in zone pulite; max 2 NPC nel borgo
-     iniziale e borghi esterni ripopolati (14 camminatori + rider + clienti).
+1. PROGRESSIONE SEQUENZIALE GUIDATA & CAPITOLI MACRO (CAP. 1..8):
+   - Percorso lineare chiaro: Primi 3 Clienti -> Officina Bellini -> OGR & Miniera ->
+     TO-Drone MK1 -> SOLO DOPO il Drone sbloccano Campus Universitario Einaudi,
+     Pizzeria d'Asporto (€ 20k), 4 Cartelloni, Campo Grano & Poste Torino Nord!
+   - Tracker HUD con barra capitolo, azione attiva ("Cosa fare ora"), skill utile
+     consigliata ed SMS guidati automatici dagli NPC sul telefono.
+   - I ricambi speciali NPC appaiono nei dialoghi SOLO quando effettivamente necessari.
 
-2. ESAMI CAMPUS STEALTH, RICAMBI NPC & LAVORI A TEMPO (3-6 ORE):
-   - Zero alert/banner spoiler: gli studenti copiatori abbassano lo sguardo su
-     un piccolo smartphone sui banchi, da confiscare con [E].
-   - 6 Ricambi Speciali da ottenere da Elena, Davide, Bellini, Viale, Ferrero
-     e Chiara + 7 Progetti a Tempo da 3-6h in-game.
+2. SMARTPHONE OS 3.0 & APP STORE PROGRESSIVO:
+   - Interfaccia dark-glass a 3 colonne con 6 app base (Mail, Foto, Obiettivi & SMS,
+     Contatti, Bici Sprint, App Store) + app scaricabili progressivamente dallo
+     Store (Banca, Campus, Poste EV, Pizzeria & Farm, Staff Esterno).
+   - Multi-Tappa Pacchi Poste EV (+€ 460–580 + bonus rendita ricorrente).
 
-3. PIZZERIA DA MARIO & NUOVA PIZZERIA D'ASPORTO (€ 20.000 · FAMA 0-200):
-   - La vecchia pizzeria resta chiusa finche' non completi il sito web di Mario.
-   - Compra la Pizzeria d'Asporto Oltre-Po (€ 20.000), assumi Chef Lorenzo
-     (€ 24/h) o recluta Mario Esposito (€ 45/h) che si trasferisce fisicamente!
-   - Sponsorizza con 4 cartelloni nei borghi (+5 Fama per 3gg), Sito (+20),
-     App Asporto + Rider Scooter (+30) e Spot Radio (+30) per raddoppiare gli
-     incassi fino a Fama 200 (attento a farina vuota o scioperi!).
+3. FINANZE DETTAGLIATE, COSTI TRASPARENTI & VENDITA MATERIALI SELETTIVA:
+   - Nuova app Banca su Telefono e TO-OS con bilancio netto giornaliero, rendita per
+     dipendente/team, Server Rack, Campus, Poste EV, Pizzeria (€/h) e tutti i costi.
+   - Vendita selettiva di materiali da Zaino o Magazzino su TO-OS -> OGR Hub.
 
-4. CAMPO GRANO OGR, FALCE [2], DRONE IN MANO [3] & APP STAFF ESTERNO:
-   - Campo di grano dietro Mercato OGR (100/24h, cap 500, consumo 80/giorno).
-   - Mieti con la Falce [2], poi costruisci la Trebbiatrice e impugna il
-     TO-Drone [3] davanti al campo per automatizzare Campo -> Pizzeria!
-   - Nuove app Smartphone "Pizzeria & Farm" e "Staff Esterno" con allert live.
+4. QUARTIERE OLTRE-PO MOLE, OGR DINAMICO & RIFINITURE MONDO:
+   - Varco nord Mercato -> Campo Grano aperto e lastricato; Toret Mercato e tutti i
+     4 cartelloni spostati in posizioni pulite; nuova Piazza della Mole con botteghe,
+     pedoni e percorso esteso per lo Scooter delle pizze; coworker OGR variabili per
+     orario; acquisto & consumo pizza fresca in pizzeria (€5) + rimozione sfera ciano
+     post-acquisto e animazione fissa WalkHoldBox sui clienti.
 
 COMANDI:
 --------------------------------------------------------------------------------
@@ -49,3 +50,4 @@ COMANDI:
 - TAB / M / B / ESC  : Zaino & SP · Mappa (24 POI) · Arredo · Pausa
 
 Avvia StartupSimulator.exe per giocare!
+

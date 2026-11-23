@@ -50,6 +50,7 @@ func _ready() -> void:
 	await _test_suite_10_v19_poste_phone_conveyor_activities(main_inst)
 	await _test_suite_11_v20_night_campus_phone_tunnel(main_inst)
 	await _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst)
+	await _test_suite_13_v22_ux_progression_store_economy(main_inst)
 
 	print("======================================================================")
 	print("  ✔ PASSED: %d" % passed)
@@ -1020,7 +1021,7 @@ func _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst: Node) -> void:
 		"Touret_Parco": Vector3(-42.6, 0.0, 30.8),
 		"Touret_Miniera": Vector3(-37.6, 0.0, -8.8),
 		"Touret_Valdocco": Vector3(73.2, 0.0, 34.4),
-		"Touret_Mercato": Vector3(82.4, 0.0, 7.2)
+		"Touret_Mercato": Vector3(70.5, 0.0, 11.8)
 	}
 	var tourets_ok := 0
 	for tname in ["Touret_SanCarlo", "Touret_BorgoPo", "Touret_Parco", "Touret_Miniera", "Touret_Valdocco", "Touret_Mercato"]:
@@ -1045,6 +1046,7 @@ func _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst: Node) -> void:
 
 	TechOpsManager.reset()
 	EconomyManager.balance = 60000.0
+	TechOpsManager.drone_built = true
 	TechOpsManager.hold_campus_lecture(1, "inv_webforge")
 	TechOpsManager._sync_campus_exam_day(TechOpsManager.scheduled_exam_day)
 	TechOpsManager.start_campus_exam(1)
@@ -1091,7 +1093,7 @@ func _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst: Node) -> void:
 		"Exam stealth mode verified: zero CheatAlert banner (vis=%s), zero seat spoiler (toast=%s), stealth phone visible (%s)" % [str(any_alert_visible), str(got_seat_spoiler), str(stealth_phone_vis)])
 	TechOpsManager.finish_campus_exam()
 
-	# 5. Initial Pizzeria Da Mario Lock -> Unlocks Post-Contract -> Buy Takeaway €20k -> Mario Move & Fama 0..200
+	# 5. Initial Pizzeria Da Mario Lock -> Unlocks Post-Contract -> Sequential Drone Gate -> Buy Takeaway €20k -> Mario Move & Fama 0..200
 	TechOpsManager.reset()
 	ContractManager.init_tutorial_contract()
 	EconomyManager.balance = 80000.0
@@ -1104,9 +1106,12 @@ func _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst: Node) -> void:
 	ContractManager.complete_tutorial_contract()
 	_assert(ShopManager.is_shop_open("pizzeria"), "Via Po Pizzeria unlocks once 'pizzeria_da_mario' is completed (hour 14)")
 
+	_assert(not TechOpsManager.buy_takeaway_pizzeria(), "Takeaway Pizzeria purchase blocked pre-Drone in v2.2 sequential progression")
+	TechOpsManager.drone_built = true
+
 	var bal_pre_pizz := EconomyManager.balance
 	_assert(TechOpsManager.buy_takeaway_pizzeria() and TechOpsManager.takeaway_owned and is_equal_approx(bal_pre_pizz - EconomyManager.balance, 20000.0),
-		"Takeaway Pizzeria between Campus & Mole purchased for exact € 20.000")
+		"Takeaway Pizzeria between Campus & Mole purchased for exact € 20.000 post-Drone")
 
 	_assert(TechOpsManager.hire_takeaway_pizzaiolo("lorenzo") and is_equal_approx(TechOpsManager.get_takeaway_effective_hourly_income(), 24.0),
 		"Chef Lorenzo (€160/d) yields € 24/h base at Fama 100")
@@ -1264,4 +1269,220 @@ func _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst: Node) -> void:
 	TechOpsManager.deserialize(saved_v21)
 	_assert(TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id == "mario" and TechOpsManager.wheat_harvester_built and TechOpsManager.drone_wheat_route_built and TechOpsManager.collected_parts.size() >= 3,
 		"Save/Load round-trip preserves v2.1 Takeaway Pizzeria, Mario, Wheat Automation, Billboards & Parts (%d rem)" % TechOpsManager.collected_parts.size())
+
+
+func _test_suite_13_v22_ux_progression_store_economy(main_inst: Node) -> void:
+	print("\n--- SUITE 13: v2.2.0 Sequential Drone Gates, App Store, Finance, NPC Parts, Mole Quarter & Poste Parcels ---")
+	TechOpsManager.reset()
+	GameManager.start_new_game()
+	EconomyManager.balance = 50000.0
+	await get_tree().process_frame
+
+	var city_life := main_inst.find_child("CityLifeManager", true, false)
+	var player := (GameManager.player_node if is_instance_valid(GameManager.player_node) else main_inst.find_child("PlayerCharacter", true, false)) as CharacterBody3D
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state if (player and player.get_world_3d()) else null
+
+	# 1. Sequential Drone Gate Pre-Drone: Campus, Takeaway €20k, Billboards, Wheat Harvester, Poste, NPC Special Parts locked!
+	_assert(not bool(TechOpsManager.hold_campus_lecture(1, "inv_webforge").get("ok", true)),
+		"Campus Lecture blocked pre-Drone in sequential v2.2 progression")
+	_assert(not TechOpsManager.start_campus_exam(1),
+		"Campus Exam blocked pre-Drone in sequential v2.2 progression")
+	_assert(not TechOpsManager.buy_takeaway_pizzeria(),
+		"Takeaway Pizzeria purchase blocked pre-Drone")
+	_assert(not TechOpsManager.place_billboard("billboard_sancarlo"),
+		"Billboard placement blocked pre-Drone")
+	_assert(not bool(TechOpsManager.harvest_wheat_manual(10).get("ok", true)),
+		"Wheat Field harvest blocked pre-Drone")
+	_assert(not bool(TechOpsManager.can_start_timed_project("proj_harvester").get("allowed", true)),
+		"Timed project 'proj_harvester' blocked pre-Drone")
+	_assert(not TechOpsManager.can_unlock_poste_career(),
+		"Poste EV career blocked pre-Drone")
+
+	var offered_pre_drone := 0
+	for pk in TechOpsManager.FIELD_PARTS.keys():
+		if TechOpsManager.can_offer_part(str(pk)):
+			offered_pre_drone += 1
+	_assert(offered_pre_drone == 0, "Zero NPC special parts offered at game start before active unlock need (offered=%d)" % offered_pre_drone)
+
+	# 2. World Gates & Visibility pre-Drone vs post-Drone + Beacon hiding on Purchase + Clear Doors/Roads
+	if city_life and city_life.has_method("_sync_v21_world_entities"):
+		city_life.call("_sync_v21_world_entities")
+	await get_tree().process_frame
+
+	var wheat_gate := main_inst.find_child("WheatFieldGate", true, false) as Node3D
+	var farm_root := main_inst.find_child("WheatFarmRoot", true, false) as Node3D
+	var bb_root := main_inst.find_child("TakeawayBillboards", true, false) as Node3D
+	var tk_counter := main_inst.find_child("TakeawayCounter", true, false) as Node3D
+	var tk_beacon := tk_counter.get_node_or_null("Beacon") as Node3D if tk_counter else null
+	_assert(wheat_gate != null and wheat_gate.visible and farm_root != null and not farm_root.visible and bb_root != null and not bb_root.visible,
+		"WheatFieldGate visible while WheatFarmRoot & TakeawayBillboards stay hidden pre-Drone")
+	_assert(tk_beacon != null and not tk_beacon.visible,
+		"TakeawayCounter cyan Beacon hidden pre-Drone")
+
+	if space:
+		var hit_gate := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(83.5, 1.0, -7.0), Vector3(83.5, 1.0, -13.0), 1))
+		_assert(not hit_gate.is_empty(), "Mercato North archway physically sealed by WheatFieldGate pre-Drone")
+
+	# Unlock Drone -> verify Gate opens, Farm/Billboards/Beacon appear, Mercato->Wheat road unobstructed, NPC parts appear
+	TechOpsManager.drone_built = true
+	TechOpsManager.add_research_credits(100, "Suite 13 v2.2 test")
+	if city_life and city_life.has_method("_sync_v21_world_entities"):
+		city_life.call("_sync_v21_world_entities")
+	await get_tree().physics_frame
+	await get_tree().process_frame
+
+	_assert(wheat_gate != null and not wheat_gate.visible and farm_root != null and farm_root.visible and bb_root != null and bb_root.visible,
+		"Post-Drone: WheatFieldGate opens, WheatFarmRoot & TakeawayBillboards become visible")
+	_assert(tk_beacon != null and tk_beacon.visible,
+		"TakeawayCounter Beacon becomes visible post-Drone when unowned")
+
+	if space:
+		var hit_wheat_path := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(83.5, 1.0, -4.0), Vector3(83.5, 1.0, -18.0), 1))
+		var hit_cafe_door := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-12.5, 1.0, 21.5), Vector3(-10.2, 1.0, 21.5), 1))
+		var hit_valdocco_rd := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(59.0, 1.0, 28.5), Vector3(64.5, 1.0, 28.5), 1))
+		_assert(hit_wheat_path.is_empty() and hit_cafe_door.is_empty() and hit_valdocco_rd.is_empty(),
+			"Mercato->Wheat road unobstructed, Cafe San Carlo door & Viale Est road clear of billboards")
+
+	var offered_post_drone := 0
+	for pk in TechOpsManager.FIELD_PARTS.keys():
+		if TechOpsManager.can_offer_part(str(pk)):
+			offered_post_drone += 1
+	_assert(offered_post_drone >= 4, "Post-Drone active unlocks enable NPC special parts on demand (%d offered)" % offered_post_drone)
+	TechOpsManager.collect_part("part_blade", "Test v2.2")
+	_assert(not TechOpsManager.can_offer_part("part_blade"), "Collected NPC part hides from NPC dialogue once picked up")
+
+	# Buy Takeaway -> Beacon hides -> Pizza Meal at Counter
+	if not ("pizzeria_da_mario" in ContractManager.completed_contracts):
+		ContractManager.completed_contracts.append("pizzeria_da_mario")
+	_assert(TechOpsManager.buy_takeaway_pizzeria() and TechOpsManager.hire_takeaway_pizzaiolo("mario"),
+		"Buy Takeaway Pizzeria & hire Mario post-Drone")
+	if city_life and city_life.has_method("_sync_v21_world_entities"):
+		city_life.call("_sync_v21_world_entities")
+		city_life.set("_cust_wp_idx", 1)
+		city_life.call("_process", 0.25)
+	await get_tree().process_frame
+	_assert(tk_beacon != null and not tk_beacon.visible,
+		"TakeawayCounter Beacon disappears immediately once pizzeria purchased")
+
+	NeedsManager.hunger = 30.0
+	NeedsManager.energy = 40.0
+	_assert(TechOpsManager.buy_and_eat_takeaway_pizza() and NeedsManager.hunger > 60.0 and NeedsManager.energy > 50.0,
+		"Eating fresh pizza at own Takeaway Counter restores Hunger & Energy for €5")
+
+	var tk_cust := main_inst.find_child("TakeawayCustomer_Pizza", true, false) as Node3D
+	var tc_anim: AnimationPlayer = tk_cust.find_child("AnimationPlayer", true, false) as AnimationPlayer if tk_cust else null
+	_assert(tk_cust != null and tc_anim != null and tc_anim.has_animation("WalkHoldBox") and tc_anim.current_animation == "WalkHoldBox",
+		"Takeaway pizza customer uses steady WalkHoldBox box-carrying animation")
+
+	# 3. Oltre-Po Mole Quarter & Dynamic Hourly OGR Coworkers
+	var mole_quarter := main_inst.find_child("OltrePoMoleQuarter", true, false) as Node3D
+	var w_mole1 := main_inst.find_child("Pedestrian_MolePlaza_15", true, false) as Node3D
+	var w_mole2 := main_inst.find_child("Pedestrian_OltrePoSabaudo_16", true, false) as Node3D
+	_assert(mole_quarter != null and w_mole1 != null and w_mole2 != null,
+		"Oltre-Po Mole Quarter constructed and populated with pedestrian walkers")
+
+	var ogr_cw := main_inst.find_child("OGRCoworkers", true, false) as Node3D
+	var day_cnt := 0
+	var night_cnt := 0
+	if ogr_cw and city_life and city_life.has_method("_update_ogr_coworkers_by_hour"):
+		CalendarSystem.current_hour = 14
+		city_life.call("_update_ogr_coworkers_by_hour", main_inst)
+		for ch in ogr_cw.get_children():
+			if ch is Node3D and (ch as Node3D).visible:
+				day_cnt += 1
+		CalendarSystem.current_hour = 3
+		city_life.call("_update_ogr_coworkers_by_hour", main_inst)
+		for ch in ogr_cw.get_children():
+			if ch is Node3D and (ch as Node3D).visible:
+				night_cnt += 1
+		CalendarSystem.current_hour = 10
+		city_life.call("_update_ogr_coworkers_by_hour", main_inst)
+	_assert(day_cnt >= 5 and night_cnt < day_cnt,
+		"Dynamic OGR coworkers active at 14:00 (%d) and scale down at 03:00 (%d)" % [day_cnt, night_cnt])
+
+	# 4. Phone OS Progressive App Store, Guided SMS, Objectives & 3-Col Grid
+	TechOpsManager.reset()
+	GameManager.start_new_game()
+	EconomyManager.balance = 60000.0
+	_assert(TechOpsManager.is_phone_app_installed("objectives") and TechOpsManager.is_phone_app_installed("store") and not TechOpsManager.is_phone_app_installed("campus") and not TechOpsManager.is_phone_app_installed("poste"),
+		"New game installs only 6 base phone apps while Campus/Poste/Bank/Pizzeria start uninstalled")
+	_assert(TechOpsManager.get_phone_messages().size() >= 1 and TechOpsManager.get_unread_phone_messages_count() >= 1,
+		"New game delivers initial guided NPC SMS to phone inbox")
+
+	var phone_ui := main_inst.find_child("PhoneUI", true, false) as PhoneUI
+	if phone_ui:
+		phone_ui.open_page("home")
+		phone_ui.nav_dir(1, 0)
+		phone_ui.open_page("objectives")
+		_assert(TechOpsManager.get_unread_phone_messages_count() == 0,
+			"Opening Phone Objectives marks guided NPC SMS as read")
+		phone_ui.open_page("store")
+
+	ContractManager.init_tutorial_contract()
+	ContractManager.advance_tutorial_to_in_progress()
+	ContractManager.mark_contract_built("pizzeria_da_mario", {"score": 90})
+	ContractManager.complete_tutorial_contract()
+	_assert(TechOpsManager.can_see_store_app("bank") and TechOpsManager.install_phone_app("bank") and TechOpsManager.is_phone_app_installed("bank"),
+		"Completing Mario unlocks Bank app in Phone Store and downloads onto Home screen")
+
+	TechOpsManager.drone_built = true
+	TechOpsManager.evaluate_story_sms(false)
+	_assert(TechOpsManager.can_see_store_app("campus") and TechOpsManager.install_phone_app("campus") and TechOpsManager.install_phone_app("poste") and TechOpsManager.install_phone_app("takeaway_farm"),
+		"Post-Drone unlocks Campus, Poste EV & Pizzeria apps in Store for installation")
+
+	# 5. Guided Skill Hints, Selective Material Selling, Finance Breakdown & Poste Multi-Stop Parcels
+	GameManager.company_tier = 2
+	ContractManager.factory_state["completed"] = true
+	for cid_done in ["pizzeria_da_mario", "caffe_san_carlo", "elettronica_to", "factory_bellini"]:
+		if not (cid_done in ContractManager.completed_contracts):
+			ContractManager.completed_contracts.append(cid_done)
+	TechOpsManager.ogr_tech_mission_started = true
+	TechOpsManager.drone_built = false
+	TechOpsManager.robots[1]["built"] = false
+	var rec_sk := TechOpsManager.get_recommended_skill_info()
+	_assert(str(rec_sk.get("id", "")) == "tech_automation" and TechOpsManager.is_skill_recommended("tech_ops", "tech_automation"),
+		"Recommended Skill highlights 'tech_automation' right before Robot MK1 milestone")
+
+	TechOpsManager.carried_materials["copper"] = 3
+	TechOpsManager.materials_storage["rare_earths"] = 2
+	var bal_pre_sell := EconomyManager.balance
+	var earn_c := TechOpsManager.sell_material("copper", 2, true)
+	var earn_r := TechOpsManager.sell_material("rare_earths", 1, false)
+	var exp_earn := TechOpsManager.get_material_sell_price("copper") * 2.0 + TechOpsManager.get_material_sell_price("rare_earths")
+	_assert(is_equal_approx(earn_c + earn_r, exp_earn) and is_equal_approx(EconomyManager.balance - bal_pre_sell, exp_earn) and TechOpsManager.get_carried_count("copper") == 1 and TechOpsManager.get_stored_count("rare_earths") == 1,
+		"Selective material selling (Carried + Stored) pays exact € %.0f" % exp_earn)
+
+	TechOpsManager.drone_built = true
+	TechOpsManager.buy_takeaway_pizzeria()
+	TechOpsManager.hire_takeaway_pizzaiolo("mario")
+	TechOpsManager.poste_van_built = true
+	TechOpsManager.poste_van_step = 6
+	var pm_res := TechOpsManager.start_poste_parcel_mission("parcel_campus_mole")
+	_assert(not pm_res.is_empty() and not TechOpsManager.active_poste_parcel.is_empty(),
+		"Poste Multi-Stop Parcel mission starts cleanly after TO-Drone MK1")
+
+	var pre_poste_rev := TechOpsManager.get_poste_daily_revenue()
+	if player and not TechOpsManager.active_poste_parcel.is_empty():
+		for st in (TechOpsManager.active_poste_parcel.get("stops", []) as Array):
+			player.global_position = st["pos"]
+			TechOpsManager._tick_poste_parcel(1.0)
+	_assert(TechOpsManager.completed_poste_parcels == 1 and TechOpsManager.get_poste_daily_revenue() > pre_poste_rev,
+		"Completing all 3 stops increments completed_poste_parcels (%d) and boosts recurring Poste EV income (€%.0f/g)" % [TechOpsManager.completed_poste_parcels, TechOpsManager.get_poste_daily_revenue()])
+
+	var fb := TechOpsManager.get_finance_breakdown()
+	var inc_rows: Array = fb.get("income_rows", [])
+	var exp_rows: Array = fb.get("expense_rows", [])
+	_assert(inc_rows.size() >= 2 and exp_rows.size() >= 2 and fb.has("net_daily"),
+		"Finance breakdown computes automatic incomes (%d rows), staff/fixed costs (%d rows) & net cashflow (€%.0f/g)" % [inc_rows.size(), exp_rows.size(), float(fb.get("net_daily", 0.0))])
+	if phone_ui:
+		phone_ui.open_page("bank")
+		phone_ui.open_page("poste")
+		phone_ui.open_page("home")
+
+	var saved_v22 := TechOpsManager.serialize()
+	TechOpsManager.reset()
+	TechOpsManager.deserialize(saved_v22)
+	_assert(TechOpsManager.is_phone_app_installed("bank") and TechOpsManager.completed_poste_parcels == 1 and TechOpsManager.phone_messages.size() >= 1,
+		"Save/Load round-trip preserves installed Store apps, Poste parcel runs & SMS history")
+
 

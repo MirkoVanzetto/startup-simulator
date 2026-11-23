@@ -587,6 +587,96 @@ const POSTE_EXPRESS_TARGETS: Array[Dictionary] = [
 	{"id": "incubatore_i3p", "title": "Incubatore Startup Torino", "pos": Vector3(-13.5, 0.0, 50.0)}
 ]
 
+const POSTE_PARCEL_MISSIONS: Array[Dictionary] = [
+	{
+		"id": "parcel_campus_mole",
+		"title": "Giro Espresso Campus & Mole",
+		"eur": 460.0,
+		"rc": 10,
+		"sp": 6,
+		"rep": 12,
+		"desc": "Ritira e consegna plichi universitari tra Campus Einaudi, Piazza Mole e Torrefazione Po.",
+		"stops": [
+			{"name": "Campus Einaudi (Segreteria)", "pos": Vector3(54.8, 0.0, 98.4)},
+			{"name": "Piazza Mole Oltre-Po", "pos": Vector3(36.0, 0.0, 120.0)},
+			{"name": "Torrefazione Po", "pos": Vector3(41.5, 0.0, 52.0)}
+		]
+	},
+	{
+		"id": "parcel_industrial_ogr",
+		"title": "Corriere Industriale Valdocco & OGR",
+		"eur": 580.0,
+		"rc": 14,
+		"sp": 4,
+		"rep": 14,
+		"desc": "Trasporto ricambi hi-tech tra Officina Bellini, OGR Tech Hub e Poste Nord.",
+		"stops": [
+			{"name": "Officina Bellini (Valdocco)", "pos": Vector3(79.0, 0.0, 27.5)},
+			{"name": "OGR Tech Hub (Bay 01)", "pos": Vector3(102.0, 0.0, 2.5)},
+			{"name": "Ufficio Postale Torino Nord", "pos": Vector3(64.8, 0.0, 11.2)}
+		]
+	},
+	{
+		"id": "parcel_alpine_rescue",
+		"title": "Plichi Prioritari Miniera & San Carlo",
+		"eur": 720.0,
+		"rc": 18,
+		"sp": 6,
+		"rep": 16,
+		"desc": "Corsa interquartiere urgente da Miniera Alpina a Elettronica TO e Incubatore.",
+		"stops": [
+			{"name": "Ing. Ferrero (Miniera Alpina)", "pos": Vector3(-51.5, 0.0, -14.0)},
+			{"name": "Elettronica TO (Davide)", "pos": Vector3(11.0, 0.0, 20.5)},
+			{"name": "Incubatore Startup (Borgo Po)", "pos": Vector3(-13.5, 0.0, 52.0)}
+		]
+	}
+]
+
+const BASE_PHONE_APPS: Array[String] = ["mail", "camera", "contacts", "sprint", "objectives", "store"]
+
+const STORE_APP_CATALOG: Array[Dictionary] = [
+	{
+		"id": "bank",
+		"title": "Banca & Cashflow",
+		"icon": "💳",
+		"desc": "Entrate automatiche, redditivita dipendenti, costi giornalieri e saldo.",
+		"unlock_stage": "story_1",
+		"unlock_hint": "Completa prima la Pizzeria Da Mario"
+	},
+	{
+		"id": "campus",
+		"title": "Campus Einaudi",
+		"icon": "🎓",
+		"desc": "Aula attiva, Punti Scienza, lezioni, esami & networking Uni.",
+		"unlock_stage": "post_drone",
+		"unlock_hint": "Completa il TO-Drone MK1 al Lab Droni"
+	},
+	{
+		"id": "poste",
+		"title": "Poste Torino Nord",
+		"icon": "📮",
+		"desc": "Furgone EV, Consegne Multi-Tappa e Flotta Postale.",
+		"unlock_stage": "post_drone",
+		"unlock_hint": "Completa il TO-Drone MK1 al Lab Droni"
+	},
+	{
+		"id": "takeaway_farm",
+		"title": "Pizzeria & Grano OGR",
+		"icon": "🍕",
+		"desc": "Acquisto Pizzeria (€20k), Fama 0-200, Campagne e Grano.",
+		"unlock_stage": "post_drone",
+		"unlock_hint": "Completa il TO-Drone MK1 al Lab Droni"
+	},
+	{
+		"id": "external_staff",
+		"title": "Staff Esterno",
+		"icon": "👨",
+		"desc": "Pizzaioli, Rider Scooter, Agricoltore e buste paga/scioperi.",
+		"unlock_stage": "takeaway_owned",
+		"unlock_hint": "Acquista la Pizzeria d'Asporto Oltre-Po"
+	}
+]
+
 # --- TorinoGram Photo Landmark Hunt & Auto-Acquisizione Missioni ---
 const PHOTO_LANDMARK_ORDER: Array[String] = [
 	"mole_antonelliana",
@@ -901,6 +991,14 @@ var drone_wheat_route_built: bool = false
 var drone_heavy_upgraded: bool = false
 var _last_alert_keys: Array[String] = []
 
+# --- v2.2 Stato: App Store Telefono, Messaggi Guidati NPC, Consegne Poste & Capitoli ---
+var installed_phone_apps: Array[String] = ["mail", "camera", "contacts", "sprint", "objectives", "store"]
+var phone_messages: Array[Dictionary] = []
+var triggered_story_sms: Array[String] = []
+var active_poste_parcel: Dictionary = {}
+var completed_poste_parcels: int = 0
+var _last_chapter_idx: int = 0
+
 # --- Alias di compatibilità UI/Test ---
 var ogr_tech_mission_started: bool:
 	get:
@@ -929,6 +1027,10 @@ func _ready() -> void:
 	if is_instance_valid(EventBus):
 		EventBus.time_tick.connect(_on_time_tick)
 		EventBus.day_passed.connect(_on_day_passed)
+		EventBus.contract_completed.connect(func(_id: String, _r: float, _rep: int): call_deferred("evaluate_story_sms", true))
+		EventBus.ogr_hub_unlocked.connect(func(): call_deferred("evaluate_story_sms", true))
+		EventBus.tech_ops_updated.connect(func(): call_deferred("evaluate_story_sms", true))
+		EventBus.funds_changed.connect(func(_b: float, _d: float, _rs: String): call_deferred("evaluate_story_sms", true))
 
 func _init_defaults() -> void:
 	for m in MATERIAL_ORDER:
@@ -1026,12 +1128,12 @@ func get_post_ogr_stage() -> String:
 		return "unlock_robot_tech"
 	if not is_robot_built(1):
 		return "build_robot_mk1"
-	if campus_lectures_completed == 0 and science_points < 10:
-		return "campus_lecture"
 	if not drone_built:
 		if get_tech_rank("tech_drone_avionics") < 1 and drone_assembly_step == 0:
 			return "unlock_drone_tech"
 		return "assemble_drone"
+	if campus_lectures_completed == 0 and science_points < 10:
+		return "campus_lecture"
 	if campus_exams_completed == 0 and is_exam_ready_today():
 		return "campus_exam"
 	if unlocked_departments.is_empty():
@@ -1052,19 +1154,19 @@ func get_post_ogr_objective_text() -> String:
 			return "Apri 'Conoscenza R&D' su TO-OS e sblocca 'Automazione & Robotica Lv.1' (12 🔬 RC, attuali: %d RC)." % research_credits
 		"build_robot_mk1":
 			return "Miniera Alpina: assembla fisicamente il 'Mining Robot MK1' sulla Piazzola Robot 1 (4 Rame, 3 Silicio, 2 Circuiti, € 450)."
-		"campus_lecture":
-			return "Terza Missione Campus Einaudi (oltre Ponte Po): entra in Aula %d evidenziata e mostra una tua invenzione agli studenti per 🧪 Punti Scienza!" % active_campus_aula
 		"unlock_drone_tech":
 			return "Raccogli risorse dal Mining Robot MK1 e sblocca 'Hardware & Avionica Droni Lv.1' (15 🔬 RC, attuali: %d RC) su TO-OS." % research_credits
 		"assemble_drone":
 			var step_info := get_current_drone_step_info()
-			return "Lab Droni Torino (Borgo Po): completa '%s' sul Banco Assemblaggio 3D (%d/7 fasi)." % [str(step_info.get("title", "Assemblaggio Drone")), drone_assembly_step]
+			return "Lab Droni Torino (Borgo Po): completa '%s' sul Banco Assemblaggio 3D (%d/7 fasi) per sbloccare Uni, Poste EV, Pizzeria & Campo Grano!" % [str(step_info.get("title", "Assemblaggio Drone")), drone_assembly_step]
+		"campus_lecture":
+			return "Campus Einaudi Sbloccato (oltre Ponte Po): entra in Aula %d evidenziata e mostra il Drone/invenzioni agli studenti per 🧪 Punti Scienza!" % active_campus_aula
 		"campus_exam":
-			return "Appello d'Esame al Campus Einaudi: entra in Aula %d evidenziata e controlla che gli studenti non copino (+🧪 Scienza & Networking)!" % active_campus_aula
+			return "Appello d'Esame al Campus Einaudi: entra in Aula %d evidenziata e blocca con [E] gli studenti che copiano (+🧪 Scienza & Connessioni Uni)!" % active_campus_aula
 		"expand_departments":
-			return "TO-Drone MK1 operativo! Lancia missioni di volo dalla Piazzola H, potenzia Poste Nord EV o fonda i Dipartimenti all'Incubatore (Borgo Po)."
+			return "TO-Drone MK1 operativo! Ora puoi fare lezione al Campus, costruire il Furgone Poste Nord, investire nella Pizzeria €20k o fondare i Dipartimenti all'Incubatore!"
 		"tech_giant":
-			return "Fase 4 Tech Giant attiva (%d/3 Dipartimenti · %d 🧪 SP): gestisci Droni, Poste EV, Campus Einaudi e Bandi Tier IV!" % [unlocked_departments.size(), science_points]
+			return "Fase 4 Tech Giant (%d/3 Dipartimenti · %d 🧪 SP): gestisci Campus, Poste Nord EV, Pizzeria d'Asporto & Rotta Grano Drone!" % [unlocked_departments.size(), science_points]
 		_:
 			return ""
 
@@ -1503,13 +1605,18 @@ func deliver_carried_materials(mode: String = "research") -> Dictionary:
 	res2["euros"] = 0.0
 	return res2
 
+func get_material_sell_price(mat_id: String) -> float:
+	if not MATERIALS.has(mat_id):
+		return 0.0
+	return float(MATERIALS[mat_id].get("sell_price", 20.0))
+
 func sell_stored_material(mat_id: String, qty: int = 1) -> float:
 	if qty <= 0 or not MATERIALS.has(mat_id):
 		return 0.0
 	var avail := get_stored_count(mat_id)
 	if avail < qty:
 		return 0.0
-	var price := float(MATERIALS[mat_id].get("sell_price", 20.0)) * float(qty)
+	var price := get_material_sell_price(mat_id) * float(qty)
 	materials_storage[mat_id] = avail - qty
 	EconomyManager.earn(price, "Vendita Stock Magazzino: %dx %s" % [qty, get_material_short(mat_id)])
 	SoundManager.play_cash_register()
@@ -1517,6 +1624,28 @@ func sell_stored_material(mat_id: String, qty: int = 1) -> float:
 	EventBus.tech_ops_updated.emit()
 	SaveManager.request_auto_save()
 	return price
+
+func sell_carried_material(mat_id: String, qty: int = 1) -> float:
+	if qty <= 0 or not MATERIALS.has(mat_id):
+		return 0.0
+	var avail := get_carried_count(mat_id)
+	if avail < qty:
+		return 0.0
+	var price := get_material_sell_price(mat_id) * float(qty)
+	carried_materials[mat_id] = avail - qty
+	total_materials_delivered += qty
+	EconomyManager.earn(price, "Vendita Zaino/Cassa: %dx %s" % [qty, get_material_short(mat_id)])
+	SoundManager.play_cash_register()
+	EventBus.materials_changed.emit()
+	EventBus.backpack_updated.emit()
+	EventBus.tech_ops_updated.emit()
+	SaveManager.request_auto_save()
+	return price
+
+func sell_material(mat_id: String, qty: int = 1, from_carried: bool = false) -> float:
+	if from_carried:
+		return sell_carried_material(mat_id, qty)
+	return sell_stored_material(mat_id, qty)
 
 # ==============================================================================
 # ALBERO RICERCA TECNOLOGICA A 6 RAMI (🔬 CREDITI DI RICERCA)
@@ -1973,8 +2102,8 @@ func advance_drone_assembly_step() -> bool:
 			UpgradeManager.add_stars(3, "TO-Drone MK1 Assemblato & Collaudato!")
 		SoundManager.play_ui_success()
 		EventBus.notification_posted.emit(
-			"🚁 TO-DRONE MK1 COMPLETATO & COLLAUDATO (7/7)!",
-			"Il tuo drone industriale 3D è pronto sulla Piazzola H del Lab Droni! Puoi lanciare Missioni di Rilievo LiDAR, Ispezioni e Logistica Automatica!",
+			"🚁 TO-DRONE MK1 COMPLETATO (7/7)!",
+			"Sbloccati: 🎓 Campus Einaudi, 📮 Poste Nord EV, 🍕 Pizzeria d'Asporto (€20k), 📢 Cartelloni & 🌾 Campo Grano OGR!",
 			"success"
 		)
 	else:
@@ -1986,7 +2115,12 @@ func advance_drone_assembly_step() -> bool:
 			"success"
 		)
 
+	evaluate_story_sms(true)
 	EventBus.tech_ops_updated.emit()
+	if is_instance_valid(EventBus) and EventBus.has_signal("takeaway_updated"):
+		EventBus.takeaway_updated.emit()
+	if is_instance_valid(EventBus) and EventBus.has_signal("wheat_farm_updated"):
+		EventBus.wheat_farm_updated.emit()
 	SaveManager.request_auto_save()
 	return true
 
@@ -2418,6 +2552,7 @@ func _process(delta: float) -> void:
 		return
 	tick_conveyor_realtime(delta)
 	_tick_poste_express(delta)
+	_tick_poste_parcel(delta)
 	_tick_campus_exam_invigilation(delta)
 	if bike_sprint_active:
 		bike_sprint_elapsed_sec += delta
@@ -2612,6 +2747,7 @@ func get_poste_daily_revenue() -> float:
 	var tot := 120.0 if poste_van_built else 0.0
 	if is_poste_project_done("proj_drone_handoff"):
 		tot += 160.0
+	tot += float(mini(6, completed_poste_parcels)) * 35.0
 	return tot
 
 func get_poste_daily_rc() -> int:
@@ -2739,6 +2875,123 @@ func complete_poste_express() -> Dictionary:
 	SaveManager.request_auto_save()
 	return {"ok": true, "eur": eur, "rc": 6}
 
+func start_poste_parcel_mission(mission_id: String = "") -> Dictionary:
+	if not can_unlock_poste_career():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Appalto Poste Bloccato",
+				"Completa prima il TO-Drone MK1 (7/7) al Lab Droni di Borgo Po!",
+				"warning"
+			)
+		return {}
+	if not active_poste_parcel.is_empty():
+		return active_poste_parcel
+	var chosen: Dictionary = POSTE_PARCEL_MISSIONS[completed_poste_parcels % POSTE_PARCEL_MISSIONS.size()]
+	if mission_id != "":
+		for m in POSTE_PARCEL_MISSIONS:
+			if str(m["id"]) == mission_id:
+				chosen = m
+				break
+	var stops: Array = chosen.get("stops", []).duplicate(true)
+	if stops.is_empty():
+		return {}
+	active_poste_parcel = {
+		"id": str(chosen["id"]),
+		"title": str(chosen["title"]),
+		"eur": float(chosen.get("eur", 460.0)),
+		"rc": int(chosen.get("rc", 10)),
+		"sp": int(chosen.get("sp", 6)),
+		"rep": int(chosen.get("rep", 12)),
+		"stops": stops,
+		"stop_idx": 0,
+		"time_left": 180.0
+	}
+	var first_stop: Dictionary = stops[0]
+	var pos0: Vector3 = first_stop.get("pos", Vector3.ZERO)
+	if is_instance_valid(GameManager):
+		GameManager.set_waypoint("poste_parcel", "📦 Tap. 1/%d: %s" % [stops.size(), str(first_stop["name"])], pos0)
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_click()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"📦 Contratto Poste: " + str(chosen["title"]),
+			"Raggiungi le %d tappe in città entro 180s (Tappa 1: %s)!" % [stops.size(), str(first_stop["name"])],
+			"info"
+		)
+	return active_poste_parcel
+
+func _tick_poste_parcel(delta: float) -> void:
+	if active_poste_parcel.is_empty() or delta <= 0.0:
+		return
+	var left: float = float(active_poste_parcel.get("time_left", 0.0)) - delta
+	active_poste_parcel["time_left"] = left
+	var stops: Array = active_poste_parcel.get("stops", [])
+	var sidx: int = int(active_poste_parcel.get("stop_idx", 0))
+	if sidx < stops.size() and is_instance_valid(GameManager.player_node):
+		var st_def: Dictionary = stops[sidx]
+		var target_pos: Vector3 = st_def.get("pos", Vector3.ZERO)
+		var flat_d: float = Vector2(GameManager.player_node.global_position.x - target_pos.x, GameManager.player_node.global_position.z - target_pos.z).length()
+		if flat_d <= 4.2:
+			sidx += 1
+			if sidx >= stops.size():
+				complete_poste_parcel_mission()
+				return
+			active_poste_parcel["stop_idx"] = sidx
+			var nxt: Dictionary = stops[sidx]
+			var nxt_pos: Vector3 = nxt.get("pos", Vector3.ZERO)
+			if is_instance_valid(GameManager):
+				GameManager.set_waypoint("poste_parcel", "📦 Tap. %d/%d: %s" % [sidx + 1, stops.size(), str(nxt["name"])], nxt_pos)
+			if is_instance_valid(SoundManager):
+				SoundManager.play_ui_success()
+			if is_instance_valid(EventBus):
+				EventBus.tech_ops_updated.emit()
+				EventBus.notification_posted.emit(
+					"📦 Tappa %d/%d Completata!" % [sidx, stops.size()],
+					"Prossima fermata: %s (%ds rimasti)" % [str(nxt["name"]), int(ceilf(left))],
+					"success"
+				)
+			return
+	if left <= 0.0:
+		var failed_title := str(active_poste_parcel.get("title", "Consegna Poste"))
+		active_poste_parcel.clear()
+		if is_instance_valid(GameManager):
+			GameManager.clear_waypoint()
+		if is_instance_valid(EventBus):
+			EventBus.tech_ops_updated.emit()
+			EventBus.notification_posted.emit("Giro Pacchi Scaduto", "Consegna multi-tappa '%s' scaduta." % failed_title, "warning")
+
+func complete_poste_parcel_mission() -> Dictionary:
+	if active_poste_parcel.is_empty():
+		return {"ok": false}
+	var mtitle := str(active_poste_parcel.get("title", "Poste Nord"))
+	var eur: float = float(active_poste_parcel.get("eur", 460.0)) * get_poste_route_payout_mult()
+	var rc: int = int(active_poste_parcel.get("rc", 10))
+	var sp: int = int(active_poste_parcel.get("sp", 6))
+	var rep: int = int(active_poste_parcel.get("rep", 12))
+	active_poste_parcel.clear()
+	completed_poste_parcels += 1
+	EconomyManager.earn(eur, "Appalto Giro Pacchi Poste: " + mtitle)
+	add_research_credits(rc, "Logistica Multi-Tappa Poste Nord")
+	if sp > 0:
+		add_science_points(sp, "Telemetria Flotta EV Poste Nord")
+	GameManager.reputation_points += rep
+	if is_instance_valid(GameManager):
+		GameManager.clear_waypoint()
+	if is_instance_valid(SoundManager):
+		SoundManager.play_cash_register()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"📮 Giro Pacchi Completato!",
+			"%s: +€ %0.0f · +%d RC · +%d SP · Contratto EV (+€%d/g)!" % [mtitle, eur, rc, sp, mini(6, completed_poste_parcels) * 35],
+			"success"
+		)
+	SaveManager.request_auto_save()
+	return {"ok": true, "eur": eur, "rc": rc, "sp": sp}
+
 # ==============================================================================
 # TORINOGRAM PHOTO LANDMARK HUNT, AUTO-MISSION PHOTO & BIKE SPRINT
 # ==============================================================================
@@ -2752,10 +3005,10 @@ func _find_framed_landmark(cam: Camera3D, player_pos: Vector3) -> String:
 	var best_dot := -1.0
 	var touret_spots: Array[Vector3] = [
 		Vector3(-6.8, 0.9, 16.8),
-		Vector3(-42.8, 0.9, 24.5),
-		Vector3(-51.8, 0.9, -9.2),
-		Vector3(74.2, 0.9, 25.0),
-		Vector3(86.8, 0.9, 4.8),
+		Vector3(-42.6, 0.9, 30.8),
+		Vector3(-37.6, 0.9, -8.8),
+		Vector3(73.2, 0.9, 34.4),
+		Vector3(70.5, 0.9, 11.8),
 		Vector3(11.8, 0.9, 62.6)
 	]
 	for lid in PHOTO_LANDMARK_ORDER:
@@ -2920,7 +3173,20 @@ func is_exam_ready_today() -> bool:
 			return true
 	return false
 
+func can_unlock_campus_career() -> bool:
+	return drone_built
+
 func hold_campus_lecture(aula_id: int, invention_id: String = "inv_webforge") -> Dictionary:
+	if not can_unlock_campus_career():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Campus Einaudi Bloccato",
+				"Completa prima il TO-Drone MK1 al Lab Droni di Borgo Po per avviare lezioni e ottenere 🧪 Punti Scienza!",
+				"warning"
+			)
+		return {"ok": false, "reason": "drone_required"}
 	if not CAMPUS_AULE.has(aula_id):
 		return {"ok": false, "reason": "invalid_aula"}
 	if not CAMPUS_INVENTIONS.has(invention_id):
@@ -2975,6 +3241,12 @@ func hold_campus_lecture(aula_id: int, invention_id: String = "inv_webforge") ->
 	}
 
 func start_campus_exam(aula_id: int) -> bool:
+	if not can_unlock_campus_career():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Campus Bloccato", "Completa prima il TO-Drone MK1 per accedere agli appelli al Campus Einaudi!", "info")
+		return false
 	if campus_invigilation_active or not CAMPUS_AULE.has(aula_id):
 		return false
 	if not is_exam_ready_today():
@@ -3198,6 +3470,27 @@ func advance_bike_sprint_gate() -> Dictionary:
 func has_part(part_id: String) -> bool:
 	return part_id in collected_parts
 
+func can_unlock_takeaway_and_farm() -> bool:
+	return drone_built
+
+func can_offer_part(part_id: String) -> bool:
+	if not FIELD_PARTS.has(part_id) or has_part(part_id):
+		return false
+	match part_id:
+		"part_lidar_lens", "part_carbon_props":
+			return drone_built and not drone_heavy_upgraded and not is_timed_project_active("proj_drone_heavy")
+		"part_titanium_gears":
+			var need_turbo: bool = is_robot_built(1) and not is_timed_project_completed("proj_robot_turbo") and not is_timed_project_active("proj_robot_turbo")
+			var need_harv: bool = drone_built and not wheat_harvester_built and not is_timed_project_active("proj_harvester")
+			return need_turbo or need_harv
+		"part_agro_sensor":
+			return drone_built and not wheat_harvester_built and not is_timed_project_active("proj_harvester")
+		"part_servo_controller":
+			return drone_built and wheat_harvester_built and not drone_wheat_route_built and not is_timed_project_active("proj_drone_wheat")
+		"part_pos_modem":
+			return drone_built and takeaway_owned and not takeaway_app_done and not is_timed_project_active("proj_takeaway_app")
+	return false
+
 func collect_part(part_id: String, source_label: String = "") -> bool:
 	if not FIELD_PARTS.has(part_id) or (part_id in collected_parts):
 		return false
@@ -3233,8 +3526,11 @@ func can_start_timed_project(proj_id: String) -> Dictionary:
 		var rem := int(active_timed_jobs[proj_id].get("remaining_mins", 0))
 		return {"allowed": false, "reason": "Già in corso: %d min rimanenti (%0.1fh)." % [rem, float(rem) / 60.0]}
 	var pdef: Dictionary = TIMED_PROJECTS[proj_id]
-	if proj_id == "proj_harvester" and wheat_harvester_built:
-		return {"allowed": false, "reason": "Trebbiatrice già costruita."}
+	if proj_id == "proj_harvester":
+		if not can_unlock_takeaway_and_farm():
+			return {"allowed": false, "reason": "Completa prima il TO-Drone MK1 al Lab Droni per sbloccare il Campo Grano OGR."}
+		if wheat_harvester_built:
+			return {"allowed": false, "reason": "Trebbiatrice già costruita."}
 	if proj_id == "proj_drone_wheat":
 		if drone_wheat_route_built:
 			return {"allowed": false, "reason": "Rotta Drone già attiva."}
@@ -3401,6 +3697,12 @@ func get_timed_jobs_list() -> Array[Dictionary]:
 # --- Campo Grano dietro Mercato OGR ---
 
 func harvest_wheat_manual(chunk: int = 25) -> Dictionary:
+	if not can_unlock_takeaway_and_farm():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Campo Grano Bloccato", "Completa prima il TO-Drone MK1 al Lab Droni di Borgo Po per accedere al Campo Grano OGR!", "warning")
+		return {"ok": false, "gained": 0}
 	if not has_scythe:
 		if is_instance_valid(SoundManager):
 			SoundManager.play_ui_error()
@@ -3509,6 +3811,16 @@ func _tick_wheat_farm(minutes: int) -> void:
 # --- Pizzeria d'Asporto (€ 20.000), Mario/Lorenzo, Fama (0..200), Cartelloni & Staff Esterno ---
 
 func buy_takeaway_pizzeria() -> bool:
+	if not can_unlock_takeaway_and_farm():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Investimento Pizzeria Bloccato",
+				"Completa prima il TO-Drone MK1 (7/7) al Lab Droni di Borgo Po per sbloccare l'acquisto della Pizzeria d'Asporto!",
+				"warning"
+			)
+		return false
 	if takeaway_owned:
 		return false
 	if not EconomyManager.can_afford(TAKEAWAY_PURCHASE_PRICE):
@@ -3537,6 +3849,44 @@ func buy_takeaway_pizzeria() -> bool:
 		)
 	_sync_operational_alerts()
 	SaveManager.request_auto_save()
+	return true
+
+func buy_and_eat_takeaway_pizza() -> bool:
+	if not takeaway_owned:
+		return false
+	if is_pizzaiolo_on_strike():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Forno Spento (Sciopero!)", "Salda prima gli arretrati del pizzaiolo nell'app Staff Esterno!", "warning")
+		return false
+	if takeaway_pizzaiolo_id == "":
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Nessun Pizzaiolo!", "Assumi prima Lorenzo o Mario Esposito in questa Pizzeria d'Asporto!", "warning")
+		return false
+	if takeaway_grain < 0.5:
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Farina Esaurita!", "Porta prima grano/farina dal Campo OGR!", "warning")
+		return false
+	if not EconomyManager.can_afford(5.0):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Fondi Insufficienti (€ 5,00)", "Servono € 5,00 per acquistare una pizza calda al banco.", "warning")
+		return false
+	EconomyManager.spend(5.0, "Pizza Calda (Pizzeria d'Asporto Oltre-Po)")
+	takeaway_grain = maxf(0.0, takeaway_grain - 0.5)
+	if is_instance_valid(NeedsManager):
+		NeedsManager.apply_effects(38.0, 16.0)
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.takeaway_updated.emit()
+		EventBus.notification_posted.emit("🍕 Pizza Sfornata al Momento!", "Buon appetito! +38 Fame · +16 Energia (€ 5,00).", "success")
 	return true
 
 func hire_takeaway_pizzaiolo(pid: String) -> bool:
@@ -3701,6 +4051,12 @@ func is_billboard_active(bb_id: String, day_override: int = -1) -> bool:
 	return int(billboard_expiry_days.get(bb_id, 0)) > cur_d
 
 func place_billboard(bb_id: String) -> bool:
+	if not can_unlock_takeaway_and_farm():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Cartelloni Non Ancora Disponibili", "Completa prima il TO-Drone MK1 al Lab Droni di Borgo Po!", "warning")
+		return false
 	if not (bb_id in BILLBOARD_IDS):
 		return false
 	if not EconomyManager.can_afford(POSTER_COST_EUR):
@@ -3805,6 +4161,8 @@ func _process_daily_takeaway_and_staff(new_day: int) -> void:
 			"warning"
 		)
 
+	var ext_paid_today: float = 0.0
+	var ext_paid_names: Array[String] = []
 	for sid in EXTERNAL_STAFF_DEFS.keys():
 		if not is_external_staff_hired(sid):
 			continue
@@ -3814,6 +4172,8 @@ func _process_daily_takeaway_and_staff(new_day: int) -> void:
 		if int(st.get("unpaid_days", 0)) == 0 and EconomyManager.can_afford(wage):
 			EconomyManager.spend(wage, "Stipendio Giornaliero %s (Giorno %d)" % [str(def["name"]), new_day])
 			st["total_paid"] = float(st.get("total_paid", 0.0)) + wage
+			ext_paid_today += wage
+			ext_paid_names.append(str(def["name"]).split(" ")[0])
 		else:
 			st["unpaid_days"] = int(st.get("unpaid_days", 0)) + 1
 			if int(st["unpaid_days"]) > 2:
@@ -3825,6 +4185,12 @@ func _process_daily_takeaway_and_staff(new_day: int) -> void:
 						"error"
 					)
 		external_staff[sid] = st
+	if ext_paid_today > 0.0 and is_instance_valid(EventBus):
+		EventBus.notification_posted.emit(
+			"💸 Paghe Staff Esterno (-€ %0.0f)" % ext_paid_today,
+			"Addebitati € %0.2f per %s (Giorno %d)." % [ext_paid_today, ", ".join(ext_paid_names), new_day],
+			"warning"
+		)
 	_sync_operational_alerts()
 	if is_instance_valid(EventBus):
 		EventBus.takeaway_updated.emit()
@@ -3862,7 +4228,7 @@ func get_operational_alerts() -> Array[Dictionary]:
 			var sname := str(EXTERNAL_STAFF_DEFS[sid]["name"])
 			var ud := int(external_staff[sid]["unpaid_days"])
 			alerts.append({"id": "unpaid_" + sid, "severity": "warning", "title": "Arretrato " + sname, "detail": "%d giorn%s non pagati (sciopero al 3° giorno!)." % [ud, "o" if ud == 1 else "i"]})
-	if (takeaway_owned or has_scythe or post_ogr_quest_started) and wheat_ready >= 98.0 and not wheat_harvester_built:
+	if drone_built and (takeaway_owned or has_scythe) and wheat_ready >= 98.0 and not wheat_harvester_built:
 		alerts.append({"id": "wheat_ripe", "severity": "info", "title": "Campo Grano Maturo (%.0f/100)" % wheat_ready, "detail": "Usa la Falce [2] dietro il Mercato OGR o costruisci la Trebbiatrice!"})
 	return alerts
 
@@ -3877,6 +4243,417 @@ func _sync_operational_alerts() -> void:
 		if not (aid in _last_alert_keys):
 			EventBus.operational_alert.emit(aid, str(al["title"]), str(al["detail"]), str(al["severity"]))
 	_last_alert_keys = keys
+
+# ==============================================================================
+# v2.2: APP STORE TELEFONO, SMS GUIDATI NPC, SKILL CONSIGLIATA, CAPITOLI & BANCA
+# ==============================================================================
+
+func can_see_store_app(app_id: String) -> bool:
+	for a in STORE_APP_CATALOG:
+		if str(a["id"]) == app_id:
+			var stg := str(a.get("unlock_stage", "base"))
+			match stg:
+				"base":
+					return true
+				"story_1":
+					return is_instance_valid(ContractManager) and ContractManager.is_contract_completed("pizzeria_da_mario")
+				"post_drone":
+					return drone_built
+				"takeaway_owned":
+					return takeaway_owned
+	return false
+
+func is_phone_app_installed(app_id: String) -> bool:
+	return (app_id in BASE_PHONE_APPS) or (app_id in installed_phone_apps)
+
+func install_phone_app(app_id: String) -> bool:
+	if is_phone_app_installed(app_id):
+		return false
+	if not can_see_store_app(app_id):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		return false
+	installed_phone_apps.append(app_id)
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		var app_title := app_id.capitalize()
+		for a in STORE_APP_CATALOG:
+			if str(a["id"]) == app_id:
+				app_title = str(a["title"])
+				break
+		EventBus.phone_app_installed.emit(app_id)
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit("📲 App Installata!", app_title + " aggiunta alla Home del tuo TO-Phone!", "success")
+	SaveManager.request_auto_save()
+	return true
+
+func get_store_app_catalog() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for a in STORE_APP_CATALOG:
+		var aid := str(a["id"])
+		var item := a.duplicate(true)
+		item["unlocked"] = can_see_store_app(aid)
+		item["installed"] = is_phone_app_installed(aid)
+		out.append(item)
+	return out
+
+func get_phone_messages() -> Array[Dictionary]:
+	if phone_messages.is_empty():
+		evaluate_story_sms(false)
+	return phone_messages
+
+func get_unread_phone_messages_count() -> int:
+	var cnt := 0
+	for m in get_phone_messages():
+		if not bool(m.get("read", false)):
+			cnt += 1
+	return cnt
+
+func mark_phone_messages_read() -> void:
+	var changed := false
+	for m in phone_messages:
+		if not bool(m.get("read", false)):
+			m["read"] = true
+			changed = true
+	if changed and is_instance_valid(EventBus):
+		EventBus.phone_messages_updated.emit()
+
+func _push_story_sms(sms_id: String, sender: String, role: String, title: String, body: String, poi_id: String, notify_new: bool) -> void:
+	if sms_id in triggered_story_sms:
+		return
+	triggered_story_sms.append(sms_id)
+	var cur_d: int = CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+	var cur_h: int = CalendarSystem.current_hour if is_instance_valid(CalendarSystem) else 9
+	phone_messages.insert(0, {
+		"id": sms_id,
+		"sender": sender,
+		"role": role,
+		"title": title,
+		"body": body,
+		"day": cur_d,
+		"hour": cur_h,
+		"read": false,
+		"poi_id": poi_id
+	})
+	if notify_new and is_instance_valid(EventBus):
+		EventBus.phone_messages_updated.emit()
+		EventBus.notification_posted.emit("💬 Nuovo SMS da " + sender, title, "contract")
+
+func evaluate_story_sms(notify_new: bool = true) -> void:
+	var p1_done: bool = is_instance_valid(ContractManager) and ContractManager.is_contract_completed("pizzeria_da_mario")
+	var p2_done: bool = is_instance_valid(ContractManager) and ContractManager.is_contract_completed("caffe_san_carlo")
+	var p3_done: bool = is_instance_valid(ContractManager) and ContractManager.is_contract_completed("elettronica_to")
+	var bellini_done: bool = is_instance_valid(ContractManager) and (ContractManager.is_contract_completed("factory_bellini") or bool(ContractManager.factory_state.get("completed", false)))
+	var tier: int = GameManager.company_tier if is_instance_valid(GameManager) else 1
+
+	_push_story_sms("sms_mario_start", "Mario Esposito", "Pizzeria Da Mario", "Mi serve il sito web in Via Po!", "Ehi! Qui alla Pizzeria Da Mario in Piazza Sud siamo fermi senza sito web. Vieni a trovarmi e sviluppalo con WebForge!", "pizzeria_mario", notify_new)
+
+	if p1_done and not p2_done:
+		_push_story_sms("sms_elena_pos", "Elena", "Caffe San Carlo", "Cerco un Touch POS & scarica App Banca!", "Complimenti per la pizzeria di Mario! Passa al Caffe San Carlo per il Touch Web POS. Ps: nello Store del telefono trovi gia l'app Banca!", "caffe_san_carlo", notify_new)
+	if p2_done and not p3_done:
+		_push_story_sms("sms_davide_cloud", "Davide", "Elettronica TO", "Progetto Cloud Cluster + Server Rack!", "Ottimo lavoro con Elena! Vieni in negozio: ti affido la migrazione Cloud e ti vendo il Server Rack 19 per lo Studio!", "elettronica_to", notify_new)
+	if p1_done and p2_done and p3_done and (tier >= 2 or GameManager.reputation_points >= 65) and not bellini_done:
+		_push_story_sms("sms_bellini_factory", "Ing. Gianluca Bellini", "Officina Valdocco", "Maxi-Appalto Officina Bellini pronto!", "Sei arrivato al Tier 2! Vieni in Viale Est a Borgo Valdocco: perlustra 4 zone e installa Router Wi-Fi, Server e 2 PC per aprire le OGR!", "officina_bellini", notify_new)
+	if bellini_done:
+		_push_story_sms("sms_viale_ogr", "Ing. Andrea Viale", "OGR Tech Hub Torino", "Cancelli OGR aperti! Prossimo target: TO-Drone!", "Benvenuto alle OGR! Trovi i nuovi bandi Enterprise su TO-OS e la Miniera Alpina a Nord-Ovest (oltre Parco Valentino) per estrarre i metalli del Robot e del TO-Drone MK1!", "miniera_alpina", notify_new)
+	if total_materials_delivered >= 6 and not is_robot_built(1):
+		_push_story_sms("sms_robot_tech", "Ing. Dario Ferrero", "Miniera Alpina", "Sblocca Automazione Robot Lv.1 su TO-OS!", "Hai gia raffinato abbastanza materiali! Apri Conoscenza R&D su TO-OS, ricerca Automazione & Robotica Lv.1 e monta il Mining Robot MK1 qui in cava!", "miniera_alpina", notify_new)
+	if is_robot_built(1) and not drone_built:
+		_push_story_sms("sms_chiara_drone", "Dr.ssa Chiara Conti", "Lab Droni Torino", "Ti aspetto al Lab Droni di Borgo Po!", "Il Robot lavora per te in cava! Ricerca Avionica Droni Lv.1 su TO-OS e assembla passo passo il TO-Drone MK1 qui a Borgo Po!", "lab_droni", notify_new)
+	if drone_built:
+		_push_story_sms("sms_post_drone_unlock", "Prof.ssa Marchetti & Chiara", "Rettorato / Lab Droni", "Drone OK! Campus, Poste, Pizzeria & Grano Sbloccati!", "Straordinario! Collaudato il TO-Drone MK1 ora trovi nello Store del Telefono le app Campus Einaudi, Poste EV e Pizzeria €20k + Campo Grano OGR!", "campus_einaudi", notify_new)
+	if drone_built and not takeaway_owned and is_instance_valid(EconomyManager) and EconomyManager.balance >= 18000.0:
+		_push_story_sms("sms_mario_takeaway", "Mario Esposito", "Maestro Pizzaiolo", "Pronto per comprare la Pizzeria Oltre-Po?", "Vedo che sei quasi a € 20.000! La Pizzeria d'Asporto tra Campus e Mole e in vendita: se la compri posso trasferirmi la a €45/h!", "pizzeria_asporto", notify_new)
+	if takeaway_owned and not wheat_harvester_built:
+		_push_story_sms("sms_viale_wheat", "Ing. Andrea Viale", "OGR Agro Tech", "Automatizza il Campo Grano col tuo Drone!", "Prendi la Falce dietro il Mercato OGR per mietere grano, poi costruisci la Trebbiatrice e collegala col TO-Drone in mano [3]!", "campo_grano", notify_new)
+
+	var chap := get_macro_chapter_info()
+	var cidx := int(chap.get("chapter_idx", 1))
+	if cidx != _last_chapter_idx and _last_chapter_idx > 0 and is_instance_valid(EventBus):
+		EventBus.chapter_changed.emit(cidx, str(chap.get("title", "")))
+	_last_chapter_idx = cidx
+
+func get_recommended_skill_info() -> Dictionary:
+	var has_mario := is_instance_valid(ContractManager) and ContractManager.is_contract_completed("pizzeria_da_mario")
+	var has_elena := is_instance_valid(ContractManager) and ContractManager.is_contract_completed("caffe_san_carlo")
+	var has_davide := is_instance_valid(ContractManager) and ContractManager.is_contract_completed("elettronica_to")
+	var ogr_open := is_post_ogr_unlocked()
+	if not has_mario or not has_elena or not has_davide or not ogr_open:
+		return {
+			"source": "knowledge" if is_instance_valid(KnowledgeManager) and KnowledgeManager.is_unlocked() else "story",
+			"id": "web_architecture" if (is_instance_valid(KnowledgeManager) and KnowledgeManager.is_unlocked()) else "",
+			"title": "Architettura Web & Hardware Base",
+			"icon": "🌐",
+			"reason": "Completa prima i 3 contratti base (Mario, Elena, Davide) e l'Officina Bellini per sbloccare l'Albero R&D!",
+			"cost_label": "Pre-R&D"
+		}
+	if not is_robot_built(1) and get_tech_rank("tech_automation") < 1:
+		return {
+			"source": "tech_ops",
+			"id": "tech_automation",
+			"title": "Automazione & Robotica Lv.1",
+			"icon": "🤖",
+			"reason": "Necessaria ORA per costruire il Mining Robot MK1 alla Miniera Alpina e automatizzare i metalli!",
+			"cost_label": "12 🔬 RC"
+		}
+	if not drone_built and get_tech_rank("tech_extraction") < 1:
+		return {
+			"source": "tech_ops",
+			"id": "tech_extraction",
+			"title": "Estrazione & Raffinazione Lv.1",
+			"icon": "⛏",
+			"reason": "Sblocca subito Terre Rare e Compositi indispensabili per le 7 fasi del TO-Drone MK1!",
+			"cost_label": "10 🔬 RC"
+		}
+	if not drone_built and get_tech_rank("tech_drone_avionics") < 1:
+		return {
+			"source": "tech_ops",
+			"id": "tech_drone_avionics",
+			"title": "Hardware & Avionica Droni Lv.1",
+			"icon": "🚁",
+			"reason": "Necessaria per brevettare il telaio al Lab Droni di Borgo Po e sbloccare Uni, Poste e Pizzeria!",
+			"cost_label": "15 🔬 RC"
+		}
+	if not conveyor_installed and get_tech_rank("tech_automation") < 2:
+		return {
+			"source": "tech_ops",
+			"id": "tech_automation",
+			"title": "Automazione & Robotica Lv.2",
+			"icon": "🤖",
+			"reason": "Sblocca il Nastro Trasportatore automatico dai Robot verso la Raffineria Miniera (+RC automatici)!",
+			"cost_label": "26 🔬 RC"
+		}
+	if is_instance_valid(KnowledgeManager) and KnowledgeManager.is_unlocked():
+		if KnowledgeManager.get_rank("cloud_devops") < 2:
+			return {
+				"source": "knowledge",
+				"id": "cloud_devops",
+				"title": "Cloud, DevOps & Cluster",
+				"icon": "☁",
+				"reason": "Aumenta la rendita passiva del Server Rack (+10%/liv.) e apre contratti Enterprise/OGR ad alto budget!",
+				"cost_label": "€ 420 / € 900"
+			}
+		if KnowledgeManager.get_rank("ai_automation") < 2:
+			return {
+				"source": "knowledge",
+				"id": "ai_automation",
+				"title": "AI & Automazione Industriale",
+				"icon": "🤖",
+				"reason": "Sblocca bandi B2B Edge GPU/AI (+12%/liv.) per scalare rapidamente verso € 20.000 (Pizzeria Oltre-Po)!",
+				"cost_label": "€ 520 / € 1100"
+			}
+	return {
+		"source": "tech_ops",
+		"id": "tech_cloud_infra",
+		"title": "Networking & Cloud Cluster",
+		"icon": "☁",
+		"reason": "Massimizza +45% rendita Server Rack e +30% compensi B2B Enterprise!",
+		"cost_label": "14+ 🔬 RC"
+	}
+
+func is_skill_recommended(source: String, skill_id: String) -> bool:
+	var rec: Dictionary = get_recommended_skill_info()
+	return str(rec.get("source", "")) == source and str(rec.get("id", "")) == skill_id and skill_id != ""
+
+func get_macro_chapter_info() -> Dictionary:
+	var has_mario: bool = is_instance_valid(ContractManager) and ContractManager.is_contract_completed("pizzeria_da_mario")
+	var has_hw: bool = is_instance_valid(GameManager) and not GameManager.studio_upgrades_installed.is_empty()
+	var has_elena: bool = is_instance_valid(ContractManager) and ContractManager.is_contract_completed("caffe_san_carlo")
+	var has_davide: bool = is_instance_valid(ContractManager) and ContractManager.is_contract_completed("elettronica_to")
+	var tier: int = GameManager.company_tier if is_instance_valid(GameManager) else 1
+	var bellini_done: bool = is_instance_valid(ContractManager) and (ContractManager.is_contract_completed("factory_bellini") or bool(ContractManager.factory_state.get("completed", false)))
+	var ogr_open: bool = is_post_ogr_unlocked()
+	var robot_built: bool = is_robot_built(1)
+	var rec_skill: Dictionary = get_recommended_skill_info()
+
+	var checklist: Array[Dictionary] = [
+		{"label": "1. Primi 3 Contratti Via Po & Hardware", "done": has_mario and has_hw and has_elena and has_davide},
+		{"label": "2. Appalto Officina Bellini (Valdocco)", "done": tier >= 2 and bellini_done},
+		{"label": "3. Miniera Alpina & Mining Robot MK1", "done": ogr_open and robot_built},
+		{"label": "4. Assembla & Collauda TO-Drone MK1", "done": drone_built},
+		{"label": "5. Campus Einaudi Uni & Punti Scienza", "done": drone_built and campus_lectures_completed >= 1 and campus_exams_completed >= 1},
+		{"label": "6. Furgone EV & Logistica Poste Nord", "done": drone_built and poste_van_built},
+		{"label": "7. Pizzeria €20k, Campo Grano & Drone Rotta", "done": takeaway_owned and wheat_harvester_built and drone_wheat_route_built},
+		{"label": "8. Impero TorinoTech (Dipartimenti & Tier 4)", "done": unlocked_departments.size() >= 3 and tier >= 4}
+	]
+	var done_cnt := 0
+	for it in checklist:
+		if bool(it["done"]):
+			done_cnt += 1
+	var overall: float = float(done_cnt) / float(checklist.size())
+	var q_text: String = QuestManager.get_objective() if is_instance_valid(QuestManager) else get_post_ogr_objective_text()
+	if q_text.find("\n") != -1:
+		q_text = q_text.split("\n")[0]
+
+	var ch_idx := 1
+	var ch_title := "CAP. 1/8 · L'Inizio a Borgo San Carlo"
+	var ch_prog := 0.0
+	var poi := "pizzeria_mario"
+	var rew := "Sblocca Tier 2 & App Store Banca"
+	if not (has_mario and has_hw and has_elena and has_davide):
+		ch_idx = 1
+		ch_title = "CAP. 1/8 · I Primi 3 Clienti & Studio"
+		var c1 := (1 if has_mario else 0) + (1 if has_hw else 0) + (1 if has_elena else 0) + (1 if has_davide else 0)
+		ch_prog = float(c1) / 4.0
+		poi = GameManager.get_recommended_quest_poi_id() if is_instance_valid(GameManager) else "pizzeria_mario"
+		rew = "Tier 2 · Officina Bellini"
+	elif tier < 2 or not bellini_done:
+		ch_idx = 2
+		ch_title = "CAP. 2/8 · Maxi-Appalto Officina Bellini"
+		var fac: Dictionary = ContractManager.get_factory_progress_summary() if is_instance_valid(ContractManager) else {}
+		ch_prog = 0.25 if tier < 2 else (0.35 + 0.15 * float(int(fac.get("pillars_done", 0))))
+		poi = "officina_bellini"
+		rew = "Apre Cancelli OGR Tech Hub & Miniera Alpina"
+	elif not robot_built:
+		ch_idx = 3
+		ch_title = "CAP. 3/8 · OGR, Miniera Alpina & Robot MK1"
+		ch_prog = clampf(float(total_materials_delivered) / 8.0, 0.1, 0.85)
+		poi = "miniera_alpina"
+		rew = "Automazione Estrattiva · R&D Robotica"
+	elif not drone_built:
+		ch_idx = 4
+		ch_title = "CAP. 4/8 · Costruzione TO-Drone MK1"
+		ch_prog = float(drone_assembly_step) / 7.0
+		poi = "lab_droni"
+		rew = "Sblocca Uni, Poste Nord EV, Pizzeria €20k & Grano!"
+	elif campus_lectures_completed == 0 or campus_exams_completed == 0 or science_points < 25:
+		ch_idx = 5
+		ch_title = "CAP. 5/8 · Campus Universitario Einaudi"
+		ch_prog = (0.45 if campus_lectures_completed > 0 else 0.0) + (0.45 if campus_exams_completed > 0 else 0.0)
+		poi = "campus_einaudi"
+		rew = "+🧪 Punti Scienza, Connessioni Uni & Tier 3"
+	elif not poste_van_built:
+		ch_idx = 6
+		ch_title = "CAP. 6/8 · Poste Torino Nord & Furgone EV"
+		ch_prog = float(poste_van_step) / 6.0
+		poi = "ufficio_postale"
+		rew = "Flotta EV (+€120/g) & Consegne Multi-Tappa"
+	elif not takeaway_owned or not wheat_harvester_built or not drone_wheat_route_built:
+		ch_idx = 7
+		ch_title = "CAP. 7/8 · Pizzeria Oltre-Po & Filiera Grano"
+		var s7 := (1 if takeaway_owned else 0) + (1 if takeaway_pizzaiolo_id != "" else 0) + (1 if wheat_harvester_built else 0) + (1 if drone_wheat_route_built else 0)
+		ch_prog = float(s7) / 4.0
+		poi = "pizzeria_asporto" if (not takeaway_owned or takeaway_pizzaiolo_id == "") else "campo_grano"
+		rew = "Rendita Passiva €24-90/h & Rotta Drone Autonoma"
+	else:
+		ch_idx = 8
+		ch_title = "CAP. 8/8 · Impero Tech Company & Torino Master"
+		ch_prog = clampf((float(unlocked_departments.size()) / 3.0) * 0.6 + (0.4 if tier >= 4 else 0.0), 0.1, 1.0)
+		poi = "incubatore_i3p"
+		rew = "Massimo Livello Aziendale & Dipartimenti CEO"
+
+	return {
+		"chapter_idx": ch_idx,
+		"total_chapters": 8,
+		"title": ch_title,
+		"step_text": q_text,
+		"progress": ch_prog,
+		"overall_progress": overall,
+		"reward_hint": rew,
+		"recommended_skill": rec_skill,
+		"target_poi": poi,
+		"checklist": checklist
+	}
+
+func get_external_staff_daily_cost() -> float:
+	var tot: float = 0.0
+	for sid in EXTERNAL_STAFF_DEFS.keys():
+		if is_external_staff_hired(sid):
+			tot += float(EXTERNAL_STAFF_DEFS[sid].get("wage", 0.0))
+	return tot
+
+func get_finance_breakdown() -> Dictionary:
+	var bal: float = EconomyManager.balance if is_instance_valid(EconomyManager) else 0.0
+	var income_rows: Array[Dictionary] = []
+	var expense_rows: Array[Dictionary] = []
+	var tot_in: float = 0.0
+	var tot_out: float = 0.0
+
+	if is_instance_valid(ServerRackManager) and (ServerRackManager.is_rack_unlocked or ("server_rack_upgrade" in GameManager.studio_upgrades_installed)):
+		var r_eur: float = ServerRackManager.calculate_daily_hosting_revenue()
+		if r_eur > 0.0:
+			income_rows.append({"label": "Server Rack TO-OS", "daily_eur": r_eur, "detail": "Hosting Domini & Cloud ricorrente"})
+			tot_in += r_eur
+
+	if is_instance_valid(EmployeeManager):
+		for emp in EmployeeManager.candidates:
+			if bool(emp.get("hired", false)):
+				var ename := str(emp.get("name", "Dipendente"))
+				var sal := float(emp.get("daily_salary", 0.0))
+				var rev := float(emp.get("daily_revenue", 0.0))
+				var st_dict: Dictionary = EmployeeManager.employee_stats.get(str(emp["id"]), {})
+				var done_cnt := int(st_dict.get("completed_count", 0))
+				var emp_tot_rev := float(st_dict.get("total_revenue", 0.0))
+				var net_base := rev - sal
+				var sign_s := "+" if net_base >= 0.0 else "-"
+				income_rows.append({
+					"label": "Team · " + ename,
+					"daily_eur": rev,
+					"detail": "Fattura €%.0f/g - Stip. €%.0f/g = %s€%.0f/g netto (%d task = €%.0f)" % [rev, sal, sign_s, absf(net_base), done_cnt, emp_tot_rev]
+				})
+				tot_in += rev
+				expense_rows.append({"label": "Stipendio · " + ename, "daily_eur": sal, "detail": str(emp.get("role", "Team Studio"))})
+				tot_out += sal
+
+	var dept_eur: float = calculate_departments_daily_revenue()
+	if dept_eur > 0.0:
+		income_rows.append({"label": "Dipartimenti Incubatore (%d/3)" % unlocked_departments.size(), "daily_eur": dept_eur, "detail": "+%d RC/g automatici" % calculate_departments_daily_rc()})
+		tot_in += dept_eur
+
+	var camp_eur: float = get_campus_daily_revenue()
+	if camp_eur > 0.0:
+		income_rows.append({"label": "Spin-Off Campus Einaudi", "daily_eur": camp_eur, "detail": "+%d SP/g · %d Conn." % [get_campus_daily_sp(), uni_connections]})
+		tot_in += camp_eur
+
+	var poste_eur: float = get_poste_daily_revenue()
+	if poste_eur > 0.0:
+		income_rows.append({"label": "Poste Torino Nord Flotta EV", "daily_eur": poste_eur, "detail": "Furgone EV + %d Gir%s Pacchi" % [completed_poste_parcels, "o" if completed_poste_parcels == 1 else "i"]})
+		tot_in += poste_eur
+
+	if takeaway_owned:
+		var tk_hr: float = get_takeaway_effective_hourly_income()
+		var tk_daily: float = tk_hr * 24.0
+		var pizz_lbl := "Senza Pizzaiolo" if takeaway_pizzaiolo_id == "" else str(TAKEAWAY_PIZZAIOLI.get(takeaway_pizzaiolo_id, {}).get("name", ""))
+		if is_pizzaiolo_on_strike():
+			pizz_lbl += " (SCIOPERO!)"
+		elif takeaway_grain < 1.0:
+			pizz_lbl += " (Senza Farina!)"
+		income_rows.append({
+			"label": "Pizzeria d'Asporto (€%.2f/h)" % tk_hr,
+			"daily_eur": tk_daily,
+			"detail": "%s · Fama %d/200 · Tot €%.0f" % [pizz_lbl, get_takeaway_fame(), total_takeaway_earned]
+		})
+		tot_in += tk_daily
+
+	if is_instance_valid(CalendarSystem):
+		var overhead: float = CalendarSystem.get_daily_overhead_cost()
+		expense_rows.append({"label": "Affitto, Luce & Fibra Studio", "daily_eur": overhead, "detail": "Spese fisse sede Borgo San Carlo"})
+		tot_out += overhead
+
+	for sid in EXTERNAL_STAFF_DEFS.keys():
+		if is_external_staff_hired(sid):
+			var def: Dictionary = EXTERNAL_STAFF_DEFS[sid]
+			var wage: float = float(def.get("wage", 0.0))
+			var st_s: String = "IN SCIOPERO" if is_external_staff_on_strike(sid) else "Regolare"
+			expense_rows.append({"label": "Staff · " + str(def["name"]), "daily_eur": wage, "detail": "%s · %s" % [str(def["role"]), st_s]})
+			tot_out += wage
+
+	var ledger_recent: Array[Dictionary] = []
+	if is_instance_valid(EconomyManager):
+		var cnt_l := mini(10, EconomyManager.ledger.size())
+		for li in range(cnt_l):
+			ledger_recent.append(EconomyManager.ledger[li])
+
+	return {
+		"balance": bal,
+		"income_rows": income_rows,
+		"expense_rows": expense_rows,
+		"total_daily_income": snappedf(tot_in, 0.01),
+		"total_daily_expense": snappedf(tot_out, 0.01),
+		"net_daily": snappedf(tot_in - tot_out, 0.01),
+		"recent_ledger": ledger_recent
+	}
 
 func _reset_v21_state() -> void:
 	equipped_tool = ""
@@ -3904,6 +4681,12 @@ func _reset_v21_state() -> void:
 	drone_wheat_route_built = false
 	drone_heavy_upgraded = false
 	_last_alert_keys.clear()
+	installed_phone_apps = BASE_PHONE_APPS.duplicate()
+	phone_messages.clear()
+	triggered_story_sms.clear()
+	active_poste_parcel.clear()
+	completed_poste_parcels = 0
+	_last_chapter_idx = 0
 
 func _reset_v19_state() -> void:
 	conveyor_total_collected = 0
@@ -4006,7 +4789,11 @@ func serialize() -> Dictionary:
 		"wheat_harvester_built": wheat_harvester_built,
 		"field_silo_grain": field_silo_grain,
 		"drone_wheat_route_built": drone_wheat_route_built,
-		"drone_heavy_upgraded": drone_heavy_upgraded
+		"drone_heavy_upgraded": drone_heavy_upgraded,
+		"installed_phone_apps": installed_phone_apps.duplicate(),
+		"phone_messages": phone_messages.duplicate(true),
+		"triggered_story_sms": triggered_story_sms.duplicate(),
+		"completed_poste_parcels": completed_poste_parcels
 	}
 
 func deserialize(data: Dictionary) -> void:
@@ -4178,6 +4965,33 @@ func deserialize(data: Dictionary) -> void:
 	drone_wheat_route_built = bool(data.get("drone_wheat_route_built", false))
 	drone_heavy_upgraded = bool(data.get("drone_heavy_upgraded", false))
 
+	installed_phone_apps = BASE_PHONE_APPS.duplicate()
+	var ipa = data.get("installed_phone_apps", [])
+	if ipa is Array:
+		for ap in ipa:
+			var aps := str(ap)
+			if aps != "" and not (aps in installed_phone_apps):
+				installed_phone_apps.append(aps)
+
+	phone_messages.clear()
+	var pm = data.get("phone_messages", [])
+	if pm is Array:
+		for msg in pm:
+			if msg is Dictionary:
+				phone_messages.append(msg.duplicate(true))
+
+	triggered_story_sms.clear()
+	var tsms = data.get("triggered_story_sms", [])
+	if tsms is Array:
+		for sid in tsms:
+			var sids := str(sid)
+			if sids != "" and not (sids in triggered_story_sms):
+				triggered_story_sms.append(sids)
+
+	completed_poste_parcels = maxi(0, int(data.get("completed_poste_parcels", 0)))
+	if phone_messages.is_empty():
+		evaluate_story_sms(false)
+
 	if is_instance_valid(EventBus):
 		EventBus.materials_changed.emit()
 		EventBus.campus_updated.emit()
@@ -4185,4 +4999,5 @@ func deserialize(data: Dictionary) -> void:
 		EventBus.wheat_farm_updated.emit()
 		EventBus.timed_jobs_updated.emit()
 		EventBus.tech_ops_updated.emit()
+		EventBus.phone_messages_updated.emit()
 		EventBus.vehicle_changed.emit(active_vehicle)

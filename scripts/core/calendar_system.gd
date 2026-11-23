@@ -49,9 +49,13 @@ func _advance_day() -> void:
 	# Check for potential random business event
 	EventSystem.evaluate_daily_events(current_day)
 
+func get_daily_overhead_cost() -> float:
+	var disc := UpgradeManager.get_overhead_discount_mult() if is_instance_valid(UpgradeManager) else 1.0
+	return snappedf((DAILY_RENT + DAILY_UTILITIES + DAILY_INTERNET) * disc, 0.01)
+
 func _bill_daily_expenses() -> void:
 	var disc := UpgradeManager.get_overhead_discount_mult() if is_instance_valid(UpgradeManager) else 1.0
-	var total_overhead = snappedf((DAILY_RENT + DAILY_UTILITIES + DAILY_INTERNET) * disc, 0.01)
+	var total_overhead := get_daily_overhead_cost()
 	var breakdown = {
 		"rent": snappedf(DAILY_RENT * disc, 0.01),
 		"utilities": snappedf(DAILY_UTILITIES * disc, 0.01),
@@ -117,6 +121,21 @@ func _bill_daily_expenses() -> void:
 			"Fatturato Dipendenti",
 			"Il tuo team ha generato € %0.2f chiudendo task e contratti aziendali!" % emp_revenue,
 			"success"
+		)
+
+	var ext_payroll: float = TechOpsManager.get_external_staff_daily_cost() if (is_instance_valid(TechOpsManager) and TechOpsManager.has_method("get_external_staff_daily_cost")) else 0.0
+	var hosting_now: float = ServerRackManager.calculate_daily_hosting_revenue() if (ServerRackManager.is_rack_unlocked or ("server_rack_upgrade" in GameManager.studio_upgrades_installed)) else 0.0
+	var auto_in: float = hosting_now + float(emp_revenue)
+	if is_instance_valid(TechOpsManager):
+		auto_in += TechOpsManager.calculate_departments_daily_revenue() + TechOpsManager.get_poste_daily_revenue() + TechOpsManager.get_campus_daily_revenue()
+	var total_out: float = float(billed_amount) + float(payroll) + ext_payroll
+	if current_day > 1 and (total_out > 0.0 or auto_in > 0.0):
+		var net: float = auto_in - total_out
+		var net_str := ("+€ %.0f" % net) if net >= 0.0 else ("-€ %.0f" % absf(net))
+		EventBus.notification_posted.emit(
+			"Bilancio Automatico Giorno %d: %s" % [current_day, net_str],
+			"Entrate auto: +€ %.0f · Costi Studio/Team/Staff: -€ %.0f (Vedi dettagli in Banca!)" % [auto_in, total_out],
+			"info" if net >= 0.0 else "warning"
 		)
 
 

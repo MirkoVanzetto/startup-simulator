@@ -83,3 +83,7 @@ signal timed_jobs_updated()
 signal held_tool_changed(tool_id: String)
 signal operational_alert(alert_id: String, title: String, detail: String, severity: String)
 
+# Sequenzialita Capitoli, App Store Telefono & Messaggi Guidati NPC (v2.2)
+signal phone_messages_updated()
+signal phone_app_installed(app_id: String)
+signal chapter_changed(chapter_idx: int, chapter_title: String)

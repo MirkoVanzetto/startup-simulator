@@ -8,6 +8,7 @@ signal photo_snap_requested
 
 const PHONE_W := 360.0
 const PHONE_H := 640.0
+const MapData = preload("res://scripts/world/world_map_data.gd")
 
 var current_page: String = "home"
 var home_cursor: int = 0
@@ -124,6 +125,12 @@ func _connect_signals() -> void:
 			EventBus.held_tool_changed.connect(func(_tid): refresh_all())
 		if EventBus.has_signal("operational_alert"):
 			EventBus.operational_alert.connect(func(_id, _t, _d, _sev): refresh_all())
+		if EventBus.has_signal("phone_messages_updated"):
+			EventBus.phone_messages_updated.connect(refresh_all)
+		if EventBus.has_signal("phone_app_installed"):
+			EventBus.phone_app_installed.connect(func(_app_id): refresh_all())
+		if EventBus.has_signal("chapter_changed"):
+			EventBus.chapter_changed.connect(func(_cidx, _ct): refresh_all())
 		EventBus.contract_updated.connect(func(_id, _st): refresh_all())
 		EventBus.contract_completed.connect(func(_id, _r, _rep): refresh_all())
 
@@ -187,15 +194,20 @@ func _process(delta: float) -> void:
 		_refresh_accum = 0.0
 		_update_status_bar()
 		var live_sprint := current_page == "sprint" and is_instance_valid(TechOpsManager) and TechOpsManager.bike_sprint_active
-		var live_poste := current_page == "poste" and is_instance_valid(TechOpsManager) and not TechOpsManager.active_poste_express.is_empty()
+		var live_poste := current_page == "poste" and is_instance_valid(TechOpsManager) and (not TechOpsManager.active_poste_express.is_empty() or not TechOpsManager.active_poste_parcel.is_empty())
 		var live_jobs := current_page == "takeaway_farm" and is_instance_valid(TechOpsManager) and not TechOpsManager.active_timed_jobs.is_empty()
 		if live_sprint or live_poste or live_jobs:
 			_rebuild_page()
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
+	var bg := Panel.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.05, 0.08, 0.14, 1.0)
+	var bgs := StyleBoxFlat.new()
+	bgs.bg_color = Color(0.035, 0.055, 0.105, 0.99)
+	bgs.border_color = Color(0.26, 0.62, 0.92, 0.68)
+	bgs.set_border_width_all(2)
+	bgs.set_corner_radius_all(18)
+	bg.add_theme_stylebox_override("panel", bgs)
 	add_child(bg)
 
 	var root_v := VBoxContainer.new()
@@ -206,11 +218,13 @@ func _build_ui() -> void:
 	# 1. Status bar (Orologio chiaro e grande + € + Energia)
 	var status_panel := PanelContainer.new()
 	var ssb := StyleBoxFlat.new()
-	ssb.bg_color = Color(0.03, 0.05, 0.09, 0.98)
-	ssb.content_margin_left = 12
-	ssb.content_margin_right = 12
+	ssb.bg_color = Color(0.02, 0.035, 0.075, 0.99)
+	ssb.corner_radius_top_left = 18
+	ssb.corner_radius_top_right = 18
+	ssb.content_margin_left = 14
+	ssb.content_margin_right = 14
 	ssb.content_margin_top = 8
-	ssb.content_margin_bottom = 8
+	ssb.content_margin_bottom = 7
 	status_panel.add_theme_stylebox_override("panel", ssb)
 	root_v.add_child(status_panel)
 
@@ -219,33 +233,33 @@ func _build_ui() -> void:
 
 	_clock_lbl = Label.new()
 	_clock_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_clock_lbl.add_theme_font_size_override("font_size", 16)
-	_clock_lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.88))
+	_clock_lbl.add_theme_font_size_override("font_size", 15)
+	_clock_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 	status_h.add_child(_clock_lbl)
 
 	_status_right_lbl = Label.new()
 	_status_right_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status_right_lbl.add_theme_font_size_override("font_size", 14)
-	_status_right_lbl.add_theme_color_override("font_color", Color(0.42, 0.98, 0.68))
+	_status_right_lbl.add_theme_color_override("font_color", Color(0.42, 0.98, 0.72))
 	status_h.add_child(_status_right_lbl)
 
 	# 2. Header pagina attiva ben leggibile
 	var hdr_panel := PanelContainer.new()
 	var hsb := StyleBoxFlat.new()
-	hsb.bg_color = Color(0.10, 0.15, 0.26, 0.98)
-	hsb.border_color = Color(0.24, 0.58, 0.88, 0.55)
+	hsb.bg_color = Color(0.065, 0.105, 0.195, 0.98)
+	hsb.border_color = Color(0.28, 0.72, 1.0, 0.55)
 	hsb.border_width_bottom = 2
-	hsb.content_margin_left = 12
-	hsb.content_margin_right = 12
+	hsb.content_margin_left = 14
+	hsb.content_margin_right = 14
 	hsb.content_margin_top = 9
 	hsb.content_margin_bottom = 9
 	hdr_panel.add_theme_stylebox_override("panel", hsb)
 	root_v.add_child(hdr_panel)
 
 	_page_title_lbl = Label.new()
-	_page_title_lbl.text = "TO-PHONE"
-	_page_title_lbl.add_theme_font_size_override("font_size", 18)
-	_page_title_lbl.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0))
+	_page_title_lbl.text = "TO-PHONE OS"
+	_page_title_lbl.add_theme_font_size_override("font_size", 17)
+	_page_title_lbl.add_theme_color_override("font_color", Color(0.60, 0.94, 1.0))
 	hdr_panel.add_child(_page_title_lbl)
 
 	# 3. Area Contenuto pulita e spaziosa
@@ -264,19 +278,21 @@ func _build_ui() -> void:
 
 	_content_box = VBoxContainer.new()
 	_content_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content_box.add_theme_constant_override("separation", 10)
+	_content_box.add_theme_constant_override("separation", 9)
 	margin.add_child(_content_box)
 
-	# 4. Barra controlli chiara in basso (comandi frecce + Invio + Click Dx)
+	# 4. Barra dock inferiore arrotondata
 	var nav_panel := PanelContainer.new()
 	var nsb := StyleBoxFlat.new()
-	nsb.bg_color = Color(0.03, 0.05, 0.09, 0.98)
-	nsb.border_color = Color(0.25, 0.45, 0.70, 0.50)
+	nsb.bg_color = Color(0.02, 0.035, 0.075, 0.99)
+	nsb.border_color = Color(0.24, 0.58, 0.88, 0.45)
 	nsb.border_width_top = 2
+	nsb.corner_radius_bottom_left = 18
+	nsb.corner_radius_bottom_right = 18
 	nsb.content_margin_left = 10
 	nsb.content_margin_right = 10
 	nsb.content_margin_top = 8
-	nsb.content_margin_bottom = 8
+	nsb.content_margin_bottom = 9
 	nav_panel.add_theme_stylebox_override("panel", nsb)
 	root_v.add_child(nav_panel)
 
@@ -284,7 +300,7 @@ func _build_ui() -> void:
 	nav_h.add_theme_constant_override("separation", 8)
 	nav_panel.add_child(nav_h)
 
-	var back_btn := _make_footer_btn("◀ Indietro (Dx)", go_back)
+	var back_btn := _make_footer_btn("◀ Indietro", go_back)
 	var home_btn := _make_footer_btn("⌂ Home", func(): open_page("home"))
 	var close_btn := _make_footer_btn("✕ Riponi", func(): close_requested.emit())
 	nav_h.add_child(back_btn)
@@ -297,6 +313,7 @@ func _make_footer_btn(txt: String, cb: Callable) -> Button:
 	b.custom_minimum_size = Vector2(0, 36)
 	b.text = txt
 	b.add_theme_font_size_override("font_size", 13)
+	_apply_button_styles(b, Color(0.08, 0.13, 0.24), Color(0.16, 0.28, 0.48), Color(0.32, 0.62, 0.92, 0.45), 10)
 	b.pressed.connect(cb)
 	return b
 
@@ -317,6 +334,8 @@ func open_page(page_id: String) -> void:
 		contact_call_status = ""
 	if page_id != "mail":
 		selected_mail_id = ""
+	if page_id == "objectives" and is_instance_valid(TechOpsManager):
+		TechOpsManager.mark_phone_messages_read()
 	_rebuild_page()
 	if _scroll:
 		_scroll.scroll_vertical = 0
@@ -333,7 +352,7 @@ func go_back() -> void:
 
 func nav_dir(dx: int, dy: int) -> void:
 	if current_page == "home" and _home_buttons.size() > 0:
-		var cols := 2
+		var cols := 3
 		var cur_col := home_cursor % cols
 		var cur_row := home_cursor / cols
 		if dx != 0:
@@ -437,6 +456,12 @@ func _rebuild_page() -> void:
 	match current_page:
 		"home":
 			_build_home_page()
+		"objectives":
+			_build_objectives_page()
+		"store":
+			_build_store_page()
+		"bank":
+			_build_bank_page()
 		"mail":
 			_build_mail_page()
 		"contacts":
@@ -526,40 +551,50 @@ func _collect_phone_mails() -> Array[Dictionary]:
 	return mails
 
 func _build_home_page() -> void:
-	_page_title_lbl.text = "HOME · TORINO SMART"
+	_page_title_lbl.text = "TO-PHONE OS · TORINO"
 	var sp := TechOpsManager.science_points if is_instance_valid(TechOpsManager) else 0
 	var rc := TechOpsManager.research_credits if is_instance_valid(TechOpsManager) else 0
 	var bal := EconomyManager.balance if is_instance_valid(EconomyManager) else 0.0
-
 	var alerts: Array[Dictionary] = TechOpsManager.get_operational_alerts() if is_instance_valid(TechOpsManager) else []
-	var summary := _make_card(Color(0.09, 0.15, 0.26), Color(0.98, 0.42, 0.30, 0.92) if alerts.size() > 0 else Color(0.28, 0.72, 1.0, 0.85))
+	var mc: Dictionary = TechOpsManager.get_macro_chapter_info() if is_instance_valid(TechOpsManager) else {}
+	var unread_sms: int = TechOpsManager.get_unread_phone_messages_count() if is_instance_valid(TechOpsManager) else 0
+
+	var summary := _make_card(Color(0.065, 0.11, 0.21), Color(0.98, 0.42, 0.30, 0.92) if alerts.size() > 0 else (Color(1.0, 0.84, 0.25, 0.95) if unread_sms > 0 else Color(0.28, 0.72, 1.0, 0.85)))
 	var sv := VBoxContainer.new()
 	sv.add_theme_constant_override("separation", 4)
 	summary.add_child(sv)
-	sv.add_child(_make_lbl("💰 € %0.0f   🔬 %d RC   🧪 %d SP" % [bal, rc, sp], 17, Color(1.0, 0.95, 0.75)))
-	if is_instance_valid(TechOpsManager):
-		var a_id := TechOpsManager.active_campus_aula
-		var exam_str := "Esame pronto!" if TechOpsManager.is_exam_ready_today() else ("Lezione Aula %d" % a_id)
-		sv.add_child(_make_lbl("🎓 Campus: %s   |   📷 Foto: %d/%d" % [exam_str, TechOpsManager.photo_album.size(), TechOpsManager.PHOTO_LANDMARK_ORDER.size()], 14, Color(0.70, 0.92, 1.0)))
-		if alerts.size() > 0:
-			sv.add_child(_make_lbl("⚠ %d ALLERT%s: %s" % [alerts.size(), "A" if alerts.size() == 1 else "E", str(alerts[0].get("title", "Controlla Pizzeria/Staff"))], 13, Color(1.0, 0.62, 0.48)))
-		elif TechOpsManager.active_timed_jobs.size() > 0:
-			sv.add_child(_make_lbl("⏱ %d lavor%s in corso (3–6h)" % [TechOpsManager.active_timed_jobs.size(), "o" if TechOpsManager.active_timed_jobs.size() == 1 else "i"], 13, Color(0.62, 0.95, 0.82)))
+	sv.add_child(_make_lbl("💰 € %0.0f   🔬 %d RC   🧪 %d SP" % [bal, rc, sp], 16, Color(1.0, 0.96, 0.75)))
+	if not mc.is_empty():
+		var pct := int(roundf(float(mc.get("progress", 0.0)) * 100.0))
+		sv.add_child(_make_lbl("🎯 %s (%d%%)\n▶ %s" % [str(mc.get("title", "")), pct, str(mc.get("step_text", ""))], 12, Color(0.74, 0.94, 1.0)))
+	if unread_sms > 0:
+		sv.add_child(_make_lbl("📩 %d nuovi SMS · Apri app 🎯 Obiettivi!" % unread_sms, 12, Color(1.0, 0.90, 0.32)))
+	elif alerts.size() > 0:
+		sv.add_child(_make_lbl("⚠ %d ALLERT%s: %s" % [alerts.size(), "A" if alerts.size() == 1 else "E", str(alerts[0].get("title", "Controlla Pizzeria/Staff"))], 12, Color(1.0, 0.62, 0.48)))
+	elif is_instance_valid(TechOpsManager) and TechOpsManager.active_timed_jobs.size() > 0:
+		sv.add_child(_make_lbl("⏱ %d lavor%s in corso (3–6h)" % [TechOpsManager.active_timed_jobs.size(), "o" if TechOpsManager.active_timed_jobs.size() == 1 else "i"], 12, Color(0.62, 0.95, 0.82)))
 	_content_box.add_child(summary)
 
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
 	_content_box.add_child(grid)
 
 	var mail_cnt := _collect_phone_mails().size()
 	var photo_cnt := TechOpsManager.photo_album.size() if is_instance_valid(TechOpsManager) else 0
 	var photo_tot := TechOpsManager.PHOTO_LANDMARK_ORDER.size() if is_instance_valid(TechOpsManager) else 9
 	var van_step := TechOpsManager.poste_van_step if is_instance_valid(TechOpsManager) else 0
-	var pizz_sub := "Da comprare €20k"
+	var ch_idx := int(mc.get("chapter_idx", 1))
+	var avail_store := 0
+	if is_instance_valid(TechOpsManager):
+		for sc in TechOpsManager.get_store_app_catalog():
+			if bool(sc.get("unlocked", false)) and not bool(sc.get("installed", false)):
+				avail_store += 1
+
+	var pizz_sub := "€20k"
 	if is_instance_valid(TechOpsManager) and TechOpsManager.takeaway_owned:
-		pizz_sub = "Fama %d/200%s" % [TechOpsManager.get_takeaway_fame(), (" · ⚠" if alerts.size() > 0 else "")]
+		pizz_sub = "Fama %d" % TechOpsManager.get_takeaway_fame()
 	var ext_rows: Array[Dictionary] = TechOpsManager.get_external_staff_rows() if is_instance_valid(TechOpsManager) else []
 	var ext_hired := 0
 	var ext_strike := 0
@@ -568,25 +603,34 @@ func _build_home_page() -> void:
 			ext_hired += 1
 		if bool(r.get("on_strike", false)):
 			ext_strike += 1
-	var ext_sub := "%d attivi · ✊%d" % [ext_hired, ext_strike] if ext_strike > 0 else "%d attivi" % ext_hired
-	var apps := [
-		{"id": "mail", "label": "✉ MAIL\n%d messaggi" % mail_cnt, "bg": Color(0.14, 0.36, 0.68), "fbg": Color(0.20, 0.48, 0.88)},
-		{"id": "camera", "label": "📷 FOTO LIVE\n%d/%d Scatti" % [photo_cnt, photo_tot], "bg": Color(0.58, 0.22, 0.48), "fbg": Color(0.76, 0.30, 0.64)},
-		{"id": "campus", "label": "🎓 CAMPUS\n🧪 %d SP" % sp, "bg": Color(0.14, 0.46, 0.62), "fbg": Color(0.20, 0.62, 0.82)},
-		{"id": "contacts", "label": "👥 CONTATTI\n%d numeri" % CONTACTS.size(), "bg": Color(0.14, 0.48, 0.36), "fbg": Color(0.20, 0.66, 0.50)},
-		{"id": "poste", "label": "📮 POSTE EV\nVan %d/6" % van_step, "bg": Color(0.62, 0.44, 0.12), "fbg": Color(0.80, 0.58, 0.18)},
-		{"id": "sprint", "label": "🚲 BICI & PRO\nSprint / Stats", "bg": Color(0.28, 0.24, 0.56), "fbg": Color(0.40, 0.36, 0.78)},
-		{"id": "takeaway_farm", "label": "🍕 PIZZERIA & FARM\n%s" % pizz_sub, "bg": Color(0.62, 0.28, 0.14), "fbg": Color(0.82, 0.38, 0.18)},
-		{"id": "external_staff", "label": "🧑‍🍳 STAFF EST.\n%s" % ext_sub, "bg": Color(0.44, 0.26, 0.14) if ext_strike == 0 else Color(0.64, 0.14, 0.14), "fbg": Color(0.62, 0.38, 0.20) if ext_strike == 0 else Color(0.84, 0.20, 0.20)}
+	var ext_sub := ("%d · ✊%d" % [ext_hired, ext_strike]) if ext_strike > 0 else ("%d attivi" % ext_hired)
+
+	var obj_sub := ("📩 %d SMS" % unread_sms) if unread_sms > 0 else ("Cap.%d/8" % ch_idx)
+	var store_sub := ("%d Nuove!" % avail_store) if avail_store > 0 else "App OS"
+
+	var all_apps := [
+		{"id": "mail", "label": "✉\nMAIL\n%d" % mail_cnt, "bg": Color(0.14, 0.32, 0.64), "fbg": Color(0.22, 0.46, 0.86)},
+		{"id": "camera", "label": "📷\nFOTO\n%d/%d" % [photo_cnt, photo_tot], "bg": Color(0.52, 0.20, 0.44), "fbg": Color(0.72, 0.28, 0.60)},
+		{"id": "objectives", "label": "🎯\nOBIETTIVI\n%s" % obj_sub, "bg": Color(0.16, 0.36, 0.58) if unread_sms == 0 else Color(0.56, 0.36, 0.08), "fbg": Color(0.24, 0.52, 0.82) if unread_sms == 0 else Color(0.78, 0.52, 0.14)},
+		{"id": "contacts", "label": "👥\nCONTATTI\n%d" % CONTACTS.size(), "bg": Color(0.14, 0.44, 0.34), "fbg": Color(0.20, 0.64, 0.48)},
+		{"id": "sprint", "label": "🚲\nBICI\nSprint", "bg": Color(0.26, 0.22, 0.52), "fbg": Color(0.38, 0.34, 0.74)},
+		{"id": "store", "label": "🛒\nSTORE\n%s" % store_sub, "bg": Color(0.12, 0.40, 0.46) if avail_store == 0 else Color(0.14, 0.52, 0.32), "fbg": Color(0.18, 0.58, 0.66) if avail_store == 0 else Color(0.20, 0.74, 0.46)},
+		{"id": "bank", "label": "💳\nBANCA\n€%0.0f" % bal, "bg": Color(0.14, 0.38, 0.26), "fbg": Color(0.20, 0.56, 0.38)},
+		{"id": "campus", "label": "🎓\nCAMPUS\n🧪 %d" % sp, "bg": Color(0.14, 0.42, 0.60), "fbg": Color(0.20, 0.60, 0.82)},
+		{"id": "poste", "label": "📮\nPOSTE EV\nVan %d/6" % van_step, "bg": Color(0.56, 0.40, 0.12), "fbg": Color(0.76, 0.56, 0.18)},
+		{"id": "takeaway_farm", "label": "🍕\nPIZZERIA\n%s" % pizz_sub, "bg": Color(0.58, 0.26, 0.14), "fbg": Color(0.80, 0.38, 0.20)},
+		{"id": "external_staff", "label": "🧑‍🍳\nSTAFF EST\n%s" % ext_sub, "bg": Color(0.42, 0.24, 0.14) if ext_strike == 0 else Color(0.62, 0.14, 0.14), "fbg": Color(0.60, 0.36, 0.20) if ext_strike == 0 else Color(0.82, 0.20, 0.20)}
 	]
-	for app in apps:
+	for app in all_apps:
+		var aid := str(app["id"])
+		if is_instance_valid(TechOpsManager) and not TechOpsManager.is_phone_app_installed(aid):
+			continue
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(162, 92)
+		btn.custom_minimum_size = Vector2(102, 86)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.text = str(app["label"])
-		btn.add_theme_font_size_override("font_size", 16)
-		_apply_button_styles(btn, app["bg"], app["fbg"], Color(1, 1, 1, 0.28), 14)
-		var aid := str(app["id"])
+		btn.add_theme_font_size_override("font_size", 13)
+		_apply_button_styles(btn, app["bg"], app["fbg"], Color(1, 1, 1, 0.26), 14)
 		btn.pressed.connect(func():
 			if is_instance_valid(SoundManager):
 				SoundManager.play_ui_click()
@@ -594,6 +638,168 @@ func _build_home_page() -> void:
 		)
 		grid.add_child(btn)
 		_home_buttons.append(btn)
+
+func _build_objectives_page() -> void:
+	_page_title_lbl.text = "🎯 OBIETTIVI & SMS"
+	if not is_instance_valid(TechOpsManager):
+		return
+	var mc: Dictionary = TechOpsManager.get_macro_chapter_info()
+	var pct := int(roundf(float(mc.get("progress", 0.0)) * 100.0))
+	var ch_card := _make_card(Color(0.08, 0.14, 0.24), Color(0.32, 0.88, 1.0))
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 5)
+	ch_card.add_child(cv)
+	cv.add_child(_make_lbl("🏁 %s · %d%%" % [str(mc.get("title", "")), pct], 16, Color(0.55, 0.94, 1.0)))
+	cv.add_child(_make_lbl("Cosa fare ora:\n%s" % str(mc.get("step_text", "")), 14, Color(0.95, 0.98, 1.0)))
+	cv.add_child(_make_lbl("🎁 Sblocca: %s" % str(mc.get("reward_hint", "")), 12, Color(0.62, 0.96, 0.72)))
+	_content_box.add_child(ch_card)
+
+	var poi_id := str(mc.get("target_poi", "studio"))
+	var poi: Dictionary = MapData.get_poi(poi_id)
+	if not poi.is_empty():
+		var gps_b := Button.new()
+		gps_b.custom_minimum_size = Vector2(0, 44)
+		gps_b.text = "⚑ GPS → %s" % str(poi.get("name", poi_id))
+		gps_b.add_theme_font_size_override("font_size", 15)
+		_apply_button_styles(gps_b, Color(0.14, 0.36, 0.56), Color(0.22, 0.54, 0.82))
+		gps_b.pressed.connect(func():
+			if is_instance_valid(GameManager):
+				GameManager.set_waypoint(str(poi["id"]), str(poi["name"]), poi["pos"])
+			if is_instance_valid(SoundManager):
+				SoundManager.play_ui_success()
+		)
+		_content_box.add_child(gps_b)
+		_list_buttons.append(gps_b)
+
+	var rec: Dictionary = TechOpsManager.get_recommended_skill_info()
+	if not rec.is_empty():
+		var sk_card := _make_card(Color(0.14, 0.12, 0.07), Color(1.0, 0.84, 0.25))
+		var sv := VBoxContainer.new()
+		sv.add_theme_constant_override("separation", 3)
+		sk_card.add_child(sv)
+		sv.add_child(_make_lbl("💡 SKILL UTILE: %s %s (%s)" % [str(rec.get("icon", "⭐")), str(rec.get("title", "")), str(rec.get("cost_label", ""))], 14, Color(1.0, 0.90, 0.38)))
+		sv.add_child(_make_lbl(str(rec.get("reason", "")), 12, Color(0.92, 0.94, 0.98)))
+		_content_box.add_child(sk_card)
+
+	var road_card := _make_card(Color(0.08, 0.12, 0.20), Color(0.42, 0.62, 0.88, 0.65))
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 3)
+	road_card.add_child(rv)
+	rv.add_child(_make_lbl("🗺 ROADMAP STARTUP TORINO", 14, Color(0.68, 0.90, 1.0)))
+	for chk in (mc.get("checklist", []) as Array):
+		var done := bool(chk.get("done", false))
+		rv.add_child(_make_lbl("%s %s" % [("✔" if done else "○"), str(chk.get("label", ""))], 12, Color(0.50, 0.96, 0.68) if done else Color(0.84, 0.88, 0.95)))
+	_content_box.add_child(road_card)
+
+	var msgs: Array[Dictionary] = TechOpsManager.get_phone_messages()
+	var sms_hdr := _make_lbl("📩 MESSAGGI SMS GUIDA (%d)" % msgs.size(), 15, Color(1.0, 0.90, 0.42))
+	_content_box.add_child(sms_hdr)
+	for m in msgs:
+		var mc_card := _make_card(Color(0.09, 0.14, 0.22), Color(0.35, 0.72, 1.0, 0.65))
+		var mv := VBoxContainer.new()
+		mv.add_theme_constant_override("separation", 3)
+		mc_card.add_child(mv)
+		mv.add_child(_make_lbl("%s · G%d %02d:00" % [str(m.get("sender", "")), int(m.get("day", 1)), int(m.get("hour", 9))], 12, Color(0.55, 0.90, 1.0)))
+		mv.add_child(_make_lbl(str(m.get("title", "")), 14, Color(1.0, 0.92, 0.45)))
+		mv.add_child(_make_lbl(str(m.get("body", "")), 13, Color(0.90, 0.95, 1.0)))
+		_content_box.add_child(mc_card)
+
+func _build_store_page() -> void:
+	_page_title_lbl.text = "🛒 APP STORE TORINO"
+	if not is_instance_valid(TechOpsManager):
+		return
+	var intro := _make_card(Color(0.07, 0.13, 0.22), Color(0.30, 0.86, 1.0))
+	intro.add_child(_make_lbl("Scarica nuove app gestionali man mano che la tua startup cresce a Torino!", 13, Color(0.86, 0.95, 1.0)))
+	_content_box.add_child(intro)
+
+	for item in TechOpsManager.get_store_app_catalog():
+		var aid := str(item["id"])
+		var unlocked := bool(item.get("unlocked", false))
+		var installed := bool(item.get("installed", false))
+		var bg := Color(0.08, 0.18, 0.14) if installed else (Color(0.09, 0.15, 0.26) if unlocked else Color(0.08, 0.10, 0.15))
+		var br := Color(0.35, 0.94, 0.60) if installed else (Color(1.0, 0.84, 0.28) if unlocked else Color(0.35, 0.42, 0.54, 0.60))
+		var card := _make_card(bg, br)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 5)
+		card.add_child(v)
+		v.add_child(_make_lbl("%s %s" % [str(item["icon"]), str(item["title"])], 15, Color(1.0, 0.94, 0.55) if not installed else Color(0.55, 0.98, 0.72)))
+		v.add_child(_make_lbl(str(item["desc"]), 13, Color(0.86, 0.92, 0.98)))
+		if installed:
+			var open_b := Button.new()
+			open_b.custom_minimum_size = Vector2(0, 40)
+			open_b.text = "✔ INSTALLATA · Apri App"
+			open_b.add_theme_font_size_override("font_size", 14)
+			_apply_button_styles(open_b, Color(0.14, 0.36, 0.24), Color(0.22, 0.54, 0.36))
+			open_b.pressed.connect(func(): open_page(aid))
+			v.add_child(open_b)
+			_list_buttons.append(open_b)
+		elif unlocked:
+			var dl_b := Button.new()
+			dl_b.custom_minimum_size = Vector2(0, 42)
+			dl_b.text = "⬇ SCARICA GRATIS"
+			dl_b.add_theme_font_size_override("font_size", 15)
+			_apply_button_styles(dl_b, Color(0.16, 0.44, 0.28), Color(0.24, 0.64, 0.42))
+			dl_b.pressed.connect(func():
+				if TechOpsManager.install_phone_app(aid):
+					refresh_all()
+			)
+			v.add_child(dl_b)
+			_list_buttons.append(dl_b)
+		else:
+			v.add_child(_make_lbl("🔒 Sblocco: %s" % str(item.get("unlock_hint", "")), 12, Color(1.0, 0.72, 0.40)))
+		_content_box.add_child(card)
+
+func _build_bank_page() -> void:
+	_page_title_lbl.text = "💳 BANCA & FINANZE"
+	if not is_instance_valid(TechOpsManager):
+		return
+	var fb: Dictionary = TechOpsManager.get_finance_breakdown()
+	var bal := float(fb.get("balance", 0.0))
+	var tot_in := float(fb.get("total_daily_income", 0.0))
+	var tot_out := float(fb.get("total_daily_expense", 0.0))
+	var net := float(fb.get("net_daily", 0.0))
+	var net_sign := "+" if net >= 0.0 else "-"
+
+	var top_card := _make_card(Color(0.07, 0.14, 0.22), Color(0.32, 0.92, 0.65) if net >= 0.0 else Color(1.0, 0.42, 0.36))
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 4)
+	top_card.add_child(tv)
+	tv.add_child(_make_lbl("💰 Saldo: € %.2f" % bal, 18, Color(0.55, 0.98, 0.75)))
+	tv.add_child(_make_lbl("📈 Entrate: +€ %.0f/g   |   📉 Costi: -€ %.0f/g\n⚖ Bilancio Netto: %s€ %.0f/giorno" % [tot_in, tot_out, net_sign, absf(net)], 14, Color(0.92, 0.96, 1.0)))
+	_content_box.add_child(top_card)
+
+	var inc_rows: Array = fb.get("income_rows", [])
+	var in_card := _make_card(Color(0.07, 0.16, 0.13), Color(0.34, 0.88, 0.56))
+	var iv := VBoxContainer.new()
+	iv.add_theme_constant_override("separation", 4)
+	in_card.add_child(iv)
+	iv.add_child(_make_lbl("📈 ENTRATE AUTOMATICHE (+€ %.0f/g)" % tot_in, 15, Color(0.60, 0.98, 0.74)))
+	if inc_rows.is_empty():
+		iv.add_child(_make_lbl("Nessuna entrata passiva ancora attiva (Rack, Team, Pizzeria, Poste EV).", 12, Color(0.80, 0.88, 0.92)))
+	else:
+		for ir in inc_rows:
+			iv.add_child(_make_lbl("• %s: +€%.0f/g\n  %s" % [str(ir.get("label", "")), float(ir.get("daily_eur", 0.0)), str(ir.get("detail", ""))], 12, Color(0.88, 0.98, 0.92)))
+	_content_box.add_child(in_card)
+
+	var exp_rows: Array = fb.get("expense_rows", [])
+	var ex_card := _make_card(Color(0.18, 0.09, 0.10), Color(0.96, 0.44, 0.38))
+	var ev := VBoxContainer.new()
+	ev.add_theme_constant_override("separation", 4)
+	ex_card.add_child(ev)
+	ev.add_child(_make_lbl("📉 COSTI FISSI & PERSONALE (-€ %.0f/g)" % tot_out, 15, Color(1.0, 0.72, 0.65)))
+	for er in exp_rows:
+		ev.add_child(_make_lbl("• %s: -€%.0f/g (%s)" % [str(er.get("label", "")), float(er.get("daily_eur", 0.0)), str(er.get("detail", ""))], 12, Color(0.98, 0.86, 0.84)))
+	_content_box.add_child(ex_card)
+
+	if TechOpsManager.is_phone_app_installed("external_staff"):
+		var st_b := Button.new()
+		st_b.custom_minimum_size = Vector2(0, 42)
+		st_b.text = "🧑‍🍳 Apri Stipendi Staff Esterno"
+		st_b.add_theme_font_size_override("font_size", 14)
+		_apply_button_styles(st_b, Color(0.28, 0.20, 0.14), Color(0.46, 0.32, 0.20))
+		st_b.pressed.connect(func(): open_page("external_staff"))
+		_content_box.add_child(st_b)
+		_list_buttons.append(st_b)
 
 func _build_mail_page() -> void:
 	var mails := _collect_phone_mails()
@@ -1152,16 +1358,20 @@ func _build_poste_page() -> void:
 	var card := _make_card(Color(0.12, 0.16, 0.28), Color(1.0, 0.85, 0.25))
 	var txt := "🔒 Sblocca prima il TO-Drone MK1 (7/7) al Lab Droni di Borgo Po."
 	if TechOpsManager.can_unlock_poste_career():
-		txt = "🚐 Furgone EV: %d/6 fasi\n⚙ Progetti IT: %d/4\n🚚 Rotte: %d (+€%.0f/g)" % [
-			TechOpsManager.poste_van_step, TechOpsManager.poste_projects.size(), TechOpsManager.completed_poste_routes, TechOpsManager.get_poste_daily_revenue()
+		txt = "🚐 Furgone EV: %d/6 fasi\n⚙ Progetti IT: %d/4   |   📦 Giri Pacchi: %d\n🚚 Rotte: %d (+€%.0f/g)" % [
+			TechOpsManager.poste_van_step,
+			TechOpsManager.poste_projects.size(),
+			TechOpsManager.completed_poste_parcels,
+			TechOpsManager.completed_poste_routes,
+			TechOpsManager.get_poste_daily_revenue()
 		]
-	card.add_child(_make_lbl(txt, 16, Color(0.95, 0.96, 1.0)))
+	card.add_child(_make_lbl(txt, 15, Color(0.95, 0.96, 1.0)))
 	_content_box.add_child(card)
 
 	var gps_btn := Button.new()
-	gps_btn.custom_minimum_size = Vector2(0, 50)
+	gps_btn.custom_minimum_size = Vector2(0, 48)
 	gps_btn.text = "⚑ GPS → Ufficio Postale Nord"
-	gps_btn.add_theme_font_size_override("font_size", 16)
+	gps_btn.add_theme_font_size_override("font_size", 15)
 	_apply_button_styles(gps_btn, Color(0.16, 0.30, 0.48), Color(0.24, 0.46, 0.72))
 	gps_btn.pressed.connect(func():
 		if is_instance_valid(GameManager):
@@ -1174,9 +1384,9 @@ func _build_poste_page() -> void:
 
 	if TechOpsManager.can_unlock_poste_career() and TechOpsManager.active_poste_express.is_empty():
 		var exp_btn := Button.new()
-		exp_btn.custom_minimum_size = Vector2(0, 50)
+		exp_btn.custom_minimum_size = Vector2(0, 48)
 		exp_btn.text = "⚡ Corsa Espresso (+€185)"
-		exp_btn.add_theme_font_size_override("font_size", 16)
+		exp_btn.add_theme_font_size_override("font_size", 15)
 		_apply_button_styles(exp_btn, Color(0.54, 0.38, 0.10), Color(0.78, 0.54, 0.16))
 		exp_btn.pressed.connect(func():
 			TechOpsManager.start_poste_express()
@@ -1186,8 +1396,35 @@ func _build_poste_page() -> void:
 		_list_buttons.append(exp_btn)
 	elif not TechOpsManager.active_poste_express.is_empty():
 		var ec := _make_card(Color(0.18, 0.16, 0.08), Color(1.0, 0.86, 0.28))
-		ec.add_child(_make_lbl("⚡ ESPRESSO IN CORSO: %s (%ds)" % [str(TechOpsManager.active_poste_express.get("title", "")), int(ceilf(float(TechOpsManager.active_poste_express.get("time_left", 0.0))))], 16, Color(1.0, 0.90, 0.36)))
+		ec.add_child(_make_lbl("⚡ ESPRESSO IN CORSO: %s (%ds)" % [str(TechOpsManager.active_poste_express.get("title", "")), int(ceilf(float(TechOpsManager.active_poste_express.get("time_left", 0.0))))], 15, Color(1.0, 0.90, 0.36)))
 		_content_box.add_child(ec)
+
+	if TechOpsManager.can_unlock_poste_career():
+		if not TechOpsManager.active_poste_parcel.is_empty():
+			var ap: Dictionary = TechOpsManager.active_poste_parcel
+			var stops: Array = ap.get("stops", [])
+			var sidx: int = int(ap.get("stop_idx", 0))
+			var cur_stop: Dictionary = stops[sidx] if sidx < stops.size() else {}
+			var pc := _make_card(Color(0.10, 0.20, 0.14), Color(0.38, 0.94, 0.60))
+			pc.add_child(_make_lbl("📦 GIRO PACCHI ATTIVO: %s\nTappa %d/%d: %s (+€%.0f)" % [
+				str(ap.get("title", "")), sidx + 1, maxi(1, stops.size()), str(cur_stop.get("name", "")), float(ap.get("eur", 0.0))
+			], 14, Color(0.78, 1.0, 0.84)))
+			_content_box.add_child(pc)
+		else:
+			for pm in TechOpsManager.POSTE_PARCEL_MISSIONS:
+				var pmid := str(pm["id"])
+				var pb := Button.new()
+				pb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				pb.custom_minimum_size = Vector2(0, 52)
+				pb.text = "📦 %s\n+€%.0f · +%d RC · +€35/g flotta" % [str(pm["title"]), float(pm["eur"]), int(pm["rc"])]
+				pb.add_theme_font_size_override("font_size", 13)
+				_apply_button_styles(pb, Color(0.14, 0.32, 0.24), Color(0.22, 0.48, 0.36))
+				pb.pressed.connect(func():
+					TechOpsManager.start_poste_parcel_mission(pmid)
+					refresh_all()
+				)
+				_content_box.add_child(pb)
+				_list_buttons.append(pb)
 
 func _build_sprint_page() -> void:
 	_page_title_lbl.text = "🚲 BIKE SPRINT & STARTUP"

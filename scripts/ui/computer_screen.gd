@@ -996,18 +996,28 @@ func _update_knowledge_display() -> void:
 
 	var rc_avail := TechOpsManager.research_credits if is_instance_valid(TechOpsManager) else 0
 	var tech_rk := TechOpsManager.get_total_tech_rank() if is_instance_valid(TechOpsManager) else 0
+	var rec_info: Dictionary = TechOpsManager.get_recommended_skill_info() if is_instance_valid(TechOpsManager) else {}
+	var rec_hint := ""
+	if not rec_info.is_empty():
+		rec_hint = "\n🎯 CONSIGLIATA ORA: %s %s (%s) — %s" % [
+			str(rec_info.get("icon", "⭐")),
+			str(rec_info.get("title", "")),
+			str(rec_info.get("cost_label", "")),
+			str(rec_info.get("reason", ""))
+		]
 	if knowledge_banner_label:
 		if not unlocked:
-			knowledge_banner_label.text = "🔒 RICERCA R&D BLOCCATA — Completa prima il Maxi-Appalto Officina Bellini (Borgo Valdocco Est: Sopralluogo %d/4, Wi-Fi %s, Web %s, Server %s, PC %s)." % [
+			knowledge_banner_label.text = "🔒 RICERCA R&D BLOCCATA — Completa prima il Maxi-Appalto Officina Bellini (Borgo Valdocco Est: Sopralluogo %d/4, Wi-Fi %s, Web %s, Server %s, PC %s).%s" % [
 				int(fac.get("scouted_count", 0)),
 				"✔" if bool(fac.get("wifi_done", false)) else "○",
 				"✔" if bool(fac.get("web_done", false)) else "○",
 				"✔" if bool(fac.get("server_done", false)) else "○",
-				"✔" if bool(fac.get("pcs_done", false)) else "○"
+				"✔" if bool(fac.get("pcs_done", false)) else "○",
+				rec_hint
 			]
 		else:
-			knowledge_banner_label.text = "📘 RICERCA & SVILUPPO TECNOLOGICO — Conoscenza: %d/%d · Tech Tree: %d/18 · 🔬 Crediti Ricerca: %d RC · Fondi: € %0.2f — Sblocca tecnologie per Mining Robot, TO-Drone MK1, AI e Cloud." % [
-				tot_rk, max_tot, tech_rk, rc_avail, EconomyManager.balance
+			knowledge_banner_label.text = "📘 RICERCA & SVILUPPO TECNOLOGICO — Conoscenza: %d/%d · Tech Tree: %d/18 · 🔬 Crediti Ricerca: %d RC · Fondi: € %0.2f%s" % [
+				tot_rk, max_tot, tech_rk, rc_avail, EconomyManager.balance, rec_hint
 			]
 
 	if knowledge_banner_actions:
@@ -1037,10 +1047,12 @@ func _update_knowledge_display() -> void:
 		var can_study := bool(tr["can_study"])
 		var block_reason := str(tr.get("block_reason", ""))
 		var labels: Array = tr.get("effect_labels", [])
+		var is_rec := is_instance_valid(TechOpsManager) and TechOpsManager.is_skill_recommended("knowledge", tid)
 
-		var border_col := Color(0.45, 0.52, 0.62, 0.50) if not unlocked else (Color(0.35, 1.0, 0.58, 0.78) if rk >= max_rk else (Color(0.42, 0.90, 1.0, 0.88) if can_study else Color(0.32, 0.50, 0.72, 0.65)))
-		var card := _make_hub_card(Color(0.11, 0.16, 0.24, 0.94), border_col)
-		card.custom_minimum_size = Vector2(220, 152)
+		var border_col := Color(0.45, 0.52, 0.62, 0.50) if not unlocked else (Color(1.0, 0.86, 0.24, 0.98) if is_rec else (Color(0.35, 1.0, 0.58, 0.78) if rk >= max_rk else (Color(0.42, 0.90, 1.0, 0.88) if can_study else Color(0.32, 0.50, 0.72, 0.65))))
+		var bg_col := Color(0.18, 0.16, 0.10, 0.96) if is_rec else Color(0.11, 0.16, 0.24, 0.94)
+		var card := _make_hub_card(bg_col, border_col)
+		card.custom_minimum_size = Vector2(220, 158)
 
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 5)
@@ -1051,14 +1063,14 @@ func _update_knowledge_display() -> void:
 		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t_lbl.text = "%s %s" % [str(tr["icon"]), str(tr["title"])]
 		t_lbl.add_theme_font_size_override("font_size", 14)
-		t_lbl.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0) if unlocked else Color(0.68, 0.75, 0.84))
+		t_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42) if is_rec else (Color(0.55, 0.92, 1.0) if unlocked else Color(0.68, 0.75, 0.84)))
 		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		top.add_child(t_lbl)
 
 		var rk_badge := Label.new()
-		rk_badge.text = "Lv.%d/%d" % [rk, max_rk] if unlocked else "🔒 Lv.0/3"
-		rk_badge.add_theme_font_size_override("font_size", 12)
-		rk_badge.add_theme_color_override("font_color", Color(0.42, 0.94, 1.0) if unlocked else Color(1.0, 0.72, 0.35))
+		rk_badge.text = ("⭐ CONSIGLIATA Lv.%d/%d" % [rk, max_rk]) if is_rec else ("Lv.%d/%d" % [rk, max_rk] if unlocked else "🔒 Lv.0/3")
+		rk_badge.add_theme_font_size_override("font_size", 11 if is_rec else 12)
+		rk_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.30) if is_rec else (Color(0.42, 0.94, 1.0) if unlocked else Color(1.0, 0.72, 0.35)))
 		top.add_child(rk_badge)
 		cv.add_child(top)
 
@@ -1126,10 +1138,11 @@ func _update_knowledge_display() -> void:
 			var euro_cost := float(tb["next_euro_cost"])
 			var can_res := bool(tb["can_research"])
 			var labels: Array = tb.get("effect_labels", [])
+			var is_rec_t := TechOpsManager.is_skill_recommended("tech_ops", bid)
 
-			var b_col := Color(0.45, 0.52, 0.62, 0.50) if not ogr_open else (Color(0.35, 1.0, 0.58, 0.78) if rk >= max_rk else (Color(1.0, 0.84, 0.32, 0.90) if can_res else Color(0.38, 0.55, 0.78, 0.65)))
-			var card := _make_hub_card(Color(0.12, 0.15, 0.23, 0.95), b_col)
-			card.custom_minimum_size = Vector2(220, 152)
+			var b_col := Color(0.45, 0.52, 0.62, 0.50) if not ogr_open else (Color(1.0, 0.86, 0.24, 0.98) if is_rec_t else (Color(0.35, 1.0, 0.58, 0.78) if rk >= max_rk else (Color(1.0, 0.84, 0.32, 0.90) if can_res else Color(0.38, 0.55, 0.78, 0.65))))
+			var card := _make_hub_card(Color(0.18, 0.16, 0.10, 0.96) if is_rec_t else Color(0.12, 0.15, 0.23, 0.95), b_col)
+			card.custom_minimum_size = Vector2(220, 158)
 
 			var cv := VBoxContainer.new()
 			cv.add_theme_constant_override("separation", 5)
@@ -1140,14 +1153,14 @@ func _update_knowledge_display() -> void:
 			t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			t_lbl.text = "%s %s" % [str(tb["icon"]), str(tb["title"])]
 			t_lbl.add_theme_font_size_override("font_size", 14)
-			t_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.38) if ogr_open else Color(0.68, 0.75, 0.84))
+			t_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42) if is_rec_t else (Color(1.0, 0.86, 0.38) if ogr_open else Color(0.68, 0.75, 0.84)))
 			t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			top.add_child(t_lbl)
 
 			var rk_badge := Label.new()
-			rk_badge.text = "🔬 Lv.%d/%d" % [rk, max_rk]
-			rk_badge.add_theme_font_size_override("font_size", 12)
-			rk_badge.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
+			rk_badge.text = ("⭐ CONSIGLIATA Lv.%d/%d" % [rk, max_rk]) if is_rec_t else ("🔬 Lv.%d/%d" % [rk, max_rk])
+			rk_badge.add_theme_font_size_override("font_size", 11 if is_rec_t else 12)
+			rk_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.30) if is_rec_t else Color(1.0, 0.86, 0.35))
 			top.add_child(rk_badge)
 			cv.add_child(top)
 
@@ -1600,18 +1613,87 @@ func _append_ogr_tech_ops_cards() -> void:
 	ov.add_child(oh)
 
 	var mat_lbl := Label.new()
-	mat_lbl.text = "📦 Magazzino Materiali: Rame x%d · Silicio x%d · Alluminio x%d · Circuiti x%d · Terre Rare x%d · Compositi x%d" % [
+	mat_lbl.text = "📦 Magazzino: Rame x%d · Silicio x%d · Alluminio x%d · Circuiti x%d · Terre Rare x%d · Compositi x%d  |  🎒 Zaino: %d/%d" % [
 		int(TechOpsManager.get_stored_count("copper")),
 		int(TechOpsManager.get_stored_count("silicon")),
 		int(TechOpsManager.get_stored_count("aluminum")),
 		int(TechOpsManager.get_stored_count("circuits")),
 		int(TechOpsManager.get_stored_count("rare_earths")),
-		int(TechOpsManager.get_stored_count("composites"))
+		int(TechOpsManager.get_stored_count("composites")),
+		int(TechOpsManager.get_carried_total()),
+		int(TechOpsManager.get_carry_capacity())
 	]
 	mat_lbl.add_theme_font_size_override("font_size", 11)
 	mat_lbl.add_theme_color_override("font_color", Color(0.84, 0.90, 0.96))
 	mat_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ov.add_child(mat_lbl)
+
+	var sell_grid := GridContainer.new()
+	sell_grid.columns = 2
+	sell_grid.add_theme_constant_override("h_separation", 8)
+	sell_grid.add_theme_constant_override("v_separation", 4)
+	for mid in ["copper", "silicon", "aluminum", "circuits", "rare_earths", "composites"]:
+		var m_def: Dictionary = TechOpsManager.MATERIALS.get(mid, {})
+		var c_qty: int = TechOpsManager.get_carried_count(mid)
+		var s_qty: int = TechOpsManager.get_stored_count(mid)
+		var unit_p: float = TechOpsManager.get_material_sell_price(mid)
+		var row_box := HBoxContainer.new()
+		row_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_box.add_theme_constant_override("separation", 4)
+		var info_l := Label.new()
+		info_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_l.text = "%s (€%.0f): 🎒%d | 📦%d" % [str(m_def.get("name", mid)), unit_p, c_qty, s_qty]
+		info_l.add_theme_font_size_override("font_size", 11)
+		info_l.add_theme_color_override("font_color", Color(0.90, 0.94, 0.98) if (c_qty + s_qty) > 0 else Color(0.55, 0.62, 0.72))
+		row_box.add_child(info_l)
+
+		var sell_c1 := Button.new()
+		sell_c1.text = "🎒-1"
+		sell_c1.tooltip_text = "Vendi 1x %s dallo Zaino (+€%.0f)" % [str(m_def.get("name", mid)), unit_p]
+		sell_c1.focus_mode = Control.FOCUS_NONE
+		sell_c1.disabled = (c_qty <= 0)
+		var mid_c: String = str(mid)
+		sell_c1.pressed.connect(func():
+			if TechOpsManager.sell_material(mid_c, 1, true) > 0.0:
+				_update_ogr_display()
+				_update_bank_display()
+				_update_top_bar()
+		)
+		row_box.add_child(sell_c1)
+
+		var sell_s1 := Button.new()
+		sell_s1.text = "📦-1"
+		sell_s1.tooltip_text = "Vendi 1x %s dal Magazzino (+€%.0f)" % [str(m_def.get("name", mid)), unit_p]
+		sell_s1.focus_mode = Control.FOCUS_NONE
+		sell_s1.disabled = (s_qty <= 0)
+		sell_s1.pressed.connect(func():
+			if TechOpsManager.sell_material(mid_c, 1, false) > 0.0:
+				_update_ogr_display()
+				_update_bank_display()
+				_update_top_bar()
+		)
+		row_box.add_child(sell_s1)
+
+		var sell_all := Button.new()
+		var tot_m := c_qty + s_qty
+		sell_all.text = "💰Tutto"
+		sell_all.tooltip_text = "Vendi tutto %s (+€%.0f)" % [str(m_def.get("name", mid)), unit_p * float(tot_m)]
+		sell_all.focus_mode = Control.FOCUS_NONE
+		sell_all.disabled = (tot_m <= 0)
+		sell_all.pressed.connect(func():
+			var earn := 0.0
+			if TechOpsManager.get_carried_count(mid_c) > 0:
+				earn += TechOpsManager.sell_material(mid_c, TechOpsManager.get_carried_count(mid_c), true)
+			if TechOpsManager.get_stored_count(mid_c) > 0:
+				earn += TechOpsManager.sell_material(mid_c, TechOpsManager.get_stored_count(mid_c), false)
+			if earn > 0.0:
+				_update_ogr_display()
+				_update_bank_display()
+				_update_top_bar()
+		)
+		row_box.add_child(sell_all)
+		sell_grid.add_child(row_box)
+	ov.add_child(sell_grid)
 
 	var r1_txt := "Da installare alla Miniera Alpina"
 	if TechOpsManager.is_robot_built(1):
@@ -2349,11 +2431,45 @@ func _buy_server() -> void:
 		_update_rack_display()
 
 func _update_bank_display() -> void:
-	var t = "[b]SALDO ATTUALE:[/b] € %0.2f\n\n[b]ESTRATTO CONTO RECENTE:[/b]\n" % EconomyManager.balance
+	if not is_instance_valid(bank_ledger_text):
+		return
+	if is_instance_valid(TechOpsManager):
+		var fb: Dictionary = TechOpsManager.get_finance_breakdown()
+		var net: float = float(fb.get("net_daily", 0.0))
+		var net_col: String = "#45f59c" if net >= 0.0 else "#ff6b6b"
+		var net_sign: String = "+" if net >= 0.0 else "-"
+		var t: String = "[b]💳 SALDO ATTUALE:[/b] [color=#5ce1e6]€ %0.2f[/color]    |    [b]BILANCIO GIORNALIERO STIMATO:[/b] [color=%s]%s€ %0.2f/g[/color]\n\n" % [
+			float(fb.get("balance", EconomyManager.balance)),
+			net_col, net_sign, absf(net)
+		]
+		t += "[b][color=#66f2a6]📈 ENTRATE AUTOMATICHE & TEAM (+€ %0.2f/giorno):[/color][/b]\n" % float(fb.get("total_daily_income", 0.0))
+		var inc_rows: Array = fb.get("income_rows", [])
+		if inc_rows.is_empty():
+			t += "• [color=#99aabb]Nessuna rendita automatica ancora attiva (sblocca Rack, Team, Pizzeria €20k o Poste EV).[/color]\n"
+		else:
+			for ir in inc_rows:
+				t += "• [b]%s[/b]: [color=#66f2a6]+€ %0.2f/g[/color] — [color=#bdd4e7]%s[/color]\n" % [
+					str(ir.get("label", "")), float(ir.get("daily_eur", 0.0)), str(ir.get("detail", ""))
+				]
+		t += "\n[b][color=#ff8a7a]📉 COSTI FISSI, STIPENDI & PERSONALE (-€ %0.2f/giorno):[/color][/b]\n" % float(fb.get("total_daily_expense", 0.0))
+		var exp_rows: Array = fb.get("expense_rows", [])
+		for er in exp_rows:
+			t += "• [b]%s[/b]: [color=#ff8a7a]-€ %0.2f/g[/color] — [color=#e6c6c0]%s[/color]\n" % [
+				str(er.get("label", "")), float(er.get("daily_eur", 0.0)), str(er.get("detail", ""))
+			]
+		t += "\n[b]🧾 ESTRATTO CONTO RECENTE:[/b]\n"
+		for entry in EconomyManager.ledger:
+			var delta_val := float(entry["delta"])
+			var delta_str := "+€ %0.2f" % delta_val if delta_val >= 0 else "-€ %0.2f" % absf(delta_val)
+			var dc := "#66f2a6" if delta_val >= 0 else "#ff8a7a"
+			t += "• %s: [color=%s]%s[/color] (Saldo: € %0.2f)\n" % [str(entry["reason"]), dc, delta_str, float(entry["balance_after"])]
+		bank_ledger_text.text = t
+		return
+	var t_fb := "[b]SALDO ATTUALE:[/b] € %0.2f\n\n[b]ESTRATTO CONTO RECENTE:[/b]\n" % EconomyManager.balance
 	for entry in EconomyManager.ledger:
-		var delta_str = "+€ %0.2f" % entry["delta"] if entry["delta"] >= 0 else "-€ %0.2f" % abs(entry["delta"])
-		t += "• %s: %s (Saldo: € %0.2f)\n" % [entry["reason"], delta_str, entry["balance_after"]]
-	bank_ledger_text.text = t
+		var delta_str := "+€ %0.2f" % entry["delta"] if entry["delta"] >= 0 else "-€ %0.2f" % abs(entry["delta"])
+		t_fb += "• %s: %s (Saldo: € %0.2f)\n" % [entry["reason"], delta_str, entry["balance_after"]]
+	bank_ledger_text.text = t_fb
 
 # ==============================================================================
 # RACK MANAGER UI

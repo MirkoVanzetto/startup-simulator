@@ -285,8 +285,9 @@ static func build_village(street: Node3D) -> void:
 	_add_garden_wall(terrain_sm, Vector3(59.0, 0.65, 19.4), Vector3(0.5, 1.3, 10.8))
 	_add_garden_wall(terrain_sm, Vector3(59.0, 0.65, 36.6), Vector3(0.5, 1.3, 10.8))
 
-	# Muretti Piazza Mercato Nord & Ingresso OGR Torino (X: 59 .. 96.2, Z: -10 .. 15, varco OGR Z=0.35..5.15)
-	_add_garden_wall(terrain_sm, Vector3(78.0, 0.65, -10.0), Vector3(38.0, 1.3, 0.5))
+	# Muretti Piazza Mercato Nord & Ingresso OGR Torino (X: 59 .. 96.2, Z: -10 .. 15, varco Nord Campo Grano X=80.5..86.5, varco OGR Z=0.35..5.15)
+	_add_garden_wall(terrain_sm, Vector3(69.75, 0.65, -10.0), Vector3(21.5, 1.3, 0.5))
+	_add_garden_wall(terrain_sm, Vector3(91.75, 0.65, -10.0), Vector3(10.5, 1.3, 0.5))
 	_add_garden_wall(terrain_sm, Vector3(59.0, 0.65, 2.0), Vector3(0.5, 1.3, 24.0))
 	_add_garden_wall(terrain_sm, Vector3(96.20, 0.65, -4.825), Vector3(0.44, 1.3, 10.35))
 	_add_garden_wall(terrain_sm, Vector3(96.20, 0.65, 10.075), Vector3(0.44, 1.3, 9.85))
@@ -299,6 +300,7 @@ static func build_village(street: Node3D) -> void:
 	VillageProps.add_archway_gate(terrain_sm, Vector3(-24.0, 0.0, 36.8), 6.4, 3.7, PI * 0.5)
 	VillageProps.add_archway_gate(terrain_sm, Vector3(-41.5, 0.0, 12.0), 6.0, 3.7, 0.0)
 	VillageProps.add_archway_gate(terrain_sm, Vector3(79.0, 0.0, 14.0), 6.4, 3.7, 0.0)
+	VillageProps.add_archway_gate(terrain_sm, Vector3(83.5, 0.0, -10.0), 6.0, 3.7, 0.0)
 	VillageProps.add_archway_gate(terrain_sm, Vector3(8.2, 0.0, 42.0), 6.4, 3.7, 0.0)
 	VillageProps.add_road_sign(terrain_sm, Vector3(21.8, 0.0, 24.0), -PI * 0.5)
 	VillageProps.add_road_sign(terrain_sm, Vector3(61.5, 0.0, 24.4), -PI * 0.5)
@@ -828,10 +830,10 @@ static func build_village(street: Node3D) -> void:
 		VillageProps.spawn_mesh_and_collisions(ring_root, "GateMesh", rsm, "metal")
 		sprint_course.add_child(ring_root)
 	street.add_child(sprint_course)
-	VillageProps.add_market_stall(houses_sm, Vector3(73.2, 0, -4.2), 0.0, "awning_red", "fruit")
-	VillageProps.add_market_stall(houses_sm, Vector3(78.5, 0, -4.2), 0.0, "awning_yellow", "books")
-	VillageProps.add_market_stall(houses_sm, Vector3(83.8, 0, -4.2), 0.0, "awning_blue", "tech")
-	_add_sign(street, "MERCATO RIONALE TORINO", Vector3(78.5, 3.28, -3.55), 0.0, 26, Color(1.0, 0.94, 0.70))
+	VillageProps.add_market_stall(houses_sm, Vector3(69.8, 0, -4.2), 0.0, "awning_red", "fruit")
+	VillageProps.add_market_stall(houses_sm, Vector3(74.8, 0, -4.2), 0.0, "awning_yellow", "books")
+	VillageProps.add_market_stall(houses_sm, Vector3(79.8, 0, -4.2), 0.0, "awning_blue", "tech")
+	_add_sign(street, "MERCATO RIONALE TORINO", Vector3(74.8, 3.28, -3.55), 0.0, 26, Color(1.0, 0.94, 0.70))
 	VillageProps.add_ogr_hall(houses_sm, Vector3(110.25, 0.0, 2.75), 0.0)
 	_add_sign(street, "OGR TECH HUB TORINO", Vector3(96.26, 4.65, 2.75), -PI * 0.5, 30, Color(0.68, 0.94, 1.0))
 	_add_sign(street, "BAY 01 · STARTUP APERTA", Vector3(102.65, 2.62, 9.06), PI, 18, Color(0.55, 1.0, 0.72))
@@ -886,7 +888,7 @@ static func build_village(street: Node3D) -> void:
 	ogr_gate.set_script(OGR_GATE_SYNC_SCRIPT)
 	street.add_child(ogr_gate)
 
-	# Referente OGR Enterprise (Ing. Andrea Viale) & 2 coworker ambientali interni
+	# Referente OGR Enterprise (Ing. Andrea Viale) & 8 postazioni coworking dinamiche per fascia oraria
 	_spawn_npc(street, "AndreaVialeNPC", Vector3(104.8, 0.04, 2.2), -PI * 0.5, OGR_VIALE_SCRIPT, {
 		"shirt": "shirt_white", "pants": "suit_navy", "shoes": "shoe_black",
 		"vest": "suit_navy", "tie": "shirt_sky",
@@ -896,12 +898,23 @@ static func build_village(street: Node3D) -> void:
 	var ogr_cw := Node3D.new()
 	ogr_cw.name = "OGRCoworkers"
 	street.add_child(ogr_cw)
-	var cw1 := Node3D.new()
-	cw1.name = "CoworkerSeated"
-	cw1.position = Vector3(107.234, 0.04, -2.32)
-	cw1.rotation.y = 0.0
-	ogr_cw.add_child(cw1)
-	VillageProps.add_npc_model(cw1, {"seated": true, "typing": true, "female": true, "shirt": "shirt_ruby", "pants": "denim", "hair": "hair_auburn", "hair_style": "ponytail"})
+	var cw_spots := [
+		{"name": "CoworkerSeated", "pos": Vector3(107.274, 0.04, -2.41), "rot": 0.0, "style": {"seated": true, "typing": true, "female": true, "shirt": "shirt_ruby", "pants": "denim", "hair": "hair_auburn", "hair_style": "ponytail"}},
+		{"name": "CoworkerSeated_1", "pos": Vector3(109.626, 0.04, -2.41), "rot": 0.0, "style": {"seated": true, "typing": true, "shirt": "shirt_sky", "pants": "pants_charcoal", "hair": "hair_dark", "hair_style": "short", "glasses": true}},
+		{"name": "CoworkerSeated_2", "pos": Vector3(107.274, 0.04, -0.29), "rot": PI, "style": {"seated": true, "typing": true, "female": true, "shirt": "sweater_mustard", "pants": "denim", "hair": "hair_blonde", "hair_style": "bob"}},
+		{"name": "CoworkerSeated_3", "pos": Vector3(109.626, 0.04, -0.29), "rot": PI, "style": {"seated": true, "typing": true, "shirt": "hoodie_teal", "pants": "pants_navy", "hair": "hair_brown", "hair_style": "quiff"}},
+		{"name": "CoworkerSeated_4", "pos": Vector3(110.874, 0.04, 5.79), "rot": 0.0, "style": {"seated": true, "typing": true, "shirt": "shirt_olive_sage", "pants": "pants_chino", "hair": "hair_salt", "glasses": true}},
+		{"name": "CoworkerSeated_5", "pos": Vector3(113.226, 0.04, 5.79), "rot": 0.0, "style": {"seated": true, "typing": true, "female": true, "shirt": "shirt_plum", "pants": "pants_charcoal", "hair": "hair_chestnut", "hair_style": "ponytail"}},
+		{"name": "CoworkerSeated_6", "pos": Vector3(110.874, 0.04, 7.91), "rot": PI, "style": {"seated": true, "typing": true, "shirt": "sweater_terracotta", "pants": "denim", "hair": "hair_dark"}},
+		{"name": "CoworkerSeated_7", "pos": Vector3(113.226, 0.04, 7.91), "rot": PI, "style": {"seated": true, "typing": true, "female": true, "shirt": "shirt_stripe_mint", "pants": "pants_khaki", "hair": "hair_brown", "hair_style": "bob", "glasses": true}}
+	]
+	for cw_def in cw_spots:
+		var cwn := Node3D.new()
+		cwn.name = str(cw_def["name"])
+		cwn.position = cw_def["pos"]
+		cwn.rotation.y = float(cw_def["rot"])
+		ogr_cw.add_child(cwn)
+		VillageProps.add_npc_model(cwn, cw_def["style"])
 	var cw2 := Node3D.new()
 	cw2.name = "CoworkerPod1"
 	cw2.position = Vector3(103.6, 0.04, 10.35)
@@ -1060,7 +1073,7 @@ static func build_village(street: Node3D) -> void:
 		{"name": "Touret_Parco", "pos": Vector3(-42.6, 0.0, 30.8), "rot": PI * 0.5, "label": "Toret Parco Valentino"},
 		{"name": "Touret_Miniera", "pos": Vector3(-37.6, 0.0, -8.8), "rot": -PI * 0.5, "label": "Toret Miniera Alpina"},
 		{"name": "Touret_Valdocco", "pos": Vector3(73.2, 0.0, 34.4), "rot": PI, "label": "Toret Borgo Valdocco"},
-		{"name": "Touret_Mercato", "pos": Vector3(82.4, 0.0, 7.2), "rot": -PI * 0.5, "label": "Toret Mercato Nord"},
+		{"name": "Touret_Mercato", "pos": Vector3(70.5, 0.0, 11.8), "rot": 0.0, "label": "Toret Mercato Nord"},
 		{"name": "Touret_BorgoPo", "pos": Vector3(11.8, 0.0, 62.6), "rot": PI * 0.5, "label": "Toret Borgo Po"}
 	]
 	for tr in tourets:
@@ -1923,7 +1936,7 @@ static func _build_post_ogr_and_city_life(street: Node3D) -> void:
 	var bus_stops := [
 		{"name": "BusStop_SanCarlo", "id": "bus_sancarlo", "title": "Fermata GTT — Piazza San Carlo", "pos": Vector3(10.8, 0.0, 14.5), "rot": PI},
 		{"name": "BusStop_Valdocco", "id": "bus_valdocco", "title": "Fermata GTT — Borgo Valdocco", "pos": Vector3(38.0, 0.0, 24.3), "rot": 0.0},
-		{"name": "BusStop_OGR", "id": "bus_ogr", "title": "Fermata GTT — OGR & Mercato Est", "pos": Vector3(82.5, 0.0, 14.5), "rot": PI},
+		{"name": "BusStop_OGR", "id": "bus_ogr", "title": "Fermata GTT — OGR & Mercato Est", "pos": Vector3(85.2, 0.0, 12.6), "rot": PI},
 		{"name": "BusStop_BorgoPo", "id": "bus_borgopo", "title": "Fermata GTT — Lungo Po & Incubatore", "pos": Vector3(13.5, 0.0, 55.2), "rot": 0.0},
 		{"name": "BusStop_Miniera", "id": "bus_miniera", "title": "Fermata GTT — Miniera Alpina", "pos": Vector3(-45.2, 0.0, 6.2), "rot": PI * 0.5},
 		{"name": "BusStop_Campus", "id": "bus_campus", "title": "Fermata GTT — Campus Einaudi", "pos": Vector3(50.0, 0.0, 86.5), "rot": PI * 0.5}
@@ -2287,16 +2300,42 @@ static func _build_mountain_tunnel_world(street: Node3D) -> void:
 
 
 static func _build_v21_wheat_takeaway_and_billboards(street: Node3D) -> void:
-	# 1. CAMPO GRANO DIETRO MERCATO OGR (X=82.0, Z=-23.0) + RASTRELLIERA FALCE + TREBBIATRICE & ROTTA DRONE
+	# 1. CAMPO GRANO DIETRO MERCATO OGR (X=82.0, Z=-23.0) — sbloccato SOLO dopo TO-Drone MK1!
 	var farm_root := Node3D.new()
 	farm_root.name = "WheatFarmRoot"
+	farm_root.visible = false
 	street.add_child(farm_root)
 	var fc := Vector3(82.0, 0.0, -23.0)
 	var fsm := StyleMesh.new()
-	# Vialetto lastricato dall'arco nord del Mercato (Z=-10, X=82) fino all'ingresso del campo
-	fsm.box("gravel", Vector3(82.0, -0.025, -13.5), Vector3(4.6, 0.08, 7.6), {"col": true, "surface": "stone"})
+	# Vialetto lastricato continuo dal Mercato Plaza attraverso il varco nord (X=80.5..86.5, Z=-10) fino al campo
+	fsm.box("gravel", Vector3(83.5, -0.02, -12.2), Vector3(4.8, 0.08, 12.6), {"col": true, "surface": "stone"})
 	VillageProps.add_wheat_field_enclosure(fsm, fc)
 	VillageProps.spawn_chunked_mesh_and_collisions(farm_root, "WheatFieldMesh", fsm, "stone")
+
+	# Transenna di blocco varco Nord Mercato finché il TO-Drone MK1 non è completato
+	var wgate := Node3D.new()
+	wgate.name = "WheatFieldGate"
+	wgate.position = Vector3(83.5, 0.0, -10.0)
+	street.add_child(wgate)
+	var wg_body := StaticBody3D.new()
+	wg_body.name = "WheatGateBody"
+	wg_body.collision_layer = 1
+	var wg_cs := CollisionShape3D.new()
+	var wg_box := BoxShape3D.new()
+	wg_box.size = Vector3(5.8, 2.6, 0.45)
+	wg_cs.shape = wg_box
+	wg_cs.position = Vector3(0.0, 1.3, 0.0)
+	wg_body.add_child(wg_cs)
+	wgate.add_child(wg_body)
+	var wg_sm := StyleMesh.new()
+	wg_sm.cyl("iron_dark", Vector3(-2.65, 0.85, 0.0), 0.08, 0.08, 1.7, 8)
+	wg_sm.cyl("iron_dark", Vector3(2.65, 0.85, 0.0), 0.08, 0.08, 1.7, 8)
+	wg_sm.box("orange_accent", Vector3(0.0, 1.48, 0.0), Vector3(5.45, 0.24, 0.12))
+	wg_sm.box("safety_yellow", Vector3(0.0, 0.82, 0.0), Vector3(5.45, 0.20, 0.12))
+	var wg_mi := MeshInstance3D.new()
+	wg_mi.mesh = wg_sm.to_mesh(Callable(VillageMaterials, "mat"))
+	wgate.add_child(wg_mi)
+	_add_sign(wgate, "🚧 CAMPO GRANO BLOCCATO\nCompleta prima il TO-Drone MK1!", Vector3(0.0, 2.08, 0.28), 0.0, 16, Color(1.0, 0.78, 0.35))
 
 	# Ciuffi 3D di spighe d'oro nel campo (scalano visivamente col raccolto pronto!)
 	var crops_root := Node3D.new()
@@ -2409,15 +2448,16 @@ static func _build_v21_wheat_takeaway_and_billboards(street: Node3D) -> void:
 
 	_add_sign(takeaway_root, "🍕 PIZZERIA D'ASPORTO OLTRE-PO\nInvesti € 20.000 · Assumi Pizzaiolo · Grano OGR", Vector3(0.0, 3.04, -3.72), PI, 20, Color(1.0, 0.92, 0.52))
 
-	# 3. 4 CARTELLONI PUBBLICITARI NEI BORGHI (+5 Fama cad. · 3 Giorni)
+	# 3. 4 CARTELLONI PUBBLICITARI NEI BORGHI — visibili SOLO dopo TO-Drone MK1, posizionati ai margini senza ostruzioni!
 	var bb_root := Node3D.new()
 	bb_root.name = "TakeawayBillboards"
+	bb_root.visible = false
 	street.add_child(bb_root)
 	var bb_defs := [
-		{"id": "billboard_sancarlo", "pos": Vector3(-11.4, 0.0, 21.5), "rot": PI * 0.5, "title": "Cartellone San Carlo"},
-		{"id": "billboard_parco", "pos": Vector3(-36.2, 0.0, 39.2), "rot": PI, "title": "Cartellone Parco Valentino"},
-		{"id": "billboard_valdocco", "pos": Vector3(61.8, 0.0, 28.5), "rot": PI * 0.5, "title": "Cartellone Borgo Valdocco"},
-		{"id": "billboard_mercato", "pos": Vector3(71.5, 0.0, -7.2), "rot": 0.0, "title": "Cartellone Mercato Nord"}
+		{"id": "billboard_sancarlo", "pos": Vector3(-6.2, 0.0, 36.8), "rot": 0.0, "title": "Cartellone San Carlo"},
+		{"id": "billboard_parco", "pos": Vector3(-36.2, 0.0, 39.6), "rot": PI, "title": "Cartellone Parco Valentino"},
+		{"id": "billboard_valdocco", "pos": Vector3(79.6, 0.0, 36.4), "rot": -PI * 0.75, "title": "Cartellone Borgo Valdocco"},
+		{"id": "billboard_mercato", "pos": Vector3(89.2, 0.0, 9.2), "rot": -PI * 0.65, "title": "Cartellone Mercato Nord"}
 	]
 	var bb_sm := StyleMesh.new()
 	for bd in bb_defs:
@@ -2429,9 +2469,9 @@ static func _build_v21_wheat_takeaway_and_billboards(street: Node3D) -> void:
 		}, Vector3(2.1, 2.2, 1.2), false)
 		var b_vis := MeshInstance3D.new()
 		b_vis.name = "ActivePosterFace"
-		var b_sm := StyleMesh.new()
-		b_sm.box("poster_orange", Vector3(0.0, 0.50, 0.11), Vector3(1.86, 1.04, 0.04))
-		b_vis.mesh = b_sm.to_mesh(Callable(VillageMaterials, "mat"))
+		var b_face_sm := StyleMesh.new()
+		b_face_sm.box("poster_orange", Vector3(0.0, 0.50, 0.11), Vector3(1.86, 1.04, 0.04))
+		b_vis.mesh = b_face_sm.to_mesh(Callable(VillageMaterials, "mat"))
 		b_vis.rotation.y = bd["rot"]
 		b_vis.visible = false
 		b_sb.add_child(b_vis)
@@ -2439,6 +2479,42 @@ static func _build_v21_wheat_takeaway_and_billboards(street: Node3D) -> void:
 		_add_sign(b_sb, "📢 SPAZIO PUBBLICITARIO\n[E] Cartellone Pizzeria", Vector3(0.0, 0.52, 0.15).rotated(Vector3.UP, bd["rot"]), bd["rot"], 15, Color(1.0, 0.94, 0.72))
 	VillageProps.spawn_mesh_and_collisions(bb_root, "BillboardsFrameMesh", bb_sm, "metal")
 
+	# 4. QUARTIERE RESIDENZIALE & BOTTEGHE OLTRE-PO (Piazza della Mole tra Ponte Po e Campus)
+	_build_oltrepo_mole_quarter(street)
 
 
+static func _build_oltrepo_mole_quarter(street: Node3D) -> void:
+	var q_root := Node3D.new()
+	q_root.name = "OltrePoMoleQuarter"
+	street.add_child(q_root)
 
+	var qm := StyleMesh.new()
+	# Piazzetta lastricata davanti alla Mole Antonelliana + raccordi pedonali con Lungo Po e Pizzeria d'Asporto
+	qm.box("cobble", Vector3(30.0, -0.025, 114.0), Vector3(36.0, 0.08, 24.0), {"col": true, "surface": "stone"})
+	qm.box("slabs", Vector3(42.0, -0.02, 118.0), Vector3(19.0, 0.07, 6.2), {"col": true, "surface": "stone"})
+	qm.box("slabs", Vector3(30.0, -0.02, 86.0), Vector3(12.0, 0.07, 12.0), {"col": true, "surface": "stone"})
+
+	# 4 Palazzetti / Botteghe Torinesi attorno a Piazza della Mole (zero sovrapposizioni con add_oltrepo_horizon!)
+	VillageProps.add_house(qm, Vector3(14.0, 0.0, 107.5), 8.8, 6.8, 3, {"wall": "plaster_cream", "roof": "roof_terracotta", "rot": PI * 0.5})
+	VillageProps.add_house(qm, Vector3(28.5, 0.0, 124.0), 9.4, 6.6, 2, {"wall": "plaster_ochre", "roof": "roof_slate", "rot": PI})
+	VillageProps.add_house(qm, Vector3(13.5, 0.0, 92.0), 8.2, 6.4, 2, {"wall": "plaster_rose", "roof": "roof_terracotta", "rot": 0.12})
+	VillageProps.add_house(qm, Vector3(36.0, 0.0, 95.0), 8.6, 6.4, 3, {"wall": "plaster_sage", "roof": "roof_slate", "rot": -0.18})
+
+	# Verde urbano & panchine
+	VillageProps.add_tree(qm, Vector3(20.5, 0.0, 102.0), 301, 1.15)
+	VillageProps.add_tree(qm, Vector3(41.0, 0.0, 106.5), 302, 1.20)
+	VillageProps.add_tree(qm, Vector3(19.0, 0.0, 123.0), 303, 1.15)
+	VillageProps.add_bench(qm, Vector3(24.0, 0.0, 107.0), 0.0)
+	VillageProps.add_bench(qm, Vector3(37.5, 0.0, 114.0), -PI * 0.5)
+
+	# 2 lampioni ben distanziati (<=2 luci sul chunk da 16m!)
+	VillageProps.add_lamp(qm, Vector3(21.0, 0.0, 109.0))
+	VillageProps.add_lamp(qm, Vector3(39.0, 0.0, 121.0))
+
+	VillageProps.spawn_chunked_mesh_and_collisions(q_root, "OltrePoMoleQuarterMesh", qm, "stone", 16.0)
+	_add_omni(q_root, Vector3(21.0, 4.1, 109.0), Color(1.0, 0.88, 0.62), 0.0, 14.5, "day_night_lamp")
+	_add_omni(q_root, Vector3(39.0, 4.1, 121.0), Color(1.0, 0.88, 0.62), 0.0, 14.5, "day_night_lamp")
+
+	_add_sign(q_root, "📚 LIBRERIA DELLA MOLE", Vector3(17.55, 2.75, 107.5), PI * 0.5, 16, Color(1.0, 0.94, 0.72))
+	_add_sign(q_root, "🍨 GELATERIA SABAUDA", Vector3(28.5, 2.75, 120.55), PI, 16, Color(0.85, 0.96, 1.0))
+	_add_sign(q_root, "🏛 PIAZZA DELLA MOLE · OLTRE-PO", Vector3(30.0, 2.45, 92.2), 0.0, 17, Color(1.0, 0.90, 0.55))

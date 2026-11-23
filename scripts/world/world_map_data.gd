@@ -319,7 +319,8 @@ static func get_roads_and_zones() -> Dictionary:
 			Rect2(Vector2(75.8, 13.5), Vector2(6.4, 5.0)),      # Passaggio Arco Nord
 			Rect2(Vector2(69.0, -3.2), Vector2(19.0, 17.7)),    # Piazza del Mercato Nord
 			Rect2(Vector2(6.0, 29.0), Vector2(4.4, 14.5)),      # Vialetto Arco Sud Borgo Po
-			Rect2(Vector2(1.0, 43.0), Vector2(14.4, 12.3))      # Piazza Borgo Po
+			Rect2(Vector2(1.0, 43.0), Vector2(14.4, 12.3)),     # Piazza Borgo Po
+			Rect2(Vector2(12.0, 102.0), Vector2(36.0, 24.0))    # Piazza della Mole Oltre-Po
 		],
 		"slabs": [
 			Rect2(Vector2(87.9, -0.35), Vector2(8.7, 6.2)),     # Promenade Mercato -> Cancello OGR
@@ -364,7 +365,11 @@ static func get_roads_and_zones() -> Dictionary:
 			Rect2(Vector2(-5.6, 45.6), Vector2(6.0, 5.2)),      # Casa Borgo Po Ovest
 			Rect2(Vector2(48.3, 45.6), Vector2(5.8, 5.2)),      # Casa Borgo Po Est
 			Rect2(Vector2(56.5, 84.8), Vector2(35.0, 30.4)),    # Edificio Campus Einaudi (5 Aule)
-			Rect2(Vector2(53.8, 120.4), Vector2(8.4, 7.2))      # Pizzeria d'Asporto Oltre-Po
+			Rect2(Vector2(53.8, 120.4), Vector2(8.4, 7.2)),     # Pizzeria d'Asporto Oltre-Po
+			Rect2(Vector2(10.5, 104.5), Vector2(7.0, 6.0)),     # Libreria della Mole
+			Rect2(Vector2(25.0, 121.0), Vector2(7.2, 6.0)),     # Gelateria Sabauda
+			Rect2(Vector2(12.8, 89.0), Vector2(6.8, 5.6)),      # Casa Oltre-Po Mole
+			Rect2(Vector2(32.5, 92.0), Vector2(6.8, 5.6))       # Casa Piazzetta Mole
 		],
 		"water_circles": [
 			{"pos": Vector2(0.0, 21.0), "r": 2.2, "label": "Fontana"},
@@ -374,7 +379,7 @@ static func get_roads_and_zones() -> Dictionary:
 			{"pos": Vector2(-42.6, 30.8), "r": 0.65, "label": "Toret Parco Valentino"},
 			{"pos": Vector2(-37.6, -8.8), "r": 0.65, "label": "Toret Miniera Alpina"},
 			{"pos": Vector2(73.2, 34.4), "r": 0.65, "label": "Toret Borgo Valdocco"},
-			{"pos": Vector2(82.4, 7.2), "r": 0.65, "label": "Toret Mercato Nord"},
+			{"pos": Vector2(70.5, 11.8), "r": 0.65, "label": "Toret Mercato Nord"},
 			{"pos": Vector2(11.8, 62.6), "r": 0.65, "label": "Toret Borgo Po"}
 		],
 		"walls": [
@@ -410,9 +415,9 @@ static func get_roads_and_zones() -> Dictionary:
 			[Vector2(96.75, 15.0), Vector2(96.75, 42.0)],
 			[Vector2(59.0, 14.0), Vector2(59.0, 24.8)],
 			[Vector2(59.0, 31.2), Vector2(59.0, 42.0)],
-			# Mercato Nord & Ingresso OGR border (aperto ad Ovest-Nord X=79..85 verso Campo Grano, e ad Est Z=0.35..5.15 verso OGR)
-			[Vector2(59.0, -10.0), Vector2(79.0, -10.0)],
-			[Vector2(85.0, -10.0), Vector2(96.2, -10.0)],
+			# Mercato Nord & Ingresso OGR border (aperto a Nord X=80.5..86.5 verso Campo Grano, e ad Est Z=0.35..5.15 verso OGR)
+			[Vector2(59.0, -10.0), Vector2(80.5, -10.0)],
+			[Vector2(86.5, -10.0), Vector2(96.2, -10.0)],
 			[Vector2(59.0, -10.0), Vector2(59.0, 14.0)],
 			[Vector2(96.2, -10.0), Vector2(96.2, 0.35)],
 			[Vector2(96.2, 5.15), Vector2(96.2, 15.0)],

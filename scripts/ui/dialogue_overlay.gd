@@ -264,6 +264,10 @@ func _on_choice_clicked(action: String) -> void:
 				TechOpsManager.hire_takeaway_pizzaiolo("lorenzo")
 			elif act_s == "takeaway_buy" and is_instance_valid(TechOpsManager):
 				TechOpsManager.buy_takeaway_pizzeria()
+			elif act_s == "takeaway_eat_pizza" and is_instance_valid(TechOpsManager):
+				TechOpsManager.buy_and_eat_takeaway_pizza()
+			elif act_s.begins_with("poste_parcel_") and is_instance_valid(TechOpsManager):
+				TechOpsManager.start_poste_parcel_mission(act_s.substr("poste_parcel_".length()))
 			elif act_s == "takeaway_deliver_grain" and is_instance_valid(TechOpsManager):
 				TechOpsManager.deliver_grain_to_takeaway()
 			elif act_s == "wheat_harvest" and is_instance_valid(TechOpsManager):

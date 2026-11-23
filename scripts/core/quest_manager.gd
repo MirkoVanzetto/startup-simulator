@@ -189,15 +189,15 @@ func _get_story_objective() -> String:
 	if ContractManager.is_ogr_unlocked():
 		return TechOpsManager.get_post_ogr_objective_text()
 
-	if is_instance_valid(TechOpsManager) and comp_tier >= 2 and (TechOpsManager.science_points < 25 or TechOpsManager.uni_connections < 1):
+	if not fac["accepted"] and not fac["completed"]:
+		return "Accetta appalti B2B sul marketplace TO-OS o visita Ing. Bellini a Borgo Valdocco (Est) per aprire i cancelli OGR!"
+
+	if is_instance_valid(TechOpsManager) and TechOpsManager.drone_built and comp_tier >= 2 and (TechOpsManager.science_points < 25 or TechOpsManager.uni_connections < 1):
 		if TechOpsManager.is_exam_ready_today():
-			return "Campus Einaudi: entra in Aula %d e confisca con [E] gli smartphone ai copioni (%d 🧪 SP)." % [TechOpsManager.active_campus_aula, TechOpsManager.science_points]
+			return "Campus Einaudi: entra in Aula %d e confisca con [E] i telefoni ai copioni (%d 🧪 SP)." % [TechOpsManager.active_campus_aula, TechOpsManager.science_points]
 		return "Campus Einaudi (oltre Ponte Po): mostra un'invenzione in Aula %d (%d/25 🧪 SP · %d/1 Rete Uni) e accetta appalti B2B su TO-OS." % [TechOpsManager.active_campus_aula, TechOpsManager.science_points, TechOpsManager.uni_connections]
 
-	if not fac["accepted"] and not fac["completed"]:
-		return "Accetta un appalto su Freelance Hub o visita Ing. Bellini a Borgo Valdocco (Est) per sbloccare le OGR!"
-
-	return "Completa 2 commesse B2B e scala al Tier 3 (Campus + Freelance) per aprire le OGR Tech Hub!"
+	return "Completa il Maxi-Appalto Officina Bellini e le commesse B2B per sbloccare le OGR Tech Hub!"
 
 ## Returns the narrative/functional category for the active objective.
 func get_current_category() -> String:

@@ -25,6 +25,7 @@ func setup_city_life(street: Node3D, pizzeria: Node3D = null) -> void:
 	_spawn_walking_pedestrians()
 	_spawn_moving_traffic()
 	_spawn_takeaway_and_scooter_entities()
+	call_deferred("_sync_v21_world_entities")
 
 
 func _register_standing_npcs(street: Node3D, pizzeria: Node3D) -> void:
@@ -139,7 +140,7 @@ func _spawn_walking_pedestrians() -> void:
 		},
 		{
 			"name": "Pedestrian_CampoGrano_13",
-			"waypoints": [Vector3(75.5, 0.0, -4.0), Vector3(82.0, 0.0, -8.5), Vector3(82.0, 0.0, -15.5), Vector3(85.5, 0.0, -15.5), Vector3(82.0, 0.0, -7.5)],
+			"waypoints": [Vector3(75.5, 0.0, -4.0), Vector3(83.5, 0.0, -4.0), Vector3(83.5, 0.0, -7.5), Vector3(76.5, 0.0, -2.5)],
 			"speed": 1.24,
 			"style": {"female": true, "shirt": "shirt_olive_sage", "pants": "pants_chino", "shoes": "shoe_black", "hair": "hair_chestnut", "hair_style": "ponytail"}
 		},
@@ -148,6 +149,18 @@ func _spawn_walking_pedestrians() -> void:
 			"waypoints": [Vector3(52.0, 0.0, 78.5), Vector3(56.0, 0.0, 88.0), Vector3(51.5, 0.0, 112.0), Vector3(49.5, 0.0, 95.0)],
 			"speed": 1.38,
 			"style": {"shirt": "hoodie_teal", "pants": "pants_charcoal", "shoes": "sneaker_white", "hair": "hair_blonde", "hair_style": "short", "glasses": true}
+		},
+		{
+			"name": "Pedestrian_MolePlaza_15",
+			"waypoints": [Vector3(19.0, 0.0, 106.0), Vector3(39.0, 0.0, 106.0), Vector3(44.0, 0.0, 117.0), Vector3(28.0, 0.0, 119.0), Vector3(19.0, 0.0, 116.0)],
+			"speed": 1.34,
+			"style": {"female": true, "shirt": "shirt_ruby", "pants": "denim", "shoes": "shoe_black", "hair": "hair_auburn", "hair_style": "bob", "glasses": true}
+		},
+		{
+			"name": "Pedestrian_OltrePoSabaudo_16",
+			"waypoints": [Vector3(24.0, 0.0, 81.0), Vector3(29.0, 0.0, 104.0), Vector3(36.0, 0.0, 116.0), Vector3(29.0, 0.0, 102.0)],
+			"speed": 1.28,
+			"style": {"shirt": "shirt_flannel_blue", "pants": "pants_chino", "shoes": "leather", "hair": "hair_brown", "hair_style": "quiff"}
 		}
 	]
 
@@ -425,7 +438,8 @@ func _update_takeaway_and_scooter(delta: float) -> void:
 			var cust_wps: Array[Vector3] = [
 				Vector3(58.0, 0.0, 118.4),
 				Vector3(54.0, 0.0, 114.5),
-				Vector3(50.5, 0.0, 95.0),
+				Vector3(44.0, 0.0, 116.0),
+				Vector3(28.0, 0.0, 110.0),
 				Vector3(52.0, 0.0, 81.0),
 				Vector3(56.0, 0.0, 114.5)
 			]
@@ -440,9 +454,14 @@ func _update_takeaway_and_scooter(delta: float) -> void:
 				var dir := delta_v / d
 				_takeaway_customer.rotation.y = lerp_angle(_takeaway_customer.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 8.0))
 				_takeaway_customer.position += dir * minf(d, 1.35 * delta)
+			var holding_box := (_cust_wp_idx >= 1 and _cust_wp_idx <= 4)
 			if is_instance_valid(_takeaway_pizza_box):
-				# Mostra cartone pizza mentre il cliente esce dalla pizzeria e passeggia con l'ordine!
-				_takeaway_pizza_box.visible = (_cust_wp_idx >= 1 and _cust_wp_idx <= 3)
+				_takeaway_pizza_box.visible = holding_box
+			var tc_anim: AnimationPlayer = _takeaway_customer.find_child("AnimationPlayer", true, false)
+			if tc_anim:
+				var want_anim := "WalkHoldBox" if holding_box and tc_anim.has_animation("WalkHoldBox") else "Walk"
+				if tc_anim.current_animation != want_anim and tc_anim.has_animation(want_anim):
+					tc_anim.play(want_anim, 0.16)
 
 	var app_rider_active: bool = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_app_done
 	if is_instance_valid(_delivery_scooter):
@@ -450,9 +469,20 @@ func _update_takeaway_and_scooter(delta: float) -> void:
 		if app_rider_active:
 			var sc_wps: Array[Vector3] = [
 				Vector3(54.5, 0.0, 116.5),
-				Vector3(52.0, 0.0, 84.0),
+				Vector3(34.0, 0.0, 115.0),
+				Vector3(18.0, 0.0, 110.0),
+				Vector3(24.0, 0.0, 96.0),
+				Vector3(52.0, 0.0, 81.0),
 				Vector3(52.0, 0.0, 58.0),
-				Vector3(16.0, 0.0, 58.0),
+				Vector3(8.2, 0.0, 58.0),
+				Vector3(8.2, 0.0, 28.0),
+				Vector3(28.0, 0.0, 28.0),
+				Vector3(62.0, 0.0, 28.0),
+				Vector3(79.0, 0.0, 20.0),
+				Vector3(79.0, 0.0, 10.0),
+				Vector3(79.0, 0.0, 28.0),
+				Vector3(24.0, 0.0, 28.0),
+				Vector3(8.2, 0.0, 58.0),
 				Vector3(52.0, 0.0, 58.0),
 				Vector3(52.0, 0.0, 84.0)
 			]
@@ -460,8 +490,8 @@ func _update_takeaway_and_scooter(delta: float) -> void:
 			var sdiff := stgt - _delivery_scooter.position
 			sdiff.y = 0.0
 			var sd := sdiff.length()
-			var sspd := 6.8
-			if sd <= sspd * delta + 0.15:
+			var sspd := 7.2
+			if sd <= sspd * delta + 0.18:
 				_delivery_scooter.position = Vector3(stgt.x, 0.0, stgt.z)
 				_scooter_wp_idx = (_scooter_wp_idx + 1) % sc_wps.size()
 			else:
@@ -475,6 +505,7 @@ func _sync_v21_world_entities() -> void:
 	var root := get_tree().root if get_tree() else null
 	if root == null or not is_instance_valid(TechOpsManager):
 		return
+	var drone_done: bool = TechOpsManager.drone_built
 	var mario_moved: bool = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id == "mario"
 	var pre_mario_contract: bool = not (is_instance_valid(ContractManager) and ContractManager.is_contract_completed("pizzeria_da_mario"))
 	var piz_open: bool = pre_mario_contract or (ShopManager.is_shop_open("pizzeria") if is_instance_valid(ShopManager) else true)
@@ -491,14 +522,98 @@ func _sync_v21_world_entities() -> void:
 		var sh := tk_piz.get_node_or_null("TakeawayClosedShutter") as Node3D
 		var tkm := tk_piz.get_node_or_null("TakeawayMarioNPC") as Node3D
 		var tkl := tk_piz.get_node_or_null("TakeawayLorenzoNPC") as Node3D
+		var tk_cnt := tk_piz.get_node_or_null("TakeawayCounter") as Node3D
 		if sh:
 			sh.visible = not TechOpsManager.takeaway_owned
 		if tkm:
 			tkm.visible = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id == "mario"
 		if tkl:
 			tkl.visible = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_pizzaiolo_id == "lorenzo"
+		if tk_cnt:
+			var bcn := tk_cnt.get_node_or_null("Beacon") as Node3D
+			if bcn:
+				bcn.visible = drone_done and (not TechOpsManager.takeaway_owned)
+
+	var bb_root := root.find_child("TakeawayBillboards", true, false) as Node3D
+	if bb_root:
+		bb_root.visible = drone_done
+		for ch in bb_root.get_children():
+			if ch is CollisionObject3D:
+				(ch as CollisionObject3D).collision_layer = 3 if drone_done else 0
+			elif ch is StaticBody3D:
+				(ch as StaticBody3D).collision_layer = 1 if drone_done else 0
+		var frame_node := bb_root.get_node_or_null("BillboardsFrameMesh")
+		if frame_node:
+			for fch in frame_node.get_children():
+				if fch is StaticBody3D:
+					(fch as StaticBody3D).collision_layer = 1 if drone_done else 0
+
+	var farm_root := root.find_child("WheatFarmRoot", true, false) as Node3D
+	if farm_root:
+		farm_root.visible = drone_done
+		for fch in farm_root.find_children("*", "StaticBody3D", true, false):
+			if fch.has_method("get_prompt"):
+				(fch as StaticBody3D).collision_layer = 3 if drone_done else 0
+			else:
+				(fch as StaticBody3D).collision_layer = 1 if drone_done else 0
+
+	var wgate := root.find_child("WheatFieldGate", true, false) as Node3D
+	if wgate:
+		wgate.visible = not drone_done
+		var wgb := wgate.get_node_or_null("WheatGateBody") as StaticBody3D
+		if wgb:
+			wgb.collision_layer = 0 if drone_done else 1
+
 	var crops := root.find_child("WheatCropsVisual", true, false) as Node3D
 	if crops:
 		var ratio := clampf(TechOpsManager.wheat_ready / 100.0, 0.12, 1.0)
 		crops.scale = Vector3(1.0, lerpf(0.28, 1.0, ratio), 1.0)
+
+	_update_ogr_coworkers_by_hour(root)
+
+var _last_ogr_hour_key: int = -1
+
+func _update_ogr_coworkers_by_hour(root: Node) -> void:
+	var ogr_cw := root.find_child("OGRCoworkers", true, false) as Node3D
+	if ogr_cw == null:
+		return
+	var cur_h: int = CalendarSystem.current_hour if is_instance_valid(CalendarSystem) else 10
+	var cur_d: int = CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+	var key := cur_d * 24 + cur_h
+	if key == _last_ogr_hour_key:
+		return
+	_last_ogr_hour_key = key
+
+	var seats: Array[Node3D] = []
+	for ch in ogr_cw.get_children():
+		if ch is Node3D and str(ch.name).begins_with("CoworkerSeated"):
+			seats.append(ch as Node3D)
+	if seats.is_empty():
+		return
+
+	var target_pct: float = 0.0
+	if cur_h >= 9 and cur_h < 12:
+		target_pct = 0.85
+	elif cur_h >= 12 and cur_h < 14:
+		target_pct = 0.38
+	elif cur_h >= 14 and cur_h < 19:
+		target_pct = 0.90
+	elif cur_h >= 19 and cur_h < 22:
+		target_pct = 0.45
+	else:
+		target_pct = 0.12
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = cur_d * 1009 + cur_h * 37
+	var active_count := 0
+	for i in range(seats.size()):
+		var is_in := (rng.randf() <= target_pct)
+		if i == 0 and cur_h >= 8 and cur_h <= 20:
+			is_in = true
+		seats[i].visible = is_in
+		if is_in:
+			active_count += 1
+	var pod1 := ogr_cw.get_node_or_null("CoworkerPod1") as Node3D
+	if pod1:
+		pod1.visible = (cur_h >= 8 and cur_h <= 21) and (rng.randf() <= target_pct + 0.1)
 

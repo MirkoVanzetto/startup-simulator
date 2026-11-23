@@ -6,6 +6,7 @@ extends Control
 @onready var prompt_label: Label = $PromptContainer/PromptPanel/PromptLabel
 @onready var balance_label: Label = $TopRight/HBox/BalancePanel/BalanceLabel
 @onready var reputation_label: Label = $TopRight/HBox/ReputationPanel/ReputationLabel
+@onready var objective_header: Label = $TopLeft/TopLeftVBox/ObjectivePanel/VBox/ObjectiveHeader
 @onready var objective_label: Label = $TopLeft/TopLeftVBox/ObjectivePanel/VBox/ObjectiveText
 @onready var waypoint_panel: PanelContainer = $TopLeft/TopLeftVBox/WaypointPanel
 @onready var waypoint_label: Label = $TopLeft/TopLeftVBox/WaypointPanel/VBox/WaypointText
@@ -21,6 +22,8 @@ extends Control
 
 var _rep_refresh_accum: float = 0.0
 var _last_rep_text: String = ""
+var _chapter_bar: ProgressBar = null
+var _skill_hint_lbl: Label = null
 
 const QuestManagerClass = preload("res://scripts/core/quest_manager.gd")
 const COMPASS_ARROWS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
@@ -32,7 +35,25 @@ func _ready() -> void:
 	quest_manager = QuestManagerClass.new()
 	add_child(quest_manager)
 	quest_manager.objective_updated.connect(_on_quest_objective_updated)
-	
+
+	var obj_vbox := $TopLeft/TopLeftVBox/ObjectivePanel/VBox
+	if is_instance_valid(obj_vbox):
+		_chapter_bar = ProgressBar.new()
+		_chapter_bar.custom_minimum_size = Vector2(276, 6)
+		_chapter_bar.max_value = 100.0
+		_chapter_bar.show_percentage = false
+		_chapter_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_setup_need_bar(_chapter_bar, Color(0.28, 0.90, 1.0))
+		obj_vbox.add_child(_chapter_bar)
+		obj_vbox.move_child(_chapter_bar, 1)
+
+		_skill_hint_lbl = Label.new()
+		_skill_hint_lbl.custom_minimum_size = Vector2(276, 0)
+		_skill_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_skill_hint_lbl.add_theme_font_size_override("font_size", 11)
+		_skill_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+		obj_vbox.add_child(_skill_hint_lbl)
+
 	if objective_label:
 		objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		
@@ -44,7 +65,7 @@ func _ready() -> void:
 	EventBus.notification_posted.connect(_on_notification_posted)
 	EventBus.game_state_changed.connect(_on_game_state_changed)
 	EventBus.needs_changed.connect(_on_needs_changed)
-	EventBus.fame_tier_changed.connect(func(_i, _n): _update_reputation_label())
+	EventBus.fame_tier_changed.connect(func(_i, _n): _update_reputation_label(); _update_objective_display())
 	EventBus.waypoint_changed.connect(_on_waypoint_changed)
 	EventBus.backpack_updated.connect(_update_hints_label)
 	EventBus.side_job_started.connect(func(_j, _d): _update_side_job_panel())
@@ -58,9 +79,9 @@ func _ready() -> void:
 	if EventBus.has_signal("vehicle_changed"):
 		EventBus.vehicle_changed.connect(func(_v): _update_hints_label())
 	if EventBus.has_signal("tech_ops_updated"):
-		EventBus.tech_ops_updated.connect(_update_hints_label)
+		EventBus.tech_ops_updated.connect(_on_v21_hud_changed)
 	if EventBus.has_signal("science_points_changed"):
-		EventBus.science_points_changed.connect(func(_sp, _d, _r): _update_reputation_label())
+		EventBus.science_points_changed.connect(func(_sp, _d, _r): _update_reputation_label(); _update_objective_display())
 	if EventBus.has_signal("campus_updated"):
 		EventBus.campus_updated.connect(func():
 			_update_reputation_label()
@@ -144,8 +165,7 @@ func _on_item_purchased(_item_id: String, _cost: float) -> void:
 	_update_objective_display()
 
 func _on_quest_objective_updated(text: String, _category: String, _is_complete: bool) -> void:
-	if objective_label:
-		objective_label.text = text
+	_update_objective_display(text)
 
 func _on_waypoint_changed(_wp: Dictionary) -> void:
 	_update_waypoint_tracker()
@@ -209,6 +229,10 @@ func _update_waypoint_tracker() -> void:
 			extra_timer = " · 🏁 %.1fs" % TechOpsManager.bike_sprint_elapsed_sec
 		elif not TechOpsManager.active_poste_express.is_empty():
 			extra_timer = " · ⚡ %ds" % int(ceilf(float(TechOpsManager.active_poste_express.get("time_left", 0.0))))
+		elif not TechOpsManager.active_poste_parcel.is_empty():
+			var st_i: int = int(TechOpsManager.active_poste_parcel.get("stop_idx", 0)) + 1
+			var st_tot: int = (TechOpsManager.active_poste_parcel.get("stops", []) as Array).size()
+			extra_timer = " · 📦 Tappa %d/%d" % [st_i, maxi(1, st_tot)]
 	waypoint_label.text = "⚑ %s · %d m  %s%s" % [wp_name, int(roundf(dist)), arrow, extra_timer]
 
 func _update_hints_label() -> void:
@@ -243,13 +267,16 @@ func _update_hints_label() -> void:
 			extra += " · 🌾 %d/%d Grano" % [TechOpsManager.carried_grain, TechOpsManager.CARRIED_GRAIN_MAX]
 		if TechOpsManager.active_timed_jobs.size() > 0:
 			extra += " · ⏱ %d lavor%s" % [TechOpsManager.active_timed_jobs.size(), "o" if TechOpsManager.active_timed_jobs.size() == 1 else "i"]
+		var unread_sms := TechOpsManager.get_unread_phone_messages_count()
+		if unread_sms > 0 and (vp.x <= 0.0 or vp.x >= 960.0):
+			extra += " · 📩 %d SMS" % unread_sms
 	if on_bike:
-		if vp.x > 0 and vp.x < 780.0:
+		if vp.x > 0 and vp.x < 960.0:
 			hints_label.text = "[W/S] Pedala · [F] Parcheggia · [↑] Tel · [M]"
 		else:
 			hints_label.text = "[W/S] Pedala/Frena · [F] Parcheggia · [G] Campanello · [↑] Telefono · [M] Mappa%s" % extra
 		return
-	if vp.x > 0 and vp.x < 780.0:
+	if vp.x > 0 and vp.x < 960.0:
 		hints_label.text = "[TAB] Zaino (%d)%s · [↑] Tel · [M] Mappa · [ESC]" % [total, extra]
 	else:
 		hints_label.text = "[TAB] Zaino (%d)%s · [↑] Telefono · [CAPS/M] Mappa · [B] Arreda · [ESC] Pausa" % [total, extra]
@@ -430,9 +457,28 @@ func _update_side_job_panel() -> void:
 	side_job_header.text = "⚡ %s (%d/%d)" % [str(aj.get("title", "Lavoretto")).to_upper(), step, total]
 	side_job_label.text = SideJobManager.get_active_step_instruction()
 
-func _update_objective_display() -> void:
-	if objective_label and quest_manager and quest_manager.has_method("get_current_objective"):
-		objective_label.text = quest_manager.get_current_objective()
+func _update_objective_display(override_text: String = "") -> void:
+	var q_txt := override_text
+	if q_txt == "" and quest_manager and quest_manager.has_method("get_current_objective"):
+		q_txt = quest_manager.get_current_objective()
+	if objective_label and q_txt != "":
+		objective_label.text = q_txt
+	if not is_instance_valid(TechOpsManager):
+		return
+	var mc: Dictionary = TechOpsManager.get_macro_chapter_info()
+	var pct: int = int(roundf(float(mc.get("progress", 0.0)) * 100.0))
+	if is_instance_valid(objective_header):
+		objective_header.text = "🎯 %s (%d%%)" % [str(mc.get("title", "OBIETTIVO ATTUALE")), pct]
+		objective_header.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
+	if is_instance_valid(_chapter_bar):
+		_chapter_bar.value = float(pct)
+	if is_instance_valid(_skill_hint_lbl):
+		var rec: Dictionary = TechOpsManager.get_recommended_skill_info()
+		var rid := str(rec.get("id", ""))
+		if rid != "":
+			_skill_hint_lbl.text = "💡 Skill utile: %s %s (%s) · App [↑]" % [str(rec.get("icon", "⭐")), str(rec.get("title", "")), str(rec.get("cost_label", ""))]
+		else:
+			_skill_hint_lbl.text = "🎁 %s · [↑] Obiettivi" % str(mc.get("reward_hint", ""))
 
 func _update_hud_display() -> void:
 	_ensure_v21_signals()
@@ -455,6 +501,12 @@ func _ensure_v21_signals() -> void:
 		EventBus.wheat_farm_updated.connect(_on_v21_hud_changed)
 	if EventBus.has_signal("timed_jobs_updated"):
 		EventBus.timed_jobs_updated.connect(_on_v21_hud_changed)
+	if EventBus.has_signal("phone_messages_updated"):
+		EventBus.phone_messages_updated.connect(_on_v21_hud_changed)
+	if EventBus.has_signal("phone_app_installed"):
+		EventBus.phone_app_installed.connect(func(_app): _on_v21_hud_changed())
+	if EventBus.has_signal("chapter_changed"):
+		EventBus.chapter_changed.connect(func(_idx, _t): _on_v21_hud_changed())
 	if EventBus.has_signal("held_tool_changed"):
 		EventBus.held_tool_changed.connect(func(_tid):
 			_update_hints_label()

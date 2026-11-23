@@ -173,6 +173,8 @@ func start_new_game() -> void:
 	EventBus.time_tick.emit(9, 0, 1)
 	EventBus.waypoint_changed.emit({})
 	EventBus.notification_posted.emit("Nuova Avventura", "Benvenuto a Torino! Capitale iniziale € 120: cerca Mario o i Lavoretti Rapidi alla Bacheca.", "info")
+	if is_instance_valid(TechOpsManager) and TechOpsManager.has_method("evaluate_story_sms"):
+		TechOpsManager.evaluate_story_sms(false)
 
 
 func _on_computer_opened() -> void:
@@ -268,6 +270,12 @@ func can_upgrade_company_tier() -> Dictionary:
 				"tier_name": "Startup Emergente"
 			}
 		3:
+			if is_instance_valid(TechOpsManager) and not TechOpsManager.drone_built:
+				return {
+					"allowed": false,
+					"can_upgrade": false,
+					"reason": "Completa prima il TO-Drone MK1 al Lab Droni di Borgo Po per sbloccare il Campus Einaudi e il Tier 3."
+				}
 			var req_rep = 120
 			var req_cap = 8000.0
 			var cost = 3500.0

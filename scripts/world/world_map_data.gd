@@ -264,14 +264,78 @@ static func get_pois() -> Array[Dictionary]:
 		},
 		{
 			"id": "galleria_montagna",
-			"name": "Galleria Passo Alpino (Zona 2)",
+			"name": "Galleria Passo Alpino (Zona 2 → Città)",
 			"short": "Galleria",
 			"district": "Strada Statale Nord",
 			"pos": Vector3(51.0, 0.0, -40.0),
 			"footprint": Vector2(9.6, 15.0),
 			"color": Color(0.98, 0.78, 0.34),
 			"label_dir": "top",
-			"desc": "Strada automobilistica e galleria tra Borgo San Carlo e Officina Bellini verso la futura Zona 2 alpina."
+			"desc": "Strada automobilistica e Galleria del Moncenisio verso la Mappa 2: Città Direzionale (sbloccata col Progetto Auto a Guida Autonoma € 50.000 alle OGR)."
+		}
+	]
+
+static func get_city_map2_pois() -> Array[Dictionary]:
+	return [
+		{
+			"id": "citta_ufficio",
+			"name": "Palazzo Ufficio & Ascensore (Mappa 2)",
+			"short": "Ufficio Città",
+			"district": "Città Direzionale",
+			"pos": Vector3(484.0, 0.0, -14.0),
+			"footprint": Vector2(12.4, 10.8),
+			"color": Color(0.28, 0.86, 1.0),
+			"desc": "Grattacielo direzionale con Ascensore per salire all'Ufficio Panoramico con grandi vetrate sulla strada!"
+		},
+		{
+			"id": "citta_garage",
+			"name": "Garage Auto a Guida Autonoma (Mappa 2)",
+			"short": "Garage Auto",
+			"district": "Città Direzionale",
+			"pos": Vector3(484.0, 0.0, -26.5),
+			"footprint": Vector2(11.0, 8.6),
+			"color": Color(0.35, 0.96, 0.88),
+			"desc": "Garage sperimentale sul retro dell'Ufficio da cui esce l'Auto a Guida Autonoma per circolare nelle vie della Città."
+		},
+		{
+			"id": "citta_alloggio",
+			"name": "Mini Alloggio Nuovo (Mappa 2)",
+			"short": "Alloggio Città",
+			"district": "Città Direzionale",
+			"pos": Vector3(528.5, 0.0, -13.0),
+			"footprint": Vector2(9.2, 8.4),
+			"color": Color(0.55, 0.88, 1.0),
+			"desc": "Il tuo nuovo mini alloggio in Città: letto per dormire, scrivania gaming, frigo, divano e TV."
+		},
+		{
+			"id": "citta_pizzeria",
+			"name": "Pizzeria Metropolitana (Mappa 2)",
+			"short": "Pizzeria Città",
+			"district": "Città Direzionale",
+			"pos": Vector3(514.5, 0.0, -13.0),
+			"footprint": Vector2(10.2, 9.0),
+			"color": Color(1.0, 0.56, 0.24),
+			"desc": "Pizzeria con forno a legna a cupola nel cuore della Città Direzionale."
+		},
+		{
+			"id": "citta_cm_trap",
+			"name": "CM Trap · Burger & Fast Food (Mappa 2)",
+			"short": "CM Trap",
+			"district": "Città Direzionale",
+			"pos": Vector3(514.5, 0.0, 13.0),
+			"footprint": Vector2(10.2, 9.0),
+			"color": Color(0.96, 0.24, 0.20),
+			"desc": "Fast food aperto 24h con burger croccanti, menu doppi, nuggets e milkshake."
+		},
+		{
+			"id": "citta_scooter",
+			"name": "Scooter Elettrico GT Città (€ 15.000)",
+			"short": "Scooter €15k",
+			"district": "Città Direzionale",
+			"pos": Vector3(508.5, 0.0, -2.5),
+			"footprint": Vector2(3.0, 3.0),
+			"color": Color(1.0, 0.88, 0.28),
+			"desc": "Acquista lo Scooter Elettrico GT (€ 15.000) per muoverti molto più veloce della bicicletta!"
 		}
 	]
 
@@ -280,6 +344,9 @@ static func get_poi(poi_id: String) -> Dictionary:
 	for p in get_pois():
 		if p["id"] == lookup:
 			return p
+	for p2 in get_city_map2_pois():
+		if p2["id"] == lookup:
+			return p2
 	return {}
 
 static func get_roads_and_zones() -> Dictionary:

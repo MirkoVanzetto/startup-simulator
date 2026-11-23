@@ -2,14 +2,14 @@
 
 [![Engine: Godot 4.3](https://img.shields.io/badge/Engine-Godot_4.3-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![Platform: Windows Desktop](https://img.shields.io/badge/Platform-Windows_x86__64-0078d7?logo=windows&logoColor=white)](https://github.com/MirkoVanzetto/startup-simulator/tree/main/build)
-[![Version: v2.2.0 Sequential Progression, Smartphone OS Store, Finance & Poste EV](https://img.shields.io/badge/Version-v2.2.0_Progression_PhoneOS_%26_Finance-success)](https://github.com/MirkoVanzetto/startup-simulator/blob/main/ROADMAP.md)
+[![Version: v2.3.0 Map 2 Città Direzionale, 4 OGR Pavilions, Autonomous Car & Scooter](https://img.shields.io/badge/Version-v2.3.0_City_Map2_OGR_Pavilions_%26_Scooter-success)](https://github.com/MirkoVanzetto/startup-simulator/blob/main/ROADMAP.md)
 
-**Startup Simulator** è un simulatore gestionale in prima persona in 3D ambientato in una versione contemporanea e stilizzata di **Torino, Italia**.  
-Interpreti un neo-laureato in Informatica con 110 e Lode che parte dal proprio garage con **120 €** fino a costruire una vera impresa tecnologica industriale e commerciale tra i borghi cittadini, la **Miniera Alpina**, **Poste Torino Nord**, il **Campus Universitario Einaudi**, il **Quartiere Oltre-Po Mole**, la **Pizzeria d'Asporto Oltre-Po** e il **Campo Grano OGR**.
+**Startup Simulator** è un simulatore gestionale in prima persona in 3D ambientato in una versione contemporanea e stilizzata di **Torino, Italia** e della nuova **Mappa 2: Città Direzionale**.  
+Interpreti un neo-laureato in Informatica con 110 e Lode che parte dal proprio garage con **120 €** fino a costruire una vera impresa tecnologica industriale e commerciale tra i borghi cittadini, la **Miniera Alpina**, **Poste Torino Nord**, il **Campus Universitario Einaudi**, il **Quartiere Oltre-Po Mole**, la **Pizzeria d'Asporto Oltre-Po**, i **4 Padiglioni OGR Tech Hub** (`€50k Auto Autonoma`, `€100k Robot Magazzino`, `€500k Aerospace`) e la **Mappa 2: Città Direzionale** (con **Mini Alloggio Nuovo**, **Ufficio Panoramico con Ascensore e vetrate sulla strada**, **Garage Auto a Guida Autonoma**, **Pizzeria Città**, **CM Trap** e **Scooter Elettrico GT da €15k**).
 
 ---
 
-## ⬇️ DOWNLOAD PLAYABLE DEMO (WINDOWS .EXE — v2.2.0)
+## ⬇️ DOWNLOAD PLAYABLE DEMO (WINDOWS .EXE — v2.3.0)
 
 Puoi scaricare l'eseguibile giocabile aggiornato direttamente da GitHub ai seguenti link:
 

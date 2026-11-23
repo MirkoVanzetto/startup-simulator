@@ -356,6 +356,15 @@ const VEHICLES: Dictionary = {
 		"speed_mult": 1.85,
 		"carry_bonus": 10,
 		"desc": "+85% velocità di trasferimento, +10 capienza cassa materiali e +15 Reputazione corporate."
+	},
+	"scooter": {
+		"id": "scooter",
+		"icon": "🛵",
+		"name": "Scooter Elettrico GT Città",
+		"cost": 15000.0,
+		"speed_mult": 2.05,
+		"carry_bonus": 8,
+		"desc": "+105% velocità urbana (molto più veloce della bici!), +8 capienza cassa materiali e guida agile tra i grattacieli."
 	}
 }
 
@@ -395,6 +404,12 @@ const BUS_STOPS: Dictionary = {
 		"name": "Fermata GTT · Campus Einaudi (Oltre-Po)",
 		"pos": Vector3(50.0, 0.2, 86.5),
 		"poi_id": "campus_einaudi"
+	},
+	"bus_citta": {
+		"id": "bus_citta",
+		"name": "Fermata GTT · Città Direzionale (Mappa 2)",
+		"pos": Vector3(494.4, 0.2, 8.5),
+		"poi_id": "citta_ufficio"
 	}
 }
 
@@ -999,6 +1014,43 @@ var active_poste_parcel: Dictionary = {}
 var completed_poste_parcels: int = 0
 var _last_chapter_idx: int = 0
 
+# --- v2.3 Stato: 4 Padiglioni OGR, 3 Progetti R&D (€50k/€100k/€500k), Galleria & Mappa 2 Città ---
+const CITY_ORIGIN: Vector3 = Vector3(500.0, 0.0, 0.0)
+const OGR_PAVILION_PROJECTS_ORDER: Array[String] = [
+	"ogr_proj_auto",
+	"ogr_proj_robot_warehouse",
+	"ogr_proj_aerospace"
+]
+const OGR_PAVILION_PROJECTS: Dictionary = {
+	"ogr_proj_auto": {
+		"id": "ogr_proj_auto",
+		"pod_id": 2,
+		"pod_label": "POD 02 · AUTO GUIDA AUTONOMA",
+		"title": "Progetto Auto a Guida Autonoma",
+		"cost_eur": 50000.0,
+		"desc": "Sblocca il prototipo Auto a Guida Autonoma, apre la Galleria del Moncenisio e la Fermata Bus GTT verso la Mappa 2 (Città Direzionale)!"
+	},
+	"ogr_proj_robot_warehouse": {
+		"id": "ogr_proj_robot_warehouse",
+		"pod_id": 3,
+		"pod_label": "POD 03 · ROBOT DA MAGAZZINO",
+		"title": "Progetto Robot da Magazzino",
+		"cost_eur": 100000.0,
+		"desc": "Accesso al programma industriale di Robotica Logistica da Magazzino nelle OGR Tech Hub (€ 100.000)."
+	},
+	"ogr_proj_aerospace": {
+		"id": "ogr_proj_aerospace",
+		"pod_id": 4,
+		"pod_label": "POD 04 · AEROSPACE",
+		"title": "Progetto Aerospace",
+		"cost_eur": 500000.0,
+		"desc": "Accesso al consorzio aerospaziale d'élite Torino Aerospace nelle OGR Tech Hub (€ 500.000)."
+	}
+}
+var unlocked_ogr_projects: Array[String] = []
+var tracked_sub_project: String = ""
+var current_map_id: int = 1
+
 # --- Alias di compatibilità UI/Test ---
 var ogr_tech_mission_started: bool:
 	get:
@@ -1142,33 +1194,133 @@ func get_post_ogr_stage() -> String:
 
 func get_post_ogr_objective_text() -> String:
 	var st := get_post_ogr_stage()
+	var base_txt: String = ""
 	match st:
 		"talk_viale":
-			return "OGR Tech Hub: parla con l'Ing. Andrea Viale o con l'Ing. Dario Ferrero alla Miniera Alpina per avviare il Polo Materiali & Robotica."
+			base_txt = "OGR Tech Hub: parla con l'Ing. Andrea Viale o con l'Ing. Dario Ferrero alla Miniera Alpina per avviare il Polo Materiali & Robotica."
 		"gather_materials":
 			var carried := get_carried_total()
 			if carried > 0:
-				return "Miniera Alpina: consegna i %d materiali trasportati alla Raffineria di Cava per ottenere 🔬 Crediti di Ricerca (%d/6 consegnati)." % [carried, total_materials_delivered]
-			return "Miniera Alpina Val di Susa (Nord Parco Valentino): estrai Rame, Silicio e Alluminio dai filoni e consegnali alla Raffineria (%d/6)." % total_materials_delivered
+				base_txt = "Miniera Alpina: consegna i %d materiali trasportati alla Raffineria di Cava per ottenere 🔬 Crediti di Ricerca (%d/6 consegnati)." % [carried, total_materials_delivered]
+			else:
+				base_txt = "Miniera Alpina Val di Susa (Nord Parco Valentino): estrai Rame, Silicio e Alluminio dai filoni e consegnali alla Raffineria (%d/6)." % total_materials_delivered
 		"unlock_robot_tech":
-			return "Apri 'Conoscenza R&D' su TO-OS e sblocca 'Automazione & Robotica Lv.1' (12 🔬 RC, attuali: %d RC)." % research_credits
+			base_txt = "Apri 'Conoscenza R&D' su TO-OS e sblocca 'Automazione & Robotica Lv.1' (12 🔬 RC, attuali: %d RC)." % research_credits
 		"build_robot_mk1":
-			return "Miniera Alpina: assembla fisicamente il 'Mining Robot MK1' sulla Piazzola Robot 1 (4 Rame, 3 Silicio, 2 Circuiti, € 450)."
+			base_txt = "Miniera Alpina: assembla fisicamente il 'Mining Robot MK1' sulla Piazzola Robot 1 (4 Rame, 3 Silicio, 2 Circuiti, € 450)."
 		"unlock_drone_tech":
-			return "Raccogli risorse dal Mining Robot MK1 e sblocca 'Hardware & Avionica Droni Lv.1' (15 🔬 RC, attuali: %d RC) su TO-OS." % research_credits
+			base_txt = "Raccogli risorse dal Mining Robot MK1 e sblocca 'Hardware & Avionica Droni Lv.1' (15 🔬 RC, attuali: %d RC) su TO-OS." % research_credits
 		"assemble_drone":
 			var step_info := get_current_drone_step_info()
-			return "Lab Droni Torino (Borgo Po): completa '%s' sul Banco Assemblaggio 3D (%d/7 fasi) per sbloccare Uni, Poste EV, Pizzeria & Campo Grano!" % [str(step_info.get("title", "Assemblaggio Drone")), drone_assembly_step]
+			base_txt = "Lab Droni Torino (Borgo Po): completa '%s' sul Banco Assemblaggio 3D (%d/7 fasi) per sbloccare Uni, Poste EV, Pizzeria & Campo Grano!" % [str(step_info.get("title", "Assemblaggio Drone")), drone_assembly_step]
 		"campus_lecture":
-			return "Campus Einaudi Sbloccato (oltre Ponte Po): entra in Aula %d evidenziata e mostra il Drone/invenzioni agli studenti per 🧪 Punti Scienza!" % active_campus_aula
+			base_txt = "Campus Einaudi Sbloccato (oltre Ponte Po): entra in Aula %d evidenziata e mostra il Drone/invenzioni agli studenti per 🧪 Punti Scienza!" % active_campus_aula
 		"campus_exam":
-			return "Appello d'Esame al Campus Einaudi: entra in Aula %d evidenziata e blocca con [E] gli studenti che copiano (+🧪 Scienza & Connessioni Uni)!" % active_campus_aula
+			base_txt = "Appello d'Esame al Campus Einaudi: entra in Aula %d evidenziata e blocca con [E] gli studenti che copiano (+🧪 Scienza & Connessioni Uni)!" % active_campus_aula
 		"expand_departments":
-			return "TO-Drone MK1 operativo! Ora puoi fare lezione al Campus, costruire il Furgone Poste Nord, investire nella Pizzeria €20k o fondare i Dipartimenti all'Incubatore!"
+			base_txt = "TO-Drone MK1 operativo! Ora puoi fare lezione al Campus, costruire il Furgone Poste Nord, investire nella Pizzeria €20k o fondare i Dipartimenti all'Incubatore!"
 		"tech_giant":
-			return "Fase 4 Tech Giant (%d/3 Dipartimenti · %d 🧪 SP): gestisci Campus, Poste Nord EV, Pizzeria d'Asporto & Rotta Grano Drone!" % [unlocked_departments.size(), science_points]
+			base_txt = "Fase 4 Tech Giant (%d/3 Dipartimenti · %d 🧪 SP): gestisci Campus, Poste Nord EV, Pizzeria d'Asporto & Rotta Grano Drone!" % [unlocked_departments.size(), science_points]
 		_:
 			return ""
+	if drone_built:
+		var sub_g: String = get_persistent_sub_objective_guidance()
+		if sub_g != "":
+			return base_txt + "\n" + sub_g
+	return base_txt
+
+func set_tracked_sub_project(proj_id: String) -> void:
+	if proj_id == "" or TIMED_PROJECTS.has(proj_id):
+		tracked_sub_project = proj_id
+		if is_instance_valid(EventBus):
+			EventBus.tech_ops_updated.emit()
+
+func get_active_sub_project_id() -> String:
+	if tracked_sub_project != "" and TIMED_PROJECTS.has(tracked_sub_project):
+		if not is_timed_project_completed(tracked_sub_project) and not is_timed_project_active(tracked_sub_project):
+			return tracked_sub_project
+	if not drone_built:
+		return ""
+	if not wheat_harvester_built and not is_timed_project_active("proj_harvester"):
+		return "proj_harvester"
+	if wheat_harvester_built and not drone_wheat_route_built and not is_timed_project_active("proj_drone_wheat"):
+		return "proj_drone_wheat"
+	if takeaway_owned and not takeaway_app_done and not is_timed_project_active("proj_takeaway_app"):
+		return "proj_takeaway_app"
+	if not drone_heavy_upgraded and not is_timed_project_active("proj_drone_heavy"):
+		return "proj_drone_heavy"
+	return ""
+
+func get_missing_parts_for_project(proj_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not TIMED_PROJECTS.has(proj_id):
+		return out
+	var pdef: Dictionary = TIMED_PROJECTS[proj_id]
+	var req_arr: Array = pdef.get("req_parts", [])
+	for rp in req_arr:
+		var rps: String = str(rp)
+		if not has_part(rps) and FIELD_PARTS.has(rps):
+			var fp: Dictionary = FIELD_PARTS[rps]
+			out.append(fp.duplicate())
+	return out
+
+func get_active_parts_checklist() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	if not drone_built:
+		return rows
+	var order: Array[String] = ["proj_harvester", "proj_drone_wheat", "proj_takeaway_app", "proj_drone_heavy", "proj_robot_turbo"]
+	if tracked_sub_project != "" and (tracked_sub_project in order):
+		order.erase(tracked_sub_project)
+		order.insert(0, tracked_sub_project)
+	for pid in order:
+		if is_timed_project_completed(pid):
+			continue
+		var pdef: Dictionary = TIMED_PROJECTS.get(pid, {})
+		var ptitle: String = str(pdef.get("title", pid))
+		var req_arr: Array = pdef.get("req_parts", [])
+		for rp in req_arr:
+			var rps: String = str(rp)
+			if not FIELD_PARTS.has(rps):
+				continue
+			var fp: Dictionary = FIELD_PARTS[rps]
+			var got: bool = has_part(rps)
+			rows.append({
+				"proj_id": pid,
+				"proj_title": ptitle,
+				"part_id": rps,
+				"part_title": str(fp.get("title", rps)),
+				"npc": str(fp.get("npc", "Torino")),
+				"poi": str(fp.get("poi", "studio")),
+				"collected": got
+			})
+	return rows
+
+func get_persistent_sub_objective_guidance(proj_override: String = "") -> String:
+	if not drone_built:
+		return ""
+	var pid: String = proj_override if proj_override != "" else get_active_sub_project_id()
+	if pid != "" and TIMED_PROJECTS.has(pid):
+		var pdef: Dictionary = TIMED_PROJECTS[pid]
+		var ptitle: String = str(pdef.get("title", pid))
+		var missing: Array[Dictionary] = get_missing_parts_for_project(pid)
+		if not missing.is_empty():
+			var who_list: Array[String] = []
+			for mp in missing:
+				who_list.append("passa da %s per «%s»" % [str(mp.get("npc", "")), str(mp.get("title", ""))])
+			return "🔧 %s — DA CHI PASSARE: %s." % [ptitle, "; ".join(who_list)]
+		if pid == "proj_drone_wheat":
+			if not wheat_harvester_built:
+				return "🔧 %s — Completa prima la Trebbiatrice Grano al Campo Grano OGR." % ptitle
+			if not is_drone_held():
+				return "🔧 %s — Ricambio pronto ✔! Premi [3] per prendere il Drone in mano e vai alla Piazzola Trebbiatrice (Campo Grano OGR)." % ptitle
+			return "🔧 %s — Drone in mano ✔ e Ricambio pronto ✔! Premi [E] sulla Piazzola Trebbiatrice al Campo Grano OGR." % ptitle
+		return "🔧 %s — Pezzi speciali ritirati ✔! Avvia il cantiere sul posto (€ %.0f · %d 🔬 RC)." % [ptitle, float(pdef.get("cost_eur", 0.0)), int(pdef.get("cost_rc", 0))]
+	if not are_all_ogr_pavilions_unlocked():
+		var p_ok: String = "✔" if takeaway_owned else "Manca Pizzeria €20k"
+		return "🏛 Sblocco 4 Padiglioni OGR: Pizzeria d'Asporto (%s) + Skill Rettorato Campus (%d/3 sbloccate)." % [p_ok, campus_networking_unlocked.size()]
+	if not is_ogr_project_unlocked("ogr_proj_auto"):
+		return "🏛 4 Padiglioni OGR Aperti! Entra nel POD 02 alle OGR e sblocca 'Auto a Guida Autonoma' (€ 50.000) per aprire Galleria & Bus verso Mappa 2 (Città)!"
+	return "🏙 Galleria & Bus Mappa 2 (Città) Aperti! Esplora Alloggio, Ufficio con Ascensore, Garage Auto Autonoma, Pizzeria, CM Trap e Scooter (€ 15.000)!"
 
 # ==============================================================================
 # MATERIALI, RACCOLTA FISICA E CONSEGNA (VENDITA € / CREDITI RICERCA 🔬 RC)
@@ -2417,7 +2569,7 @@ func buy_or_toggle_vehicle(vehicle_id: String) -> bool:
 		EventBus.notification_posted.emit("Mobilità Urbana", "Sei sceso dal mezzo: ti muovi ora a piedi.", "info")
 	else:
 		active_vehicle = vehicle_id
-		if active_vehicle == "bike":
+		if active_vehicle in ["bike", "scooter"]:
 			pickaxe_equipped = false
 		EventBus.notification_posted.emit(
 			"Mezzo Attivo: " + str(def["name"]),
@@ -2437,6 +2589,8 @@ func get_vehicle_speed_mult() -> float:
 func get_vehicle_sprint_drain_mult() -> float:
 	if active_vehicle == "bike":
 		return 0.65
+	if active_vehicle == "scooter":
+		return 0.30
 	if active_vehicle == "company_ev":
 		return 0.35
 	return 1.0
@@ -2450,6 +2604,15 @@ func fast_travel_to_bus_stop(stop_id: String) -> bool:
 		norm_id = "bus_" + norm_id.substr(5)
 	if not BUS_STOPS.has(norm_id):
 		return false
+	if norm_id == "bus_citta" and not is_map2_unlocked():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		EventBus.notification_posted.emit(
+			"Linea GTT Città Bloccata",
+			"Sblocca prima il Progetto Auto a Guida Autonoma (€ 50.000) nel POD 02 delle OGR Tech Hub!",
+			"warning"
+		)
+		return false
 	var stop: Dictionary = BUS_STOPS[norm_id]
 	if not has_vehicle("bus_pass"):
 		var ticket_cost := 2.00
@@ -2458,6 +2621,7 @@ func fast_travel_to_bus_stop(stop_id: String) -> bool:
 			EventBus.notification_posted.emit("Biglietto GTT (€ 2,00)", "Fondi insufficienti per la corsa urbana GTT (€ 2,00).", "warning")
 			return false
 		EconomyManager.spend(ticket_cost, "Biglietto Corsa Singola GTT -> " + str(stop["name"]))
+	current_map_id = 2 if norm_id == "bus_citta" else 1
 	if is_instance_valid(GameManager.player_node):
 		GameManager.player_node.global_position = stop["pos"]
 	SoundManager.play_ui_success()
@@ -2470,6 +2634,117 @@ func fast_travel_to_bus_stop(stop_id: String) -> bool:
 
 func travel_by_bus(stop_id: String) -> bool:
 	return fast_travel_to_bus_stop(stop_id)
+
+func are_all_ogr_pavilions_unlocked() -> bool:
+	return takeaway_owned and campus_networking_unlocked.size() >= 3
+
+func is_ogr_project_unlocked(proj_id: String) -> bool:
+	return proj_id in unlocked_ogr_projects
+
+func is_map2_unlocked() -> bool:
+	return is_ogr_project_unlocked("ogr_proj_auto")
+
+func can_unlock_ogr_project(proj_id: String) -> Dictionary:
+	if not OGR_PAVILION_PROJECTS.has(proj_id):
+		return {"allowed": false, "reason": "Progetto OGR sconosciuto."}
+	if is_ogr_project_unlocked(proj_id):
+		return {"allowed": false, "reason": "Progetto già sbloccato!"}
+	if not are_all_ogr_pavilions_unlocked():
+		return {
+			"allowed": false,
+			"reason": "Sblocca prima la Pizzeria d'Asporto Oltre-Po (€ 20.000) e tutte e 3 le Skill del Rettorato Campus Einaudi (%d/3)!" % campus_networking_unlocked.size()
+		}
+	var pdef: Dictionary = OGR_PAVILION_PROJECTS[proj_id]
+	var cost: float = float(pdef.get("cost_eur", 50000.0))
+	if not EconomyManager.can_afford(cost):
+		return {"allowed": false, "reason": "Fondi insufficienti: servono € %0.0f per entrare in «%s»." % [cost, str(pdef["title"])]}
+	return {"allowed": true, "reason": ""}
+
+func unlock_ogr_project(proj_id: String) -> bool:
+	var chk: Dictionary = can_unlock_ogr_project(proj_id)
+	if not bool(chk.get("allowed", false)):
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit("Accesso Padiglione OGR", str(chk.get("reason", "")), "warning")
+		return false
+	var pdef: Dictionary = OGR_PAVILION_PROJECTS[proj_id]
+	var cost: float = float(pdef.get("cost_eur", 50000.0))
+	if not EconomyManager.spend(cost, "Ingresso Padiglione OGR: " + str(pdef["title"])):
+		return false
+	unlocked_ogr_projects.append(proj_id)
+	if proj_id == "ogr_proj_auto":
+		GameManager.reputation_points += 40
+	elif proj_id == "ogr_proj_robot_warehouse":
+		GameManager.reputation_points += 65
+	elif proj_id == "ogr_proj_aerospace":
+		GameManager.reputation_points += 120
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		if proj_id == "ogr_proj_auto":
+			EventBus.notification_posted.emit(
+				"🚘 Auto a Guida Autonoma & Mappa 2 Sbloccate!",
+				"Hai sbloccato il POD 02 (€ 50.000)! La Galleria del Moncenisio e la Fermata GTT verso la Città Direzionale (Mappa 2) sono ora aperte!",
+				"success"
+			)
+		else:
+			EventBus.notification_posted.emit(
+				"🏛 Progetto OGR Sbloccato!",
+				"Hai acquisito l'accesso a «%s» (€ %.0f)!" % [str(pdef["title"]), cost],
+				"success"
+			)
+	SaveManager.request_auto_save()
+	return true
+
+func travel_to_map2(via: String = "tunnel") -> bool:
+	if not is_map2_unlocked():
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_error()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"Galleria Chiusa",
+				"Acquista prima il Progetto Auto a Guida Autonoma (€ 50.000) nel POD 02 delle OGR Tech Hub!",
+				"warning"
+			)
+		return false
+	current_map_id = 2
+	if is_instance_valid(GameManager.player_node):
+		if via == "bus":
+			GameManager.player_node.global_position = BUS_STOPS["bus_citta"]["pos"]
+		else:
+			GameManager.player_node.global_position = CITY_ORIGIN + Vector3(0.0, 0.25, -36.5)
+			GameManager.player_node.rotation.y = PI
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🏙 Mappa 2 · Città Direzionale",
+			"Benvenuto nella Città! Visita il tuo Mini Alloggio, l'Ufficio con Ascensore, il Garage Auto Autonoma, Pizzeria, CM Trap e lo Scooter (€ 15.000).",
+			"success"
+		)
+	return true
+
+func travel_to_map1(via: String = "tunnel") -> bool:
+	current_map_id = 1
+	if is_instance_valid(GameManager.player_node):
+		if via == "bus":
+			GameManager.player_node.global_position = BUS_STOPS["bus_sancarlo"]["pos"]
+		else:
+			GameManager.player_node.global_position = Vector3(51.0, 0.25, -48.5)
+			GameManager.player_node.rotation.y = PI
+	if is_instance_valid(SoundManager):
+		SoundManager.play_ui_success()
+	if is_instance_valid(EventBus):
+		EventBus.tech_ops_updated.emit()
+		EventBus.notification_posted.emit(
+			"🏔 Rientro a Torino Borgo (Mappa 1)",
+			"Sei tornato a Torino attraverso la Galleria del Moncenisio.",
+			"info"
+		)
+	return true
 
 # ==============================================================================
 # SIMULAZIONE NEL TEMPO & DURANTE IL SONNO
@@ -3568,11 +3843,14 @@ func can_start_timed_project(proj_id: String) -> Dictionary:
 	return {"allowed": true, "reason": ""}
 
 func start_timed_project(proj_id: String) -> bool:
+	if TIMED_PROJECTS.has(proj_id) and not is_timed_project_completed(proj_id):
+		tracked_sub_project = proj_id
 	var chk := can_start_timed_project(proj_id)
 	if not bool(chk.get("allowed", false)):
 		if is_instance_valid(SoundManager):
 			SoundManager.play_ui_error()
 		if is_instance_valid(EventBus):
+			EventBus.tech_ops_updated.emit()
 			EventBus.notification_posted.emit("Cantiere Non Avviabile", str(chk.get("reason", "")), "warning")
 		return false
 
@@ -3634,6 +3912,8 @@ func _complete_timed_project(proj_id: String) -> void:
 	active_timed_jobs.erase(proj_id)
 	if not (proj_id in completed_timed_jobs):
 		completed_timed_jobs.append(proj_id)
+	if tracked_sub_project == proj_id:
+		tracked_sub_project = ""
 
 	var title := str(job.get("title", TIMED_PROJECTS.get(proj_id, {}).get("title", proj_id)))
 	match proj_id:
@@ -4687,6 +4967,9 @@ func _reset_v21_state() -> void:
 	active_poste_parcel.clear()
 	completed_poste_parcels = 0
 	_last_chapter_idx = 0
+	unlocked_ogr_projects.clear()
+	tracked_sub_project = ""
+	current_map_id = 1
 
 func _reset_v19_state() -> void:
 	conveyor_total_collected = 0
@@ -4793,7 +5076,10 @@ func serialize() -> Dictionary:
 		"installed_phone_apps": installed_phone_apps.duplicate(),
 		"phone_messages": phone_messages.duplicate(true),
 		"triggered_story_sms": triggered_story_sms.duplicate(),
-		"completed_poste_parcels": completed_poste_parcels
+		"completed_poste_parcels": completed_poste_parcels,
+		"unlocked_ogr_projects": unlocked_ogr_projects.duplicate(),
+		"tracked_sub_project": tracked_sub_project,
+		"current_map_id": current_map_id
 	}
 
 func deserialize(data: Dictionary) -> void:
@@ -4989,6 +5275,15 @@ func deserialize(data: Dictionary) -> void:
 				triggered_story_sms.append(sids)
 
 	completed_poste_parcels = maxi(0, int(data.get("completed_poste_parcels", 0)))
+	unlocked_ogr_projects.clear()
+	var uop = data.get("unlocked_ogr_projects", [])
+	if uop is Array:
+		for pid in uop:
+			var pids := str(pid)
+			if OGR_PAVILION_PROJECTS.has(pids) and not (pids in unlocked_ogr_projects):
+				unlocked_ogr_projects.append(pids)
+	tracked_sub_project = str(data.get("tracked_sub_project", ""))
+	current_map_id = clampi(int(data.get("current_map_id", 1)), 1, 2)
 	if phone_messages.is_empty():
 		evaluate_story_sms(false)
 

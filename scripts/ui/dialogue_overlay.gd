@@ -230,6 +230,10 @@ func _on_choice_clicked(action: String) -> void:
 			_close_dialogue()
 			if is_instance_valid(TechOpsManager):
 				TechOpsManager.fast_travel_to_bus_stop("bus_campus")
+		"bus_travel_bus_citta":
+			_close_dialogue()
+			if is_instance_valid(TechOpsManager):
+				TechOpsManager.fast_travel_to_bus_stop("bus_citta")
 		"poste_van_advance":
 			_close_dialogue()
 			if is_instance_valid(TechOpsManager):
@@ -278,6 +282,12 @@ func _on_choice_clicked(action: String) -> void:
 				TechOpsManager.place_billboard(act_s.substr("billboard_place_".length()))
 			elif act_s.begins_with("timed_proj_") and is_instance_valid(TechOpsManager):
 				TechOpsManager.start_timed_project(act_s.substr("timed_proj_".length()))
+			elif act_s.begins_with("unlock_ogr_proj_") and is_instance_valid(TechOpsManager):
+				TechOpsManager.unlock_ogr_project(act_s.substr("unlock_ogr_proj_".length()))
+			elif act_s == "travel_map2_tunnel" and is_instance_valid(TechOpsManager):
+				TechOpsManager.travel_to_map2("tunnel")
+			elif act_s == "travel_map1_tunnel" and is_instance_valid(TechOpsManager):
+				TechOpsManager.travel_to_map1("tunnel")
 			_close_dialogue()
 
 

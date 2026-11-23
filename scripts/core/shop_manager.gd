@@ -84,6 +84,27 @@ const SHOPS: Dictionary = {
 			{"id": "torrefazione_coldbrew", "name": "Cold Brew da Viaggio (Zaino)", "price": 4.20, "hunger": 5.0, "energy": 44.0, "portable": true},
 			{"id": "torrefazione_biscotti", "name": "Biscotti Artigianali al Caffè", "price": 2.80, "hunger": 22.0, "energy": 14.0, "portable": true}
 		]
+	},
+	"pizzeria_citta": {
+		"title": "Pizzeria Metropolitana · Città",
+		"subtitle": "Forno a legna nel cuore dei grattacieli della Città Direzionale",
+		"items": [
+			{"id": "citta_trancio_bufala", "name": "Trancio Margherita DOP", "price": 4.50, "hunger": 42.0, "energy": 8.0, "portable": true},
+			{"id": "citta_pizza_gourmet", "name": "Pizza Gourmet Grattacielo", "price": 10.00, "hunger": 82.0, "energy": 14.0, "portable": true},
+			{"id": "citta_calzone", "name": "Calzone Ripieno al Forno", "price": 8.50, "hunger": 68.0, "energy": 10.0, "portable": true},
+			{"id": "citta_bibita", "name": "Bibita Artigianale Ghiacciata", "price": 2.50, "hunger": 5.0, "energy": 18.0, "portable": true}
+		]
+	},
+	"cm_trap": {
+		"title": "CM Trap · Burger & Fast Food",
+		"subtitle": "I leggendari burger e menu croccanti della metropoli (24h)",
+		"items": [
+			{"id": "cm_crispy_burger", "name": "Crispy Trap Burger", "price": 5.90, "hunger": 48.0, "energy": 12.0, "portable": true},
+			{"id": "cm_double_trap_menu", "name": "Menu Doppio CM Trap XXL", "price": 11.50, "hunger": 88.0, "energy": 24.0, "portable": true},
+			{"id": "cm_trap_fries", "name": "Patatine Croccanti CM Trap", "price": 3.20, "hunger": 26.0, "energy": 8.0, "portable": true},
+			{"id": "cm_trap_nuggets", "name": "Box 9 Trap Nuggets", "price": 5.20, "hunger": 40.0, "energy": 10.0, "portable": true},
+			{"id": "cm_trap_shake", "name": "Trap Shake Cioccolato & Caffè", "price": 3.80, "hunger": 14.0, "energy": 35.0, "portable": true}
+		]
 	}
 }
 
@@ -126,6 +147,8 @@ const SHOP_HOURS: Dictionary = {
 	"edicola": {"open": 6, "close": 21},
 	"torrefazione": {"open": 6, "close": 20},
 	"elettronica_componenti": {"open": 8, "close": 21},
+	"pizzeria_citta": {"open": 0, "close": 24},
+	"cm_trap": {"open": 0, "close": 24},
 	"fridge": {"open": 0, "close": 24}
 }
 

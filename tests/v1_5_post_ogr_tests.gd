@@ -51,6 +51,7 @@ func _ready() -> void:
 	await _test_suite_11_v20_night_campus_phone_tunnel(main_inst)
 	await _test_suite_12_v21_lighting_takeaway_wheat_staff(main_inst)
 	await _test_suite_13_v22_ux_progression_store_economy(main_inst)
+	await _test_suite_14_v23_ogr_pavilions_city_map2_scooter_pedestrians(main_inst)
 
 	print("======================================================================")
 	print("  ✔ PASSED: %d" % passed)
@@ -1484,5 +1485,182 @@ func _test_suite_13_v22_ux_progression_store_economy(main_inst: Node) -> void:
 	TechOpsManager.deserialize(saved_v22)
 	_assert(TechOpsManager.is_phone_app_installed("bank") and TechOpsManager.completed_poste_parcels == 1 and TechOpsManager.phone_messages.size() >= 1,
 		"Save/Load round-trip preserves installed Store apps, Poste parcel runs & SMS history")
+
+
+func _test_suite_14_v23_ogr_pavilions_city_map2_scooter_pedestrians(main_inst: Node) -> void:
+	print("\n--- SUITE 14: v2.3.0 Persistent Part Guidance, 4 OGR Pavilions (€50k/€100k/€500k), Galleria/Bus Map 2 Città, 5 Interiors, Scooter €15k & 90% Elegant Randomized Pedestrians ---")
+	TechOpsManager.reset()
+	GameManager.start_new_game()
+	_unlock_ogr_for_testing()
+	TechOpsManager.ogr_tech_mission_started = true
+	TechOpsManager.robots[1]["built"] = true
+	TechOpsManager.drone_built = true
+	TechOpsManager.drone_assembly_step = 7
+	EconomyManager.balance = 900000.0
+	await get_tree().process_frame
+
+	var city_life := main_inst.find_child("CityLifeManager", true, false)
+	var player := (GameManager.player_node if is_instance_valid(GameManager.player_node) else main_inst.find_child("PlayerCharacter", true, false)) as CharacterBody3D
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state if (player and player.get_world_3d()) else null
+
+	# 1. Persistent Clarity for Post-Drone Sub-Objectives & Missing NPC Parts ("DA CHI PASSARE")
+	TechOpsManager.wheat_harvester_built = true
+	TechOpsManager.drone_wheat_route_built = false
+	TechOpsManager.collected_parts.clear()
+	TechOpsManager.start_timed_project("proj_drone_wheat")
+	var obj_wheat_drone: String = TechOpsManager.get_post_ogr_objective_text()
+	var sub_wheat_drone: String = TechOpsManager.get_persistent_sub_objective_guidance()
+	var parts_chk: Array[Dictionary] = TechOpsManager.get_active_parts_checklist()
+	_assert(TechOpsManager.tracked_sub_project == "proj_drone_wheat" and ("DA CHI PASSARE" in obj_wheat_drone) and ("Bellini" in sub_wheat_drone) and not parts_chk.is_empty(),
+		"Persistent HUD/Phone sub-objective keeps showing exact NPC ('Ing. Bellini') for Rotta Drone Farina->Pizzeria (%s)" % sub_wheat_drone)
+
+	var phone_ui := main_inst.find_child("PhoneUI", true, false) as PhoneUI
+	if phone_ui:
+		phone_ui.open_page("objectives")
+
+	# 2. Unlock All 4 OGR Pavilions after Takeaway Pizzeria + 3 University Skills
+	if city_life and city_life.has_method("_sync_v21_world_entities"):
+		city_life.call("_sync_v21_world_entities")
+	await get_tree().physics_frame
+	_assert(not TechOpsManager.are_all_ogr_pavilions_unlocked(), "4 OGR Pavilions remain locked before owning Pizzeria + 3 Uni skills")
+	_assert(not TechOpsManager.unlock_ogr_project("ogr_proj_auto"), "Cannot purchase €50k Auto project while OGR Pavilions are locked")
+
+	TechOpsManager.buy_takeaway_pizzeria()
+	TechOpsManager.uni_connections = 5
+	TechOpsManager.science_points = 250
+	_assert(TechOpsManager.unlock_campus_networking("net_borsisti") and TechOpsManager.unlock_campus_networking("net_spinoff") and TechOpsManager.unlock_campus_networking("net_pnrr"),
+		"All 3 Campus University networking skills unlocked (3/3)")
+	_assert(TechOpsManager.are_all_ogr_pavilions_unlocked(), "Owning Takeaway Pizzeria + 3 Uni skills unlocks all 4 OGR Pavilions!")
+
+	if city_life and city_life.has_method("_sync_v21_world_entities"):
+		city_life.call("_sync_v21_world_entities")
+	await get_tree().physics_frame
+
+	if space:
+		var hit_pod2_open := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(104.05, 1.0, -2.2), Vector3(104.05, 1.0, -5.0), 1))
+		var hit_pod3_open := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(112.45, 1.0, -2.2), Vector3(112.45, 1.0, -5.0), 1))
+		var hit_pod4_open := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(116.65, 1.0, 7.2), Vector3(116.65, 1.0, 10.6), 1))
+		_assert(hit_pod2_open.is_empty() and hit_pod3_open.is_empty() and hit_pod4_open.is_empty(),
+			"All 4 OGR Pavilions (BAY 01, POD 02, POD 03, POD 04) are physically open and walkable")
+
+	# 3. 3 High-Ticket OGR Pavilion Projects (€50k Auto, €100k Robot, €500k Aerospace) & Galleria + Bus Map 2 Unlock
+	_assert(not TechOpsManager.is_map2_unlocked() and not TechOpsManager.fast_travel_to_bus_stop("bus_citta"),
+		"Galleria & Bus Stop to Map 2 Città locked before purchasing €50k Auto project")
+
+	EconomyManager.balance = 800000.0
+	var bal_p0 := EconomyManager.balance
+	_assert(TechOpsManager.unlock_ogr_project("ogr_proj_auto") and is_equal_approx(bal_p0 - EconomyManager.balance, 50000.0),
+		"POD 02 'Progetto Auto a Guida Autonoma' unlocked for exact € 50.000 entry cost")
+	_assert(TechOpsManager.is_map2_unlocked(), "Purchasing €50k Auto project unlocks Galleria del Moncenisio & Bus to Map 2")
+
+	var bal_p1 := EconomyManager.balance
+	_assert(TechOpsManager.unlock_ogr_project("ogr_proj_robot_warehouse") and is_equal_approx(bal_p1 - EconomyManager.balance, 100000.0),
+		"POD 03 'Progetto Robot da Magazzino' unlocked for exact € 100.000 entry cost")
+	var bal_p2 := EconomyManager.balance
+	_assert(TechOpsManager.unlock_ogr_project("ogr_proj_aerospace") and is_equal_approx(bal_p2 - EconomyManager.balance, 500000.0),
+		"POD 04 'Progetto Aerospace' unlocked for exact € 500.000 entry cost")
+
+	if city_life and city_life.has_method("_sync_v21_world_entities"):
+		city_life.call("_sync_v21_world_entities")
+	await get_tree().physics_frame
+
+	if space:
+		var hit_tunnel_open := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(51.0, 1.0, -50.0), Vector3(51.0, 1.0, -56.5), 1))
+		_assert(hit_tunnel_open.is_empty(), "Galleria del Moncenisio Zona 2 barrier physically opens after €50k Auto project unlock")
+
+	# Travel to Map 2 via Galleria Tunnel & GTT Bus Stop
+	_assert(TechOpsManager.travel_to_map2("tunnel") and TechOpsManager.current_map_id == 2 and player.global_position.distance_to(TechOpsManager.CITY_ORIGIN) < 60.0,
+		"Galleria Tunnel teleports player to Map 2 Città Direzionale (%s)" % str(player.global_position))
+	_assert(TechOpsManager.fast_travel_to_bus_stop("bus_citta") and player.global_position.distance_to(TechOpsManager.BUS_STOPS["bus_citta"]["pos"]) < 2.0,
+		"GTT Bus Stop 'bus_citta' fast-travels player to Città Direzionale")
+
+	# 4. Map 2 ("Città Direzionale") 5 Walkable Interiors, Elevator -> Panoramic Glass Office, Garage -> Street Autonomous Car, Food & Sleep
+	var co: Vector3 = TechOpsManager.CITY_ORIGIN
+	var city_root := main_inst.find_child("CityMap2Root", true, false) as Node3D
+	var elev_down := main_inst.find_child("CityOfficeElevator_Down", true, false) as Node3D
+	var elev_up := main_inst.find_child("CityOfficeElevator_Up", true, false) as Node3D
+	var off_term := main_inst.find_child("CityOfficeDeskTerminal", true, false) as Node3D
+	var gar_term := main_inst.find_child("CityGarageTerminal", true, false) as Node3D
+	var piz_shop := main_inst.find_child("CityPizzeriaShop", true, false) as Node3D
+	var cm_shop := main_inst.find_child("CMTrapShop", true, false) as Node3D
+	var apt_bed := main_inst.find_child("CityApartmentBed", true, false) as Node3D
+	var auto_car := main_inst.find_child("AutonomousCityCar", true, false) as Node3D
+	_assert(city_root != null and elev_down != null and elev_up != null and off_term != null and gar_term != null and piz_shop != null and cm_shop != null and apt_bed != null and auto_car != null,
+		"Map 2 Città Direzionale spawns Office+Elevator, Garage+AutonomousCar, Pizzeria, CM Trap & Mini Alloggio")
+
+	if space:
+		var hit_lobby := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(-5.0, 1.0, -14.0), co + Vector3(-13.5, 1.0, -14.0), 1))
+		var hit_garage_ramp := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(-2.1, 1.0, -26.5), co + Vector3(-13.0, 1.0, -26.5), 1))
+		var hit_piz_door := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(6.5, 1.0, -13.0), co + Vector3(13.0, 1.0, -13.0), 1))
+		var hit_cm_door := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(6.5, 1.0, 13.0), co + Vector3(13.0, 1.0, 13.0), 1))
+		var hit_apt_door := space.intersect_ray(PhysicsRayQueryParameters3D.create(co + Vector3(22.0, 1.0, -13.0), co + Vector3(27.5, 1.0, -13.0), 1))
+		_assert(hit_lobby.is_empty() and hit_garage_ramp.is_empty() and hit_piz_door.is_empty() and hit_cm_door.is_empty() and hit_apt_door.is_empty(),
+			"All 5 Map 2 doorways (Office Lobby, Garage->Road Ramp, Pizzeria, CM Trap, Mini Alloggio) are 100% open & walkable")
+
+	# Test Elevator up to Panoramic Glass Office and back down
+	if elev_down and elev_down.has_method("_on_interact"):
+		elev_down.call("_on_interact", player)
+	_assert(player.global_position.y > 8.0 and player.global_position.distance_to(co + Vector3(-16.2, 8.28, -14.0)) < 1.5,
+		"CityOfficeElevator_Down takes player up to Upper-Floor Panoramic Glass Office (Y=%.2f)" % player.global_position.y)
+	if elev_up and elev_up.has_method("_on_interact"):
+		elev_up.call("_on_interact", player)
+	_assert(player.global_position.y < 1.0, "CityOfficeElevator_Up returns player to ground floor lobby")
+
+	# Test Pizzeria Città & CM Trap food purchasing + Mini Alloggio bed sleep
+	NeedsManager.set_hunger(25.0)
+	NeedsManager.set_energy(30.0)
+	_assert(ShopManager.buy("pizzeria_citta", "citta_pizza_gourmet") and NeedsManager.get_hunger() > 80.0,
+		"Buying Pizza Gourmet in Map 2 Pizzeria Città restores hunger")
+	NeedsManager.set_hunger(20.0)
+	_assert(ShopManager.buy("cm_trap", "cm_double_trap_menu") and NeedsManager.get_hunger() > 80.0,
+		"Buying Menu Doppio XXL in Map 2 CM Trap (Finto Mc) restores hunger & energy")
+	NeedsManager.set_energy(20.0)
+	if apt_bed and apt_bed.has_method("_on_interact"):
+		apt_bed.call("_on_interact", player)
+	_assert(is_equal_approx(NeedsManager.get_energy(), 100.0), "Sleeping in Map 2 Mini Alloggio bed restores energy to 100%")
+
+	# 5. Purchasable Scooter in Map 2 (€ 15.000, Faster than Bicycle)
+	var sc_station := main_inst.find_child("ScooterStation_City", true, false) as Node3D
+	var bike_mult := float(TechOpsManager.VEHICLES["bike"]["speed_mult"])
+	var scooter_mult := float(TechOpsManager.VEHICLES["scooter"]["speed_mult"])
+	var bal_pre_sc := EconomyManager.balance
+	_assert(sc_station != null and TechOpsManager.buy_or_toggle_vehicle("scooter") and is_equal_approx(bal_pre_sc - EconomyManager.balance, 15000.0),
+		"Scooter Elettrico GT purchased in Map 2 for exact € 15.000")
+	_assert(TechOpsManager.active_vehicle == "scooter" and scooter_mult > bike_mult and TechOpsManager.get_vehicle_speed_mult() > bike_mult,
+		"Scooter speed multiplier (%.2fx) is faster than Bicycle (%.2fx)" % [scooter_mult, bike_mult])
+
+	# 6. Autonomous Car Movement, 90% Elegant City Pedestrians & Dynamic Time/Day Randomization in Both Maps
+	var auto_pos0 := auto_car.position
+	if city_life:
+		for _step in range(15):
+			city_life.call("_process", 0.08)
+	_assert(auto_car.position.distance_to(auto_pos0) > 0.5,
+		"Autonomous Car exits Garage and drives along Map 2 city road network (d=%.2fm)" % auto_car.position.distance_to(auto_pos0))
+
+	var eleg_ratio: float = float(city_life.call("get_city_elegant_pedestrian_ratio")) if city_life else 0.0
+	_assert(eleg_ratio >= 0.90,
+		"Map 2 Città pedestrians are >= 90%% dressed in elegant formal attire (ratio=%.0f%%)" % (eleg_ratio * 100.0))
+
+	if city_life and city_life.has_method("update_pedestrians_by_time"):
+		city_life.call("update_pedestrians_by_time", 1, 9)
+		var sig_m1_t1: Array = city_life.call("get_pedestrian_style_signatures", 1)
+		var sig_m2_t1: Array = city_life.call("get_pedestrian_style_signatures", 2)
+		city_life.call("update_pedestrians_by_time", 2, 17)
+		var sig_m1_t2: Array = city_life.call("get_pedestrian_style_signatures", 1)
+		var sig_m2_t2: Array = city_life.call("get_pedestrian_style_signatures", 2)
+		var eleg_after: float = float(city_life.call("get_city_elegant_pedestrian_ratio"))
+		_assert(sig_m1_t1 != sig_m1_t2 and sig_m2_t1 != sig_m2_t2 and eleg_after >= 0.90,
+			"Pedestrians in BOTH Map 1 and Map 2 change outfits, speeds & routes dynamically by hour/day while keeping 90% elegant in City")
+
+	# 7. Save/Load Round-Trip for v2.3
+	var saved_v23 := TechOpsManager.serialize()
+	TechOpsManager.reset()
+	_assert(TechOpsManager.unlocked_ogr_projects.is_empty() and not TechOpsManager.has_vehicle("scooter"),
+		"TechOpsManager.reset() clears v2.3 OGR projects & Scooter")
+	TechOpsManager.deserialize(saved_v23)
+	_assert(TechOpsManager.is_ogr_project_unlocked("ogr_proj_auto") and TechOpsManager.is_ogr_project_unlocked("ogr_proj_robot_warehouse") and TechOpsManager.is_ogr_project_unlocked("ogr_proj_aerospace") and TechOpsManager.has_vehicle("scooter"),
+		"Save/Load round-trip preserves v2.3 OGR Pavilion projects (€50k/€100k/€500k), Map 2 unlock & €15k Scooter")
+	TechOpsManager.travel_to_map1("tunnel")
+
 
 

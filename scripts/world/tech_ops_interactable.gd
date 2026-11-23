@@ -342,6 +342,36 @@ func get_prompt() -> String:
 				return "📢 Cartellone Pizzeria Attivo ✔ (+5 Fama · %d giorni residui)" % rem_d
 			return "[E] 📢 Affiggi Cartellone Pizzeria d'Asporto (+5 Fama · 3 giorni · € 45)"
 
+		"ogr_pavilion_project":
+			var pdef: Dictionary = TechOpsManager.OGR_PAVILION_PROJECTS.get(node_id, {})
+			var ptitle: String = str(pdef.get("title", station_title))
+			var pcost: float = float(pdef.get("cost_eur", 50000.0))
+			if not TechOpsManager.are_all_ogr_pavilions_unlocked():
+				return "[E] 🔒 %s (Richiede Pizzeria €20k + 3/3 Skill Rettorato Uni)" % ptitle
+			if TechOpsManager.is_ogr_project_unlocked(node_id):
+				if node_id == "ogr_proj_auto":
+					return "[E] 🚘 %s ATTIVO ✔ (Galleria & Bus Città Sbloccati!)" % ptitle
+				return "[E] 🏛 %s ATTIVO ✔" % ptitle
+			return "[E] 🏛 Sblocca %s (Costo d'entrata: € %.0f)" % [ptitle, pcost]
+
+		"map_portal":
+			if node_id == "to_city":
+				if not TechOpsManager.is_map2_unlocked():
+					return "[E] 🚧 Galleria Chiusa (Sblocca Auto a Guida Autonoma €50k alle OGR)"
+				return "[E] 🛣 Attraversa Galleria del Moncenisio → Mappa 2: Città Direzionale"
+			return "[E] 🏔 Attraversa Galleria → Rientra a Torino Borgo (Mappa 1)"
+
+		"city_elevator":
+			if node_id == "up":
+				return "[E] 🛗 Prendi Ascensore → Salita all'Ufficio Panoramico (Vetrate Strada)"
+			return "[E] 🛗 Prendi Ascensore → Scendi all'Atrio Strada & Garage"
+
+		"city_garage_terminal":
+			return "[E] 🚘 Terminale Garage · Auto a Guida Autonoma (In Circolazione in Città ✔)"
+
+		"city_office_terminal":
+			return "[E] 💻 Postazione Direzionale Ufficio Città (Apri TO-OS)"
+
 	return prompt_message
 
 func _format_reqs(reqs: Dictionary) -> String:
@@ -596,6 +626,27 @@ func _on_interact(_player: Node) -> void:
 		"takeaway_billboard":
 			_open_billboard_dialogue()
 
+		"ogr_pavilion_project":
+			_open_ogr_pavilion_dialogue()
+
+		"map_portal":
+			if node_id == "to_city":
+				TechOpsManager.travel_to_map2("tunnel")
+			else:
+				TechOpsManager.travel_to_map1("tunnel")
+			_refresh_visuals()
+
+		"city_elevator":
+			_use_city_elevator()
+
+		"city_garage_terminal":
+			_open_city_garage_dialogue()
+
+		"city_office_terminal":
+			if is_instance_valid(EventBus):
+				EventBus.computer_opened.emit()
+			GameManager.change_state(GameManager.GameState.COMPUTER)
+
 func _open_processing_dialogue() -> void:
 	var lines := [
 		"Raffineria & Frantoio Miniera Alpina — Crediti di Ricerca: 🔬 %d RC | Materiali in magazzino: %d unità." % [
@@ -716,11 +767,14 @@ func _open_chiara_dialogue() -> void:
 func _open_bus_stop_dialogue() -> void:
 	var has_pass := TechOpsManager.has_vehicle("bus_pass")
 	var lines := [
-		"Rete Elettrica GTT Smart Mobility Torino — Spostamento rapido tra quartieri e Miniera Alpina.",
+		"Rete Elettrica GTT Smart Mobility Torino — Spostamento rapido tra quartieri, Miniera Alpina e Città Direzionale.",
 		"Stato titolo di viaggio: %s." % ("Abbonamento GTT Illimitato Attivo ✔" if has_pass else "Biglietto corsa singola € 2,00 (oppure acquista l'Abbonamento a € 90)")
 	]
+	var stop_ids: Array[String] = ["bus_sancarlo", "bus_valdocco", "bus_ogr", "bus_borgopo", "bus_miniera", "bus_campus"]
+	if TechOpsManager.is_map2_unlocked():
+		stop_ids.append("bus_citta")
 	var choices: Array = []
-	for sid in ["bus_sancarlo", "bus_valdocco", "bus_ogr", "bus_borgopo", "bus_miniera", "bus_campus"]:
+	for sid in stop_ids:
 		if sid == bus_stop_id:
 			continue
 		var sdef: Dictionary = TechOpsManager.BUS_STOPS[sid]
@@ -934,9 +988,11 @@ func _open_harvester_pad_dialogue() -> void:
 		)
 		return
 	if not TechOpsManager.wheat_harvester_built:
+		TechOpsManager.set_tracked_sub_project("proj_harvester")
 		var lines := [
 			"Piazzola Trebbiatrice Campo Grano OGR — Capacità campo: 100 Grano ogni 24h.",
-			"Per sviluppare l'impianto automatico (4h di cantiere) servono: 4 Alluminio, 4 Rame, 3 Circuiti, 10 RC, € 850 + Sensore Agro (da Viale OGR) + Ingranaggi Titanio (da Ing. Ferrero Miniera)."
+			"Per sviluppare l'impianto automatico (4h di cantiere) servono: 4 Alluminio, 4 Rame, 3 Circuiti, 10 RC, € 850 + Sensore Agro (da Viale OGR) + Ingranaggi Titanio (da Ing. Ferrero Miniera).",
+			TechOpsManager.get_persistent_sub_objective_guidance("proj_harvester")
 		]
 		var choices := [
 			{"text": "🔧 Avvia Cantiere Trebbiatrice Grano (4h · Metalli + RC + Ricambi + €850)", "action": "timed_proj_proj_harvester"},
@@ -945,15 +1001,17 @@ func _open_harvester_pad_dialogue() -> void:
 		EventBus.dialogue_started.emit("Progetto Trebbiatrice Automatica OGR", lines, choices)
 		return
 
+	if not TechOpsManager.drone_wheat_route_built:
+		TechOpsManager.set_tracked_sub_project("proj_drone_wheat")
 	var lines_op := [
 		"Trebbiatrice Grano OGR Operativa! Grano nel Silo: %.0f / %.0f." % [TechOpsManager.field_silo_grain, TechOpsManager.WHEAT_SILO_MAX],
-		"Rotta Aerea TO-Drone (Campo -> Pizzeria d'Asporto): %s." % ("ATTIVA ✔" if TechOpsManager.drone_wheat_route_built else "Non ancora sviluppata (ritira Centralina da Bellini e premi [E] col Drone in mano [3]!)")
+		"Rotta Aerea TO-Drone (Campo -> Pizzeria d'Asporto): %s." % ("ATTIVA ✔" if TechOpsManager.drone_wheat_route_built else TechOpsManager.get_persistent_sub_objective_guidance("proj_drone_wheat"))
 	]
 	var ch_op: Array = []
 	if TechOpsManager.field_silo_grain >= 1.0 and TechOpsManager.carried_grain < TechOpsManager.CARRIED_GRAIN_MAX:
 		ch_op.append({"text": "🌾 Preleva Farina dal Silo nello zaino", "action": "wheat_collect_silo"})
-	if TechOpsManager.is_drone_held() and not TechOpsManager.drone_wheat_route_built:
-		ch_op.append({"text": "🚁 Avvia Rotta Aerea Drone -> Pizzeria (3h · Centralina Bellini + 2 Compositi + 10 RC + €600)", "action": "timed_proj_proj_drone_wheat"})
+	if not TechOpsManager.drone_wheat_route_built:
+		ch_op.append({"text": "🚁 Avvia Rotta Aerea Drone -> Pizzeria (3h · Centralina Bellini + Drone [3] + 2 Compositi + 10 RC + €600)", "action": "timed_proj_proj_drone_wheat"})
 	ch_op.append({"text": "Chiudi", "action": "close"})
 	EventBus.dialogue_started.emit("Silo & Logistica Campo Grano OGR", lines_op, ch_op)
 
@@ -1032,6 +1090,68 @@ func _open_billboard_dialogue() -> void:
 		]
 	)
 
+func _open_ogr_pavilion_dialogue() -> void:
+	var pdef: Dictionary = TechOpsManager.OGR_PAVILION_PROJECTS.get(node_id, {})
+	var ptitle: String = str(pdef.get("title", station_title))
+	var pcost: float = float(pdef.get("cost_eur", 50000.0))
+	var pdesc: String = str(pdef.get("desc", ""))
+	if not TechOpsManager.are_all_ogr_pavilions_unlocked():
+		EventBus.dialogue_started.emit(
+			ptitle,
+			[
+				"Questo Padiglione Speciale OGR si sblocca dopo aver acquistato la Pizzeria d'Asporto Oltre-Po (€ 20.000) e aver sbloccato tutte e 3 le Skill del Rettorato al Campus Universitario Einaudi (%d/3 attive)!" % TechOpsManager.campus_networking_unlocked.size()
+			],
+			[{"text": "Tornerò appena completati i requisiti!", "action": "close"}]
+		)
+		return
+	var unlocked: bool = TechOpsManager.is_ogr_project_unlocked(node_id)
+	var lines := [
+		"%s — Costo d'entrata: € %.0f | Stato: %s." % [ptitle, pcost, ("SBLOCCATO & ATTIVO ✔" if unlocked else "DISPONIBILE PER L'INGRESSO")],
+		pdesc
+	]
+	var choices: Array = []
+	if not unlocked:
+		choices.append({"text": "🏛 Sblocca %s (€ %.0f)" % [ptitle, pcost], "action": "unlock_ogr_proj_" + node_id})
+	elif node_id == "ogr_proj_auto":
+		choices.append({"text": "🛣 Viaggia subito nella Città Direzionale (Mappa 2)", "action": "travel_map2_tunnel"})
+	choices.append({"text": "Chiudi", "action": "close"})
+	EventBus.dialogue_started.emit(str(pdef.get("pod_label", ptitle)), lines, choices)
+
+func _use_city_elevator() -> void:
+	if not is_instance_valid(GameManager.player_node):
+		return
+	if node_id == "up":
+		GameManager.player_node.global_position = TechOpsManager.CITY_ORIGIN + Vector3(-16.2, 8.28, -14.0)
+		GameManager.player_node.rotation.y = -PI * 0.5
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_success()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"🛗 Ascensore · Ufficio Panoramico",
+				"Sei salito all'Ufficio Panoramico con vetrate sulla Città Direzionale!",
+				"info"
+			)
+	else:
+		GameManager.player_node.global_position = TechOpsManager.CITY_ORIGIN + Vector3(-11.4, 0.25, -14.0)
+		GameManager.player_node.rotation.y = -PI * 0.5
+		if is_instance_valid(SoundManager):
+			SoundManager.play_ui_click()
+		if is_instance_valid(EventBus):
+			EventBus.notification_posted.emit(
+				"🛗 Ascensore · Piano Strada",
+				"Sei sceso nell'atrio del grattacielo vicino al Garage e a Corso Metropolitano.",
+				"info"
+			)
+
+func _open_city_garage_dialogue() -> void:
+	var lines := [
+		"Garage Sperimentale Auto a Guida Autonoma (Retro Palazzo Ufficio · Città Direzionale).",
+		"Il prototipo TO-Autonomous EV con sensori LiDAR ciano esce direttamente da questa rampa sul retro dell'Ufficio e percorre autonomamente le vie e gli incroci della Città!"
+	]
+	EventBus.dialogue_started.emit("Garage Auto a Guida Autonoma", lines, [
+		{"text": "Ottimo, controllo la viabilità in città!", "action": "close"}
+	])
+
 func _refresh_visuals() -> void:
 	if not is_instance_valid(TechOpsManager):
 		return
@@ -1083,8 +1203,14 @@ func _refresh_visuals() -> void:
 			var ghost_van := get_node_or_null(ghost_root_path) as Node3D if not ghost_root_path.is_empty() else (get_node_or_null("GhostRoot") as Node3D)
 			if ghost_van:
 				ghost_van.visible = not TechOpsManager.poste_van_built
+		"ogr_pavilion_project":
+			var unl_p := TechOpsManager.is_ogr_project_unlocked(node_id)
+			vnode.visible = true
+			var g_p := get_node_or_null(ghost_root_path) as Node3D if not ghost_root_path.is_empty() else (get_node_or_null("GhostRoot") as Node3D)
+			if g_p:
+				g_p.visible = not unl_p
 		"vehicle":
-			if vehicle_id == "bike":
-				var mounted := (TechOpsManager.active_vehicle == "bike")
+			if vehicle_id in ["bike", "scooter"]:
+				var mounted := (TechOpsManager.active_vehicle == vehicle_id)
 				visible = not mounted
 				collision_layer = 0 if mounted else _stored_col_layer

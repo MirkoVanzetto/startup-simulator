@@ -5,8 +5,12 @@ extends Node3D
 ## - Cittadini in movimento lungo i marciapiedi e le piazze (con animazione Walk)
 ## - Automobili in movimento lungo Viale Est e Viale Lungo Po
 
+const CITY_MAP_BUILDER_SCRIPT = preload("res://scripts/world/city_map_builder.gd")
+
 var _pedestrians: Array[Dictionary] = []
+var _city_pedestrians: Array[Dictionary] = []
 var _moving_cars: Array[Dictionary] = []
+var _city_moving_cars: Array[Dictionary] = []
 var _tracked_npcs: Array[Dictionary] = []
 var _time_acc: float = 0.0
 
@@ -17,12 +21,47 @@ var _delivery_scooter: Node3D = null
 var _scooter_wp_idx: int = 0
 var _world_sync_t: float = 0.0
 
+var _autonomous_car: Node3D = null
+var _auto_car_wheels: Array[MeshInstance3D] = []
+var _auto_car_wps: Array[Vector3] = []
+var _auto_car_wp_idx: int = 1
+var _last_ped_time_key: int = -1
+
+const ELEGANT_CITY_STYLES: Array[Dictionary] = [
+	{"shirt": "suit_navy", "pants": "pants_navy", "shoes": "leather", "hair": "hair_dark", "tie": "tie_gold", "vest": "vest_charcoal"},
+	{"female": true, "shirt": "suit_charcoal", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_blonde", "hair_style": "bob"},
+	{"shirt": "suit_charcoal", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_brown", "tie": "tie_crimson", "glasses": true},
+	{"female": true, "shirt": "blazer_camel", "pants": "pants_navy", "shoes": "leather", "hair": "hair_chestnut", "hair_style": "ponytail"},
+	{"shirt": "suit_burgundy", "pants": "pants_charcoal", "shoes": "leather", "hair": "hair_salt", "tie": "tie_navy", "glasses": true},
+	{"female": true, "shirt": "trench_beige", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_dark", "hair_style": "bob", "glasses": true},
+	{"shirt": "suit_black", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_dark", "tie": "tie_gold"},
+	{"female": true, "shirt": "shirt_silk_ivory", "pants": "pants_navy", "shoes": "shoe_black", "hair": "hair_auburn", "hair_style": "ponytail"},
+	{"shirt": "blazer_camel", "pants": "pants_navy", "shoes": "leather", "hair": "hair_chestnut", "tie": "tie_crimson"},
+	{"shirt": "suit_navy", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_salt", "tie": "tie_navy", "glasses": true}
+]
+
+const VILLAGE_CASUAL_STYLES: Array[Dictionary] = [
+	{"shirt": "shirt_sky", "pants": "denim", "shoes": "sneaker_white", "hair": "hair_brown"},
+	{"female": true, "shirt": "shirt_ruby", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_blonde"},
+	{"shirt": "hoodie_teal", "pants": "pants_chino", "shoes": "sneaker_white", "hair": "hair_dark"},
+	{"female": true, "shirt": "shirt_stripe_mint", "pants": "denim", "shoes": "shoe_black", "hair": "hair_chestnut"},
+	{"shirt": "sweater_terracotta", "pants": "pants_khaki", "shoes": "sneaker_white", "hair": "hair_chestnut"},
+	{"female": true, "shirt": "sweater_mustard", "pants": "pants_charcoal", "shoes": "shoe_black", "hair": "hair_auburn"},
+	{"shirt": "shirt_flannel_blue", "pants": "pants_chino", "shoes": "leather", "hair": "hair_salt"},
+	{"shirt": "shirt_plum", "pants": "pants_navy", "shoes": "sneaker_white", "hair": "hair_dark"},
+	{"female": true, "shirt": "shirt_linen_cream", "pants": "pants_khaki", "shoes": "shoe_black", "hair": "hair_brown"},
+	{"shirt": "shirt_ochre", "pants": "denim", "shoes": "sneaker_white", "hair": "hair_brown"},
+	{"female": true, "shirt": "shirt_olive_sage", "pants": "pants_chino", "shoes": "shoe_black", "hair": "hair_chestnut"},
+	{"shirt": "shirt_burgundy", "pants": "denim", "shoes": "leather", "hair": "hair_auburn"}
+]
+
 func setup_city_life(street: Node3D, pizzeria: Node3D = null) -> void:
 	var piz := pizzeria
 	if piz == null and street and street.get_parent():
 		piz = street.get_parent().get_node_or_null("Pizzeria") as Node3D
 	_register_standing_npcs(street, piz)
 	_spawn_walking_pedestrians()
+	_spawn_city_map2_pedestrians_and_autonomous_car()
 	_spawn_moving_traffic()
 	_spawn_takeaway_and_scooter_entities()
 	call_deferred("_sync_v21_world_entities")
@@ -193,14 +232,138 @@ func _spawn_walking_pedestrians() -> void:
 			"node": holder,
 			"model": model,
 			"anim": anim,
-			"waypoints": wps,
+			"waypoints": wps.duplicate(),
+			"base_waypoints": wps.duplicate(),
 			"target_idx": 1,
 			"speed": spd,
+			"base_speed": spd,
 			"pause_timer": 0.0,
 			"state": "Walk",
 			"step_count": 0,
-			"seed": _pedestrians.size()
+			"seed": _pedestrians.size(),
+			"is_elegant": (r["name"] == "Pedestrian_LungoPo_5")
 		})
+
+func _spawn_city_map2_pedestrians_and_autonomous_car() -> void:
+	var co: Vector3 = TechOpsManager.CITY_ORIGIN
+	# 10 Pedoni nella Città Direzionale (Mappa 2): 9 su 10 (90% esatto!) sono ELEGANTI in abito formale/tailleur/trench!
+	var city_routes: Array[Dictionary] = [
+		{
+			"name": "CityPedestrian_1", "elegant": true, "speed": 1.38,
+			"wps": [co + Vector3(-5.8, 0.0, -21.0), co + Vector3(-5.8, 0.0, -7.0), co + Vector3(-18.0, 0.0, -7.0), co + Vector3(-5.8, 0.0, -14.0)],
+			"style": ELEGANT_CITY_STYLES[0]
+		},
+		{
+			"name": "CityPedestrian_2", "elegant": true, "speed": 1.34,
+			"wps": [co + Vector3(5.8, 0.0, -20.0), co + Vector3(5.8, 0.0, -6.5), co + Vector3(20.0, 0.0, -6.5), co + Vector3(5.8, 0.0, -12.0)],
+			"style": ELEGANT_CITY_STYLES[1]
+		},
+		{
+			"name": "CityPedestrian_3", "elegant": true, "speed": 1.42,
+			"wps": [co + Vector3(-5.8, 0.0, 7.0), co + Vector3(-5.8, 0.0, 26.0), co + Vector3(-20.0, 0.0, 7.0)],
+			"style": ELEGANT_CITY_STYLES[2]
+		},
+		{
+			"name": "CityPedestrian_4", "elegant": true, "speed": 1.32,
+			"wps": [co + Vector3(5.8, 0.0, 7.0), co + Vector3(5.8, 0.0, 25.0), co + Vector3(19.0, 0.0, 7.0)],
+			"style": ELEGANT_CITY_STYLES[3]
+		},
+		{
+			"name": "CityPedestrian_5", "elegant": true, "speed": 1.44,
+			"wps": [co + Vector3(-24.0, 0.0, -6.2), co + Vector3(-7.0, 0.0, -6.2), co + Vector3(-7.0, 0.0, -19.0)],
+			"style": ELEGANT_CITY_STYLES[4]
+		},
+		{
+			"name": "CityPedestrian_6", "elegant": true, "speed": 1.30,
+			"wps": [co + Vector3(7.5, 0.0, -6.2), co + Vector3(24.0, 0.0, -6.2), co + Vector3(22.0, 0.0, -16.0), co + Vector3(22.0, 0.0, -6.2)],
+			"style": ELEGANT_CITY_STYLES[5]
+		},
+		{
+			"name": "CityPedestrian_7", "elegant": true, "speed": 1.36,
+			"wps": [co + Vector3(-25.0, 0.0, 6.2), co + Vector3(-7.0, 0.0, 6.2), co + Vector3(-7.0, 0.0, 18.0)],
+			"style": ELEGANT_CITY_STYLES[6]
+		},
+		{
+			"name": "CityPedestrian_8", "elegant": true, "speed": 1.40,
+			"wps": [co + Vector3(7.0, 0.0, 6.2), co + Vector3(25.0, 0.0, 6.2), co + Vector3(7.0, 0.0, 16.0)],
+			"style": ELEGANT_CITY_STYLES[7]
+		},
+		{
+			"name": "CityPedestrian_9", "elegant": true, "speed": 1.35,
+			"wps": [co + Vector3(-8.5, 0.0, -10.5), co + Vector3(-8.5, 0.0, -18.5), co + Vector3(-5.8, 0.0, -15.0)],
+			"style": ELEGANT_CITY_STYLES[8]
+		},
+		{
+			"name": "CityPedestrian_10", "elegant": false, "speed": 1.46,
+			"wps": [co + Vector3(7.2, 0.0, 9.0), co + Vector3(7.2, 0.0, 18.0), co + Vector3(6.0, 0.0, 13.0)],
+			"style": VILLAGE_CASUAL_STYLES[2]
+		}
+	]
+
+	for i in range(city_routes.size()):
+		var cr: Dictionary = city_routes[i]
+		var holder := Node3D.new()
+		holder.name = str(cr["name"])
+		var wps: Array = cr["wps"]
+		var is_eleg: bool = bool(cr["elegant"])
+		holder.position = wps[0]
+		holder.set_meta("is_elegant", is_eleg)
+		holder.set_meta("active_style_signature", str(cr["style"].get("shirt", "")) + "_" + str(cr["style"].get("pants", "")))
+		var init_dir: Vector3 = (wps[1] as Vector3) - (wps[0] as Vector3)
+		init_dir.y = 0.0
+		if init_dir.length_squared() > 0.001:
+			holder.rotation.y = atan2(init_dir.x, init_dir.z)
+		add_child(holder)
+
+		VillageProps.add_npc_model(holder, cr["style"])
+		var model := holder.get_node_or_null("Model") as Node3D
+		var anim: AnimationPlayer = model.find_child("AnimationPlayer", true, false) if model else null
+		var spd := float(cr["speed"])
+		if anim and anim.has_animation("Walk"):
+			anim.set_meta("base_loop_anim", "Walk")
+			anim.speed_scale = clampf(spd / 1.36, 0.85, 1.25)
+			anim.play("Walk")
+			anim.advance(float(i) * 0.23)
+
+		_city_pedestrians.append({
+			"node": holder,
+			"model": model,
+			"anim": anim,
+			"waypoints": wps.duplicate(),
+			"base_waypoints": wps.duplicate(),
+			"target_idx": 1,
+			"speed": spd,
+			"base_speed": spd,
+			"pause_timer": 0.0,
+			"state": "Walk",
+			"step_count": 0,
+			"seed": 100 + i,
+			"is_elegant": is_eleg
+		})
+
+	# Auto a Guida Autonoma che esce dal Garage sul retro dell'Ufficio e gira nelle vie della Città!
+	_auto_car_wps = [
+		co + Vector3(-11.8, 0.0, -26.5), # Uscita dal Garage sul retro dell'Ufficio
+		co + Vector3(-2.1, 0.0, -26.5),  # Rampa -> Immissione su Corso Metropolitano
+		co + Vector3(-2.1, 0.0, 2.1),    # Passa sotto le vetrate dell'Ufficio & incrocio centrale
+		co + Vector3(38.5, 0.0, 2.1),    # Viale dei Grattacieli Est (davanti a Pizzeria & CM Trap)
+		co + Vector3(38.5, 0.0, -37.8),  # Anello Est -> Nord (dietro Alloggio)
+		co + Vector3(2.1, 0.0, -37.8),   # Raccordo Nord
+		co + Vector3(2.1, 0.0, -26.5),   # Ritorno verso l'imbocco del Garage
+		co + Vector3(-7.5, 0.0, -26.5)   # Rientro sulla rampa del Garage
+	]
+	_autonomous_car = Node3D.new()
+	_autonomous_car.name = "AutonomousCityCar"
+	_autonomous_car.position = _auto_car_wps[0]
+	_autonomous_car.rotation.y = PI * 0.5
+	add_child(_autonomous_car)
+	CITY_MAP_BUILDER_SCRIPT.build_autonomous_car_visual(_autonomous_car)
+	_auto_car_wheels.clear()
+	for wi in range(4):
+		var wn := _autonomous_car.get_node_or_null("Wheel_%d" % wi) as MeshInstance3D
+		if wn:
+			_auto_car_wheels.append(wn)
+	_auto_car_wp_idx = 1
 
 func _spawn_takeaway_and_scooter_entities() -> void:
 	_takeaway_customer = Node3D.new()
@@ -226,7 +389,8 @@ func _spawn_takeaway_and_scooter_entities() -> void:
 	_delivery_scooter.visible = false
 
 func _spawn_moving_traffic() -> void:
-	# Traffico automobilistico limitato alla strada a due corsie di Viale Lungo Po
+	var co: Vector3 = TechOpsManager.CITY_ORIGIN
+	# Traffico automobilistico in Mappa 1 (Viale Lungo Po) + Mappa 2 (Corso Metropolitano & Viale dei Grattacieli)
 	var lanes := [
 		{
 			"name": "MovingCar_LungoPo_East",
@@ -243,6 +407,38 @@ func _spawn_moving_traffic() -> void:
 			"rot_y": -PI * 0.5,
 			"speed": 5.8,
 			"color": "car_sage"
+		},
+		{
+			"name": "MovingCar_City_Southbound",
+			"start": co + Vector3(-2.1, 0.0, -34.0),
+			"end": co + Vector3(-2.1, 0.0, 32.0),
+			"rot_y": 0.0,
+			"speed": 6.6,
+			"color": "car_yellow"
+		},
+		{
+			"name": "MovingCar_City_Northbound",
+			"start": co + Vector3(2.1, 0.0, 32.0),
+			"end": co + Vector3(2.1, 0.0, -34.0),
+			"rot_y": PI,
+			"speed": 6.4,
+			"color": "car_blue"
+		},
+		{
+			"name": "MovingCar_City_Eastbound",
+			"start": co + Vector3(-34.0, 0.0, 2.1),
+			"end": co + Vector3(34.0, 0.0, 2.1),
+			"rot_y": PI * 0.5,
+			"speed": 6.0,
+			"color": "car_red"
+		},
+		{
+			"name": "MovingCar_City_Westbound",
+			"start": co + Vector3(34.0, 0.0, -2.1),
+			"end": co + Vector3(-34.0, 0.0, -2.1),
+			"rot_y": -PI * 0.5,
+			"speed": 6.2,
+			"color": "car_cream"
 		}
 	]
 
@@ -278,7 +474,7 @@ func _spawn_moving_traffic() -> void:
 
 		add_child(car_node)
 
-		_moving_cars.append({
+		var car_entry := {
 			"node": car_node,
 			"wheels": wheels,
 			"start": l["start"],
@@ -287,7 +483,11 @@ func _spawn_moving_traffic() -> void:
 			"rot_backward": wrapf(float(l["rot_y"]) + PI, -PI, PI),
 			"speed": float(l["speed"]),
 			"forward": true
-		})
+		}
+		if str(l["name"]).begins_with("MovingCar_City_"):
+			_city_moving_cars.append(car_entry)
+		else:
+			_moving_cars.append(car_entry)
 
 func _process(delta: float) -> void:
 	if GameManager.current_state == GameManager.GameState.MAIN_MENU or GameManager.current_state == GameManager.GameState.PAUSED:
@@ -295,6 +495,7 @@ func _process(delta: float) -> void:
 	_time_acc += delta
 	_update_standing_npcs(delta)
 	_update_pedestrians(delta)
+	_update_city_pedestrians_and_autonomous_car(delta)
 	_update_moving_cars(delta)
 	_update_takeaway_and_scooter(delta)
 
@@ -395,9 +596,157 @@ func _update_pedestrians(delta: float) -> void:
 				node.position += forward_vec * step
 			node.position.y = 0.0
 
+func _update_city_pedestrians_and_autonomous_car(delta: float) -> void:
+	for p in _city_pedestrians:
+		var node := p["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		var pause := float(p["pause_timer"])
+		if pause > 0.0:
+			p["pause_timer"] = pause - delta
+			_set_ped_anim(p, "Idle", 1.0)
+			continue
+		var wps: Array = p["waypoints"]
+		var tidx := int(p["target_idx"])
+		var tgt: Vector3 = wps[tidx]
+		var cur := node.position
+		var to_tgt := tgt - cur
+		to_tgt.y = 0.0
+		var dist := to_tgt.length()
+		var spd := float(p["speed"])
+		if dist <= spd * delta + 0.08:
+			node.position = Vector3(tgt.x, 0.0, tgt.z)
+			var step_n := int(p.get("step_count", 0)) + 1
+			p["step_count"] = step_n
+			p["target_idx"] = (tidx + 1) % wps.size()
+			p["pause_timer"] = 0.65 + float((step_n + int(p.get("seed", 0))) % 3) * 0.45
+			_set_ped_anim(p, "Idle", 1.0)
+		else:
+			var dir := to_tgt / dist
+			var target_yaw := atan2(dir.x, dir.z)
+			node.rotation.y = lerp_angle(node.rotation.y, target_yaw, minf(1.0, delta * 9.5))
+			var yaw_err := absf(wrapf(target_yaw - node.rotation.y, -PI, PI))
+			_set_ped_anim(p, "Walk", clampf(spd / 1.38, 0.85, 1.30))
+			if yaw_err < 0.45:
+				var forward_vec := Vector3(sin(node.rotation.y), 0.0, cos(node.rotation.y))
+				node.position += forward_vec * minf(dist, spd * delta)
+			node.position.y = 0.0
+
+	if is_instance_valid(_autonomous_car) and not _auto_car_wps.is_empty():
+		var player_pos: Vector3 = GameManager.player_node.global_position if is_instance_valid(GameManager.player_node) else Vector3(0, 0, -999)
+		if _autonomous_car.global_position.distance_to(player_pos) >= 3.4:
+			var atgt: Vector3 = _auto_car_wps[_auto_car_wp_idx]
+			var adiff := atgt - _autonomous_car.position
+			adiff.y = 0.0
+			var adist := adiff.length()
+			var aspd := 6.8
+			if adist <= aspd * delta + 0.16:
+				_autonomous_car.position = Vector3(atgt.x, 0.0, atgt.z)
+				_auto_car_wp_idx = (_auto_car_wp_idx + 1) % _auto_car_wps.size()
+			else:
+				var adir := adiff / adist
+				var ayaw := atan2(adir.x, adir.z)
+				_autonomous_car.rotation.y = lerp_angle(_autonomous_car.rotation.y, ayaw, minf(1.0, delta * 6.5))
+				var move_d := minf(adist, aspd * delta)
+				_autonomous_car.position += adir * move_d
+				var wspin := move_d / 0.30
+				for w in _auto_car_wheels:
+					if is_instance_valid(w):
+						w.rotate_x(wspin)
+
+func get_city_elegant_pedestrian_ratio() -> float:
+	if _city_pedestrians.is_empty():
+		return 0.0
+	var eleg_cnt := 0
+	for p in _city_pedestrians:
+		var n := p.get("node", null) as Node3D
+		var is_el := bool(p.get("is_elegant", false))
+		if is_instance_valid(n) and n.has_meta("is_elegant"):
+			is_el = bool(n.get_meta("is_elegant"))
+		if is_el:
+			eleg_cnt += 1
+	return float(eleg_cnt) / float(_city_pedestrians.size())
+
+func get_pedestrian_style_signatures(map_id: int = 1) -> Array[String]:
+	var out: Array[String] = []
+	var arr: Array[Dictionary] = _city_pedestrians if map_id == 2 else _pedestrians
+	for p in arr:
+		var n := p.get("node", null) as Node3D
+		if is_instance_valid(n):
+			out.append("%s:%.2f" % [str(n.get_meta("active_style_signature", "")), float(p.get("speed", 1.35))])
+	return out
+
+func update_pedestrians_by_time(day: int, hour: int) -> void:
+	var key := day * 24 + hour
+	if key == _last_ped_time_key:
+		return
+	_last_ped_time_key = key
+
+	# 1. Mappa 1 (Torino Borgo): varia abiti, velocità e ordine/direzione tappe in base a ora e giorno!
+	for i in range(_pedestrians.size()):
+		var p: Dictionary = _pedestrians[i]
+		var n := p.get("node", null) as Node3D
+		if not is_instance_valid(n):
+			continue
+		var h_seed: int = posmod(day * 173 + hour * 29 + i * 43, 10000)
+		var style_idx: int = posmod(h_seed, VILLAGE_CASUAL_STYLES.size())
+		var st_def: Dictionary = VILLAGE_CASUAL_STYLES[style_idx]
+		# Il minatore #7 mantiene casco/gilet in cava ma varia camicia/velocità
+		if str(n.name) == "Pedestrian_Miniera_7":
+			st_def = st_def.duplicate()
+			st_def["hat"] = "hardhat"
+			st_def["vest"] = "vest_safety"
+		_apply_pedestrian_restyle(n, st_def)
+		var base_spd: float = float(p.get("base_speed", 1.35))
+		var new_spd: float = clampf(base_spd + float(posmod(h_seed, 5) - 2) * 0.05, 1.20, 1.56)
+		p["speed"] = new_spd
+		var bwps: Array = p.get("base_waypoints", p.get("waypoints", []))
+		if bwps.size() >= 3:
+			var rot_wps: Array = bwps.duplicate()
+			if posmod(day + hour + i, 2) == 1:
+				rot_wps.reverse()
+			p["waypoints"] = rot_wps
+			p["target_idx"] = posmod(int(p.get("target_idx", 1)) + posmod(hour, 2), rot_wps.size())
+		var sig_v: String = "%s_%s_d%d_h%d_s%d" % [str(st_def.get("shirt", "")), str(st_def.get("pants", "")), day, hour, style_idx]
+		n.set_meta("active_style_signature", sig_v)
+		_pedestrians[i] = p
+
+	# 2. Mappa 2 (Città Direzionale): 90% resta SEMPRE elegante (ruotando abiti formali per ora/giorno), 10% casual!
+	for j in range(_city_pedestrians.size()):
+		var cp: Dictionary = _city_pedestrians[j]
+		var cn := cp.get("node", null) as Node3D
+		if not is_instance_valid(cn):
+			continue
+		var c_seed: int = posmod(day * 197 + hour * 31 + j * 53, 10000)
+		var is_eleg: bool = (j < 9) # 9 su 10 = 90% eleganti!
+		cp["is_elegant"] = is_eleg
+		cn.set_meta("is_elegant", is_eleg)
+		var c_style: Dictionary = ELEGANT_CITY_STYLES[posmod(c_seed, ELEGANT_CITY_STYLES.size())] if is_eleg else VILLAGE_CASUAL_STYLES[posmod(c_seed, VILLAGE_CASUAL_STYLES.size())]
+		_apply_pedestrian_restyle(cn, c_style)
+		var c_base_spd: float = float(cp.get("base_speed", 1.38))
+		cp["speed"] = clampf(c_base_spd + float(posmod(c_seed, 5) - 2) * 0.04, 1.22, 1.56)
+		var cbwps: Array = cp.get("base_waypoints", cp.get("waypoints", []))
+		if cbwps.size() >= 3:
+			var crot_wps: Array = cbwps.duplicate()
+			if posmod(day + hour + j, 2) == 1:
+				crot_wps.reverse()
+			cp["waypoints"] = crot_wps
+			cp["target_idx"] = posmod(int(cp.get("target_idx", 1)) + 1, crot_wps.size())
+		var sig_c: String = "%s_%s_d%d_h%d" % [str(c_style.get("shirt", "")), str(c_style.get("pants", "")), day, hour]
+		cn.set_meta("active_style_signature", sig_c)
+		_city_pedestrians[j] = cp
+
+func _apply_pedestrian_restyle(holder: Node3D, style: Dictionary) -> void:
+	var body_mi := holder.find_child("BodyMesh", true, false) as MeshInstance3D
+	if body_mi and body_mi.mesh is ArrayMesh:
+		VillageCharacters._apply_surface_materials(body_mi.mesh as ArrayMesh, style)
+
 func _update_moving_cars(delta: float) -> void:
 	var player_pos: Vector3 = GameManager.player_node.global_position if is_instance_valid(GameManager.player_node) else Vector3(0, 0, -999)
-	for c in _moving_cars:
+	var all_cars: Array[Dictionary] = []
+	all_cars.append_array(_moving_cars)
+	all_cars.append_array(_city_moving_cars)
+	for c in all_cars:
 		var node := c["node"] as Node3D
 		if not is_instance_valid(node):
 			continue
@@ -569,6 +918,50 @@ func _sync_v21_world_entities() -> void:
 		var ratio := clampf(TechOpsManager.wheat_ready / 100.0, 0.12, 1.0)
 		crops.scale = Vector3(1.0, lerpf(0.28, 1.0, ratio), 1.0)
 
+	# v2.3: Sincronizza apertura dei 4 Padiglioni OGR (Pizzeria €20k + 3 Skill Uni) e Galleria del Moncenisio (€50k Auto)
+	var pods_open: bool = TechOpsManager.are_all_ogr_pavilions_unlocked()
+	var pod_proj_map := {2: "ogr_proj_auto", 3: "ogr_proj_robot_warehouse", 4: "ogr_proj_aerospace"}
+	for pnum in [2, 3, 4]:
+		var pdoor := root.find_child("OGRPodDoor_%d" % pnum, true, false) as Node3D
+		if pdoor:
+			var pbody := pdoor.get_node_or_null("PodDoorBody") as StaticBody3D
+			var cvis := pdoor.get_node_or_null("ClosedDoorVisual") as Node3D
+			var ovis := pdoor.get_node_or_null("OpenDoorVisual") as Node3D
+			var slbl := pdoor.get_node_or_null("PodStatusSign") as Label3D
+			if pbody:
+				pbody.collision_layer = 0 if pods_open else 1
+			if cvis:
+				cvis.visible = not pods_open
+			if ovis:
+				ovis.visible = pods_open
+			if slbl:
+				var pid_s: String = str(pod_proj_map[pnum])
+				var pdef: Dictionary = TechOpsManager.OGR_PAVILION_PROJECTS.get(pid_s, {})
+				if not pods_open:
+					slbl.text = "%s · CHIUSO\nRichiede Pizzeria €20k + 3 Skill Uni" % str(pdef.get("pod_label", "POD 0%d" % pnum))
+					slbl.modulate = Color(1.0, 0.68, 0.42)
+				elif TechOpsManager.is_ogr_project_unlocked(pid_s):
+					slbl.text = "★ %s · ATTIVO ✔" % str(pdef.get("pod_label", "POD 0%d" % pnum))
+					slbl.modulate = Color(0.45, 1.0, 0.72)
+				else:
+					slbl.text = "%s · APERTO (€ %.0f)" % [str(pdef.get("pod_label", "POD 0%d" % pnum)), float(pdef.get("cost_eur", 50000.0))]
+					slbl.modulate = Color(0.55, 0.94, 1.0)
+
+	var map2_open: bool = TechOpsManager.is_map2_unlocked()
+	var mgate := root.find_child("MountainTunnelGate", true, false) as Node3D
+	if mgate:
+		mgate.visible = not map2_open
+		var mgb := mgate.get_node_or_null("MountainTunnelGateBody") as StaticBody3D
+		if mgb:
+			mgb.collision_layer = 0 if map2_open else 1
+	var tportal := root.find_child("TunnelPortalToCity", true, false) as StaticBody3D
+	if tportal:
+		tportal.visible = map2_open
+		tportal.collision_layer = 2 if map2_open else 0
+
+	var cur_h_ped: int = CalendarSystem.current_hour if is_instance_valid(CalendarSystem) else 10
+	var cur_d_ped: int = CalendarSystem.current_day if is_instance_valid(CalendarSystem) else 1
+	update_pedestrians_by_time(cur_d_ped, cur_h_ped)
 	_update_ogr_coworkers_by_hour(root)
 
 var _last_ogr_hour_key: int = -1

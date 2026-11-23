@@ -1472,10 +1472,8 @@ static func _add_ogr_pod(m: StyleMesh, center: Vector3, w: float, d: float, face
 		m.box("glass_exterior", center + Vector3(-0.78, 1.38, front_z - face_z * 0.12), Vector3(0.95, 2.50, 0.04))
 		m.box("ogr_orange", center + Vector3(0.0, 2.58, front_z + face_z * 0.02), Vector3(1.50, 0.10, 0.09))
 	else:
-		# Pods 02/03/04 chiusi fisicamente con vetro scuro e serratura
-		m.box("glass_exterior", center + Vector3(0, 1.35, front_z), Vector3(1.48, 2.48, 0.05), {"col": true})
-		m.box("iron", center + Vector3(0, 1.35, front_z), Vector3(0.06, 2.48, 0.08))
-		m.box("brass", center + Vector3(0.14, 1.15, front_z + face_z * 0.05), Vector3(0.06, 0.22, 0.06))
+		# Pods 02/03/04: architrave arancione fisso; l'anta vetrata e il collider sono gestiti dinamicamente da OGRPodDoor_2/3/4
+		m.box("ogr_orange", center + Vector3(0.0, 2.58, front_z + face_z * 0.02), Vector3(1.50, 0.10, 0.09))
 	# Arredo interno visibile attraverso le vetrate
 	m.box("wood_plank", center + Vector3(0, 0.75, -face_z * 0.45), Vector3(w * 0.58, 0.06, 0.78))
 	m.box("iron", center + Vector3(-w * 0.25, 0.38, -face_z * 0.45), Vector3(0.06, 0.72, 0.68))
@@ -3069,15 +3067,11 @@ static func add_mountain_highway_tunnel(sm: StyleMesh, x_center: float = 51.0) -
 	m.box("iron_dark", Vector3(x_center, 4.45, -39.0), Vector3(6.6, 0.35, 0.28))
 	m.box("campus_blue", Vector3(x_center, 5.05, -38.88), Vector3(5.6, 0.72, 0.12))
 
-	# Interno percorribile della Galleria (Z = -40.0 .. -55.0)
-	m.box("road_asphalt", Vector3(x_center, -0.04, -47.5), Vector3(6.4, 0.14, 15.8), {"col": true, "surface": "asphalt"})
-	m.box("concrete_light", Vector3(x_center - 3.55, 2.45, -47.5), Vector3(0.7, 4.9, 15.2), {"col": true, "surface": "stone"})
-	m.box("concrete_light", Vector3(x_center + 3.55, 2.45, -47.5), Vector3(0.7, 4.9, 15.2), {"col": true, "surface": "stone"})
-	m.box("concrete_light", Vector3(x_center, 4.85, -47.5), Vector3(7.8, 0.7, 15.2))
-	# Fondo galleria sbarrato (collegamento futuro Zona 2)
-	m.box("rock_mine", Vector3(x_center, 2.45, -55.4), Vector3(6.8, 4.9, 1.0), {"col": true, "surface": "stone"})
-	m.box("road_stripe", Vector3(x_center, 1.20, -54.85), Vector3(5.2, 0.32, 0.12))
-	m.box("iron_dark", Vector3(x_center, 1.25, -54.65), Vector3(5.6, 0.18, 0.18), {"col": true, "surface": "metal"})
+	# Interno percorribile della Galleria (Z = -40.0 .. -57.5; barriera dinamica MountainTunnelGate a Z = -54.65)
+	m.box("road_asphalt", Vector3(x_center, -0.04, -48.5), Vector3(6.4, 0.14, 18.2), {"col": true, "surface": "asphalt"})
+	m.box("concrete_light", Vector3(x_center - 3.55, 2.45, -48.5), Vector3(0.7, 4.9, 17.6), {"col": true, "surface": "stone"})
+	m.box("concrete_light", Vector3(x_center + 3.55, 2.45, -48.5), Vector3(0.7, 4.9, 17.6), {"col": true, "surface": "stone"})
+	m.box("concrete_light", Vector3(x_center, 4.85, -48.5), Vector3(7.8, 0.7, 17.6))
 	for lz in [-41.8, -46.0, -50.2, -53.6]:
 		m.box("tunnel_amber", Vector3(x_center, 4.42, float(lz)), Vector3(1.15, 0.12, 0.32))
 

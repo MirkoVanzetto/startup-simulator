@@ -671,6 +671,23 @@ func _build_objectives_page() -> void:
 		_content_box.add_child(gps_b)
 		_list_buttons.append(gps_b)
 
+	if TechOpsManager.drone_built:
+		var sub_g: String = TechOpsManager.get_persistent_sub_objective_guidance()
+		var p_rows: Array[Dictionary] = TechOpsManager.get_active_parts_checklist()
+		var p_card := _make_card(Color(0.08, 0.16, 0.16), Color(0.28, 0.94, 0.78))
+		var pv := VBoxContainer.new()
+		pv.add_theme_constant_override("separation", 4)
+		p_card.add_child(pv)
+		pv.add_child(_make_lbl("🔧 DA CHI PASSARE (PEZZI & STEP ATTIVI)", 14, Color(0.45, 0.98, 0.85)))
+		if sub_g != "":
+			pv.add_child(_make_lbl(sub_g, 13, Color(0.95, 0.98, 1.0)))
+		for pr in p_rows:
+			var got_p: bool = bool(pr.get("collected", false))
+			var st_ic: String = "✔" if got_p else "👉"
+			var col_p: Color = Color(0.55, 0.96, 0.68) if got_p else Color(1.0, 0.88, 0.42)
+			pv.add_child(_make_lbl("%s %s → %s (%s)" % [st_ic, str(pr.get("part_title", "")), str(pr.get("npc", "")), str(pr.get("proj_title", ""))], 12, col_p))
+		_content_box.add_child(p_card)
+
 	var rec: Dictionary = TechOpsManager.get_recommended_skill_info()
 	if not rec.is_empty():
 		var sk_card := _make_card(Color(0.14, 0.12, 0.07), Color(1.0, 0.84, 0.25))

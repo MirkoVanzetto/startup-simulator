@@ -248,10 +248,13 @@ func check_void_or_river_rescue() -> String:
 			if is_instance_valid(EventBus):
 				EventBus.notification_posted.emit("Salvataggio dal Fiume Po", "Sei risalito sulla passeggiata in pietra dei Murazzi!", "info")
 			return "river_po"
-	# 2. Caduta sotto la mappa (vuoto) -> respawn automatico in Piazza San Carlo
+	# 2. Caduta sotto la mappa (vuoto) -> respawn automatico in Piazza San Carlo (o Piazza Città in Mappa 2)
 	if global_position.y < -3.5:
 		_rescue_cooldown = 1.1
-		global_position = RESPAWN_PLAZA_POS
+		if global_position.x > 300.0 and is_instance_valid(TechOpsManager):
+			global_position = TechOpsManager.CITY_ORIGIN + Vector3(0.0, 0.25, 0.0)
+		else:
+			global_position = RESPAWN_PLAZA_POS
 		velocity = Vector3.ZERO
 		rotation.y = 0.0
 		_peak_fall_speed = 0.0
@@ -260,6 +263,18 @@ func check_void_or_river_rescue() -> String:
 		if is_instance_valid(EventBus):
 			EventBus.notification_posted.emit("Respawn Piazza San Carlo", "Sei stato riportato in sicurezza nella piazza centrale di Torino.", "warning")
 		return "void_plaza"
+	# 3. Passaggio automatico Galleria del Moncenisio <-> Mappa 2 Città Direzionale
+	if is_instance_valid(TechOpsManager) and TechOpsManager.is_map2_unlocked():
+		if absf(global_position.x - 51.0) <= 3.6 and global_position.z <= -54.1:
+			_rescue_cooldown = 1.5
+			velocity = Vector3.ZERO
+			TechOpsManager.travel_to_map2("tunnel")
+			return "tunnel_to_city"
+		if absf(global_position.x - TechOpsManager.CITY_ORIGIN.x) <= 4.0 and global_position.z <= -43.5:
+			_rescue_cooldown = 1.5
+			velocity = Vector3.ZERO
+			TechOpsManager.travel_to_map1("tunnel")
+			return "tunnel_to_village"
 	return ""
 
 func _update_bike_sprint_world(delta: float) -> void:
@@ -476,10 +491,10 @@ func _ensure_bike_cockpit() -> void:
 		EventBus.vehicle_changed.connect(_on_vehicle_changed_bike)
 		_bike_signal_bound = true
 	if _bike_cockpit and is_instance_valid(TechOpsManager):
-		_bike_cockpit.visible = (TechOpsManager.active_vehicle == "bike")
+		_bike_cockpit.visible = (TechOpsManager.active_vehicle in ["bike", "scooter"])
 
 func _on_vehicle_changed_bike(v_id: String) -> void:
-	var on_bike := (v_id == "bike")
+	var on_bike := (v_id in ["bike", "scooter"])
 	if _bike_cockpit and is_instance_valid(_bike_cockpit):
 		_bike_cockpit.visible = on_bike
 	if not on_bike:
@@ -491,10 +506,12 @@ func _on_vehicle_changed_bike(v_id: String) -> void:
 			_bike_cam_cache.fov = 75.0
 
 func dismount_and_park_bike() -> bool:
-	if not is_instance_valid(TechOpsManager) or TechOpsManager.active_vehicle != "bike":
+	if not is_instance_valid(TechOpsManager) or not (TechOpsManager.active_vehicle in ["bike", "scooter"]):
 		return false
+	var was_scooter := (TechOpsManager.active_vehicle == "scooter")
 	var world_root := get_tree().root
-	var bike_sb := world_root.find_child("BikeStation_Studio", true, false) as Node3D
+	var st_name := "ScooterStation_City" if was_scooter else "BikeStation_Studio"
+	var bike_sb := world_root.find_child(st_name, true, false) as Node3D
 	if bike_sb:
 		var cand_offsets: Array[Vector3] = [
 			transform.basis.x * 1.15 - transform.basis.z * 0.35,
@@ -520,25 +537,31 @@ func dismount_and_park_bike() -> bool:
 	if is_instance_valid(EventBus):
 		EventBus.vehicle_changed.emit("foot")
 		EventBus.tech_ops_updated.emit()
-		EventBus.notification_posted.emit("Bicicletta Parcheggiata", "Premi [E] vicino alla bici per risalire.", "info")
+		EventBus.notification_posted.emit(
+			"Scooter Parcheggiato" if was_scooter else "Bicicletta Parcheggiata",
+			"Premi [E] vicino al mezzo per risalire.",
+			"info"
+		)
 	return true
 
 func _apply_bike_physics(delta: float, input_dir: Vector2) -> void:
 	var forward_in := -input_dir.y
 	var steer_in := -input_dir.x
+	var on_scooter := is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "scooter"
 	var is_boosting := Input.is_action_pressed("sprint") and is_instance_valid(NeedsManager) and NeedsManager.get_energy() > 0.0
-	var max_fwd := 9.1 if is_boosting else 7.8
+	var max_fwd := (14.6 if is_boosting else 12.2) if on_scooter else (9.1 if is_boosting else 7.8)
+	var accel := 11.2 if on_scooter else 6.8
 	if forward_in > 0.05:
-		_bike_speed = move_toward(_bike_speed, max_fwd * forward_in, 6.8 * delta)
+		_bike_speed = move_toward(_bike_speed, max_fwd * forward_in, accel * delta)
 		if is_boosting and is_on_floor():
 			var drain_mult: float = UpgradeManager.get_sprint_drain_mult() if is_instance_valid(UpgradeManager) else 1.0
 			var veh_drain: float = TechOpsManager.get_vehicle_sprint_drain_mult() if is_instance_valid(TechOpsManager) else 1.0
 			NeedsManager.consume_sprint(delta * drain_mult * veh_drain * 0.65)
 	elif forward_in < -0.05:
 		if _bike_speed > 0.2:
-			_bike_speed = move_toward(_bike_speed, 0.0, 13.5 * delta)
+			_bike_speed = move_toward(_bike_speed, 0.0, 14.5 * delta)
 		else:
-			_bike_speed = move_toward(_bike_speed, -2.2, 4.5 * delta)
+			_bike_speed = move_toward(_bike_speed, -2.5 if on_scooter else -2.2, 4.5 * delta)
 	else:
 		_bike_speed = move_toward(_bike_speed, 0.0, 2.2 * delta)
 
@@ -600,10 +623,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif kev.keycode == KEY_BACKSPACE:
 				_phone_ui.go_back()
 				return
-		if kev.keycode == KEY_F and is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "bike":
+		if kev.keycode == KEY_F and is_instance_valid(TechOpsManager) and (TechOpsManager.active_vehicle in ["bike", "scooter"]):
 			if dismount_and_park_bike():
 				return
-		elif kev.keycode == KEY_G and is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "bike":
+		elif kev.keycode == KEY_G and is_instance_valid(TechOpsManager) and (TechOpsManager.active_vehicle in ["bike", "scooter"]):
 			if is_instance_valid(SoundManager) and SoundManager.has_method("play_bike_bell"):
 				SoundManager.play_bike_bell()
 		elif (kev.keycode == KEY_Q or kev.keycode == KEY_1) and is_instance_valid(TechOpsManager):
@@ -682,7 +705,7 @@ func _physics_process(delta: float) -> void:
 	_ensure_tool_rig()
 	_ensure_phone_rig()
 	var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
-	var riding_bike := is_instance_valid(TechOpsManager) and TechOpsManager.active_vehicle == "bike" and GameManager.current_state == GameManager.GameState.FIRST_PERSON
+	var riding_bike := is_instance_valid(TechOpsManager) and (TechOpsManager.active_vehicle in ["bike", "scooter"]) and GameManager.current_state == GameManager.GameState.FIRST_PERSON
 	var is_sprinting = Input.is_action_pressed("sprint") and NeedsManager.get_energy() > 0.0
 
 	if riding_bike:

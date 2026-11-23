@@ -213,6 +213,17 @@ static func mat(key: String) -> Material:
 		_cache[key] = smat
 		return smat
 
+	if mode == "glass_alpha":
+		var gmat := StandardMaterial3D.new()
+		gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		gmat.albedo_color = spec.get("tint", Color(0.62, 0.86, 0.98, 0.14))
+		gmat.roughness = float(spec.get("rough", 0.06))
+		gmat.metallic = float(spec.get("metal", 0.12))
+		gmat.metallic_specular = float(spec.get("spec_val", 0.90))
+		_cache[key] = gmat
+		return gmat
+
 	var m := ShaderMaterial.new()
 
 	if mode == "holo" or bool(spec.get("holo", false)):
@@ -564,6 +575,32 @@ static func _spec_for(key: String) -> Dictionary:
 		"scooter_red":       return {"tint": Color("#d62b24"), "rough": 0.24, "metal": 0.35, "spec_val": 0.82}
 		"cheat_phone_body":  return {"tint": Color("#16191f"), "rough": 0.32, "metal": 0.45}
 		"cheat_phone_screen":return {"tint": Color("#70d6ff"), "emit": Color("#58ccff"), "emit_e": 1.35, "rough": 0.14}
+
+		# Mappa 2 Città Direzionale, Ufficio Panoramico, CM Trap, Auto Autonoma & Pedoni Eleganti (v2.3)
+		"glass_office_clear":return {"mode": "glass_alpha", "tint": Color(0.62, 0.86, 0.98, 0.16), "rough": 0.06, "metal": 0.12, "spec_val": 0.90}
+		"skyscraper_glass":  return {"tint": Color("#4e8cb8"), "rough": 0.12, "metal": 0.28, "spec_val": 0.92, "emit": Color("#2a6896"), "emit_e": 0.22}
+		"skyscraper_steel":  return {"tex": "concrete_ogr", "tint": Color("#cfd7e0"), "uv": 0.28, "ndepth": 0.55, "rough": 0.42, "metal": 0.32, "spec_val": 0.65}
+		"office_carpet":     return {"tex": "concrete_ogr", "tint": Color("#9cb6d1"), "uv": 0.45, "ndepth": 0.45, "rough": 0.78, "spec_val": 0.25}
+		"office_wall":       return {"tex": "plaster", "tint": Color("#e4ecf4"), "uv": 0.35, "ndepth": 0.45, "rough": 0.75}
+		"cm_trap_red":       return {"tint": Color("#d8221c"), "rough": 0.36, "spec_val": 0.62, "emit": Color("#8c110c"), "emit_e": 0.08}
+		"cm_trap_yellow":    return {"tint": Color("#f6c218"), "rough": 0.28, "spec_val": 0.74, "emit": Color("#d49e08"), "emit_e": 0.18}
+		"garage_floor":      return {"tex": "concrete_ogr", "tint": Color("#5c636e"), "uv": 0.36, "ndepth": 0.72, "rough": 0.56, "spec_val": 0.46}
+		"auto_car_silver":   return {"tint": Color("#9ec0d8"), "rough": 0.18, "metal": 0.52, "spec_val": 0.92}
+		"auto_lidar_cyan":   return {"tint": Color("#28f0ff"), "emit": Color("#14d8ff"), "emit_e": 1.85, "rough": 0.16}
+		"car_yellow":        return {"tint": Color("#eab824"), "rough": 0.24, "metal": 0.20, "spec_val": 0.80}
+		"rug_blue":          return {"tex": "fabric", "tint": Color("#4b6e96"), "uv": 1.2, "ndepth": 0.85, "rough": 0.86}
+		"pouf_green":        return {"tex": "fabric", "tint": Color("#6ba83e"), "uv": 1.2, "ndepth": 0.85, "rough": 0.84}
+
+		# Abiti Formali & Eleganti per 90% Pedoni Città (v2.3)
+		"suit_charcoal":     return {"mode": "char_pbr", "kind": "cloth", "pattern": "pinstripe", "tint": Color("#232730"), "rough": 0.72, "spec_val": 0.26}
+		"suit_burgundy":     return {"mode": "char_pbr", "kind": "cloth", "pattern": "pinstripe", "tint": Color("#541f2b"), "rough": 0.72, "spec_val": 0.26}
+		"suit_black":        return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#171a21"), "rough": 0.70, "spec_val": 0.28}
+		"blazer_camel":      return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#a88256"), "rough": 0.74, "spec_val": 0.24}
+		"trench_beige":      return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#c4b299"), "rough": 0.74, "spec_val": 0.24}
+		"shirt_silk_ivory":  return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#ece5d8"), "rough": 0.68, "spec_val": 0.28}
+		"tie_gold":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#c99b2e"), "rough": 0.65, "spec_val": 0.32}
+		"tie_crimson":       return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#962228"), "rough": 0.65, "spec_val": 0.32}
+		"tie_navy":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#1e355e"), "rough": 0.65, "spec_val": 0.32}
 		_:                   return {"tint": Color("#cccccc"), "rough": 0.82}
 
 static func set_night_lighting_state(night_factor: float) -> void:
@@ -573,7 +610,8 @@ static func set_night_lighting_state(night_factor: float) -> void:
 		["campus_window", Color(0.56, 0.86, 1.0), lerpf(0.24, 0.88, n)],
 		["lamp_glow", Color(1.0, 0.86, 0.52), lerpf(0.35, 2.25, n)],
 		["lamp_warm", Color(1.0, 0.78, 0.36), lerpf(0.45, 2.35, n)],
-		["tunnel_amber", Color(1.0, 0.56, 0.10), lerpf(1.40, 2.65, n)]
+		["tunnel_amber", Color(1.0, 0.56, 0.10), lerpf(1.40, 2.65, n)],
+		["skyscraper_glass", Color(0.50, 0.82, 1.0), lerpf(0.20, 0.85, n)]
 	]:
 		var m := mat(str(pair[0]))
 		if m is ShaderMaterial:

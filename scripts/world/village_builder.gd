@@ -18,6 +18,7 @@ const TECH_OPS_SCRIPT = preload("res://scripts/world/tech_ops_interactable.gd")
 const CITY_LIFE_SCRIPT = preload("res://scripts/world/city_life_manager.gd")
 const MINE_OPS_ANIM_SCRIPT = preload("res://scripts/world/mine_ops_animator.gd")
 const CAMPUS_DIRECTOR_SCRIPT = preload("res://scripts/world/campus_director.gd")
+const CITY_MAP_BUILDER_SCRIPT = preload("res://scripts/world/city_map_builder.gd")
 
 
 # ------------------------------------------------------------------ STUDIO
@@ -837,9 +838,6 @@ static func build_village(street: Node3D) -> void:
 	VillageProps.add_ogr_hall(houses_sm, Vector3(110.25, 0.0, 2.75), 0.0)
 	_add_sign(street, "OGR TECH HUB TORINO", Vector3(96.26, 4.65, 2.75), -PI * 0.5, 30, Color(0.68, 0.94, 1.0))
 	_add_sign(street, "BAY 01 · STARTUP APERTA", Vector3(102.65, 2.62, 9.06), PI, 18, Color(0.55, 1.0, 0.72))
-	_add_sign(street, "POD 02 · CHIUSO (RISERVATO)", Vector3(104.05, 2.62, -3.66), 0.0, 17, Color(1.0, 0.68, 0.45))
-	_add_sign(street, "POD 03 · CHIUSO (CONSORZIO)", Vector3(112.45, 2.62, -3.66), 0.0, 17, Color(1.0, 0.68, 0.45))
-	_add_sign(street, "POD 04 · CHIUSO (FINTECH)", Vector3(116.65, 2.62, 9.06), PI, 17, Color(1.0, 0.68, 0.45))
 
 	# Cancello fisico di accesso OGR (chiuso finché non completi Via Po + Officina Bellini)
 	var ogr_gate := Node3D.new()
@@ -2481,6 +2479,10 @@ static func _build_v21_wheat_takeaway_and_billboards(street: Node3D) -> void:
 
 	# 4. QUARTIERE RESIDENZIALE & BOTTEGHE OLTRE-PO (Piazza della Mole tra Ponte Po e Campus)
 	_build_oltrepo_mole_quarter(street)
+
+	# 5. SBLOCCO 4 PADIGLIONI OGR, GALLERIA DEL MONCENISIO & MAPPA 2: CITTÀ DIREZIONALE (v2.3)
+	CITY_MAP_BUILDER_SCRIPT.build_ogr_pavilions_and_tunnel_gate(street)
+	CITY_MAP_BUILDER_SCRIPT.build_city_map2(street)
 
 
 static func _build_oltrepo_mole_quarter(street: Node3D) -> void:

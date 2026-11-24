@@ -544,20 +544,52 @@ func dismount_and_park_bike() -> bool:
 		]
 		var chosen: Vector3 = global_position + cand_offsets[0]
 		var space := get_world_3d().direct_space_state if get_world_3d() else null
+		var found_ground_y: float = -999.0
+		var excl_rids: Array[RID] = [get_rid()]
+		if bike_sb is CollisionObject3D:
+			excl_rids.append((bike_sb as CollisionObject3D).get_rid())
 		for off in cand_offsets:
 			var test_p: Vector3 = global_position + off
-			if space == null or off == Vector3.ZERO:
+			if space == null:
 				chosen = test_p
 				break
-			var rq := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.9, 0), test_p + Vector3(0, 0.9, 0))
-			rq.exclude = [get_rid()]
-			if space.intersect_ray(rq).is_empty():
+			var blocked := false
+			if off != Vector3.ZERO:
+				var rq := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.75, 0), test_p + Vector3(0, 0.75, 0), 1)
+				rq.exclude = excl_rids
+				if not space.intersect_ray(rq).is_empty():
+					blocked = true
+			if blocked:
+				continue
+			var dq := PhysicsRayQueryParameters3D.create(
+				Vector3(test_p.x, global_position.y + 1.4, test_p.z),
+				Vector3(test_p.x, global_position.y - 3.5, test_p.z),
+				1
+			)
+			dq.exclude = excl_rids
+			var dhit := space.intersect_ray(dq)
+			if not dhit.is_empty():
+				var col_obj: Object = dhit.get("collider")
+				var hit_y: float = (dhit["position"] as Vector3).y
+				if col_obj is Node and str((col_obj as Node).name) == "CarSolidBody" and off != Vector3.ZERO:
+					continue
+				if hit_y > global_position.y + 0.42 and off != Vector3.ZERO:
+					continue
+				chosen = test_p
+				found_ground_y = hit_y
+				break
+			elif off == Vector3.ZERO:
 				chosen = test_p
 				break
-		var ground_y := 0.0 if (global_position.x > 300.0 and global_position.y < 2.0) else global_position.y
-		bike_sb.global_position = Vector3(chosen.x, ground_y + 0.85, chosen.z)
+		var ground_y := found_ground_y
+		if ground_y < -100.0:
+			ground_y = 0.02 if global_position.y < 1.5 else global_position.y
+		var y_offset := 0.0 if was_scooter else 0.85
+		bike_sb.global_position = Vector3(chosen.x, ground_y + y_offset, chosen.z)
 		bike_sb.rotation.y = rotation.y + (PI if was_scooter else PI * 0.5)
 	TechOpsManager.active_vehicle = "foot"
+	_bike_speed = 0.0
+	_bike_steer = 0.0
 	if is_instance_valid(EventBus):
 		EventBus.vehicle_changed.emit("foot")
 		EventBus.tech_ops_updated.emit()
@@ -567,6 +599,7 @@ func dismount_and_park_bike() -> bool:
 			"info"
 		)
 	return true
+
 
 func _apply_bike_physics(delta: float, input_dir: Vector2) -> void:
 	var forward_in := -input_dir.y

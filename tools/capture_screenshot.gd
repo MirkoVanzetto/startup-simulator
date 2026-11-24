@@ -687,18 +687,41 @@ func _process_v24_visual() -> void:
 		var dnc := get_tree().root.find_child("DayNightController", true, false)
 		if dnc and dnc.has_method("_sync_lighting_instant"):
 			dnc.call("_sync_lighting_instant")
-		_look_at_flat(co + Vector3(29.2, 12.28, -11.8), co + Vector3(23.2, 13.0, -18.8), -5.0)
+		_look_at_flat(co + Vector3(0.0, 2.2, 22.0), co + Vector3(0.0, 6.0, -18.0), -3.0)
 
-	if frame_count == 5:
-		_cap_tmp("/tmp/v24_05_alloggio_penthouse.png", "5th-Floor Warm Alloggio Loft Penthouse")
-		_look_at_flat(co + Vector3(16.0, 0.25, 21.5), co + Vector3(25.5, 1.8, 26.2), -2.0)
-
-	if frame_count == 7:
-		_cap_tmp("/tmp/v24_06_campetto_court.png", "Campetto Streetball & Players")
-		_look_at_flat(co + Vector3(10.5, 0.25, 13.0), co + Vector3(17.5, 1.1, 13.0), -3.0)
+	if frame_count == 6:
+		_cap_tmp("/tmp/v25_01_city_intersection_day.png", "Map 2 Avenue Intersection, HQ Tower, Pizzeria & Skyline")
+		# Mount and dismount Black Scooter on street to verify it parks flush on ground
+		TechOpsManager.buy_or_toggle_vehicle("scooter")
+		if player:
+			player.global_position = co + Vector3(-5.0, 0.25, 14.5)
+			player.call("dismount_and_park_bike")
+		var sc := get_tree().root.find_child("ScooterStation_City", true, false) as Node3D
+		var sc_pos: Vector3 = sc.global_position if sc else (co + Vector3(-5.0, 0.0, 14.5))
+		_look_at_flat(sc_pos + Vector3(3.2, 0.45, 2.6), sc_pos + Vector3(-1.5, 0.85, 0.0), -6.0)
 
 	if frame_count == 9:
-		_cap_tmp("/tmp/v24_07_cm_trap_npcs.png", "CM Trap Interior Staff & Customers")
+		_cap_tmp("/tmp/v25_02_motoshop_parked_scooter.png", "MotoShop GT & Dismounted Black Scooter Parked Flush on Ground")
+		_look_at_flat(co + Vector3(34.0, 2.0, 3.0), co + Vector3(50.0, 2.5, 22.0), -3.0)
+
+	if frame_count == 12:
+		_cap_tmp("/tmp/v25_03_to_oil_711_campetto.png", "TO-Oil 24h Price Totem, 7/11 TO-Seven & Campetto Streetball")
+		_look_at_flat(co + Vector3(10.5, 0.25, 13.0), co + Vector3(17.5, 1.1, 13.0), -3.0)
+
+	if frame_count == 15:
+		_cap_tmp("/tmp/v25_04_cm_trap_interior.png", "CM Trap Interior Pendant Lamps, Trays, Staff & Customers")
+		_look_at_flat(co + Vector3(29.2, 12.28, -11.8), co + Vector3(23.2, 13.0, -18.8), -5.0)
+
+	if frame_count == 18:
+		_cap_tmp("/tmp/v25_05_alloggio_penthouse.png", "5th-Floor Warm Alloggio Loft Penthouse")
+		var dnc2 := get_tree().root.find_child("DayNightController", true, false)
+		if dnc2 and dnc2.has_method("set_debug_hour"):
+			dnc2.call("set_debug_hour", 22.5)
+		_look_at_flat(co + Vector3(2.5, 2.6, 26.0), co + Vector3(-6.0, 8.0, -18.0), -2.0)
+
+	if frame_count == 22:
+		_cap_tmp("/tmp/v25_06_city_night_skyline.png", "Map 2 Night Lighting, Glowing Curtain Walls & Neon Signs")
 		get_tree().quit(0)
+
 
 

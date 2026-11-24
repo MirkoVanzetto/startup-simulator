@@ -92,8 +92,10 @@ void fragment() {
 
 	float ao_val = 1.0;
 	float rough = clamp(roughness_base, 0.04, 1.0);
+	float pbr_rough_sample = 0.06;
 	if (use_pbr > 0.5) {
 		vec4 pbr = texture(pbr_tex, uv);
+		pbr_rough_sample = pbr.b;
 		float nx = pbr.r * 2.0 - 1.0;
 		float ny = pbr.g * 2.0 - 1.0;
 		float nz = sqrt(clamp(1.0 - nx * nx - ny * ny, 0.001, 1.0));
@@ -114,16 +116,27 @@ void fragment() {
 		rough = clamp(rough + d * 0.15, 0.05, 1.0);
 	}
 
-	// Vetri esterni realistici con interno scuro profondo e riflesso Fresnel controllato
+	// Vetri esterni realistici: supporta sia facciate continue texturizzate (montanti + vetri) sia vetri singoli
 	float metal_eff = metallic_val;
+	float glass_emit_mask = 1.0;
 	if (glass_mode > 0.5) {
 		float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		float fres = pow(1.0 - nv, 2.8);
-		vec3 sky_refl = mix(vec3(0.10, 0.17, 0.27), vec3(0.32, 0.48, 0.66), clamp(NORMAL.y * 0.5 + 0.5, 0.0, 1.0));
-		float win_grad = mix(0.65, 1.0, clamp((world_pos.y - 0.6) * 0.55, 0.0, 1.0));
-		c = mix(c * 0.22 * win_grad, sky_refl, clamp(0.10 + fres * 0.34, 0.0, 0.46));
-		rough = 0.04;
-		metal_eff = max(metal_eff, 0.18);
+		float fres = pow(1.0 - nv, 2.6);
+		vec3 sky_refl = mix(vec3(0.12, 0.22, 0.35), vec3(0.46, 0.68, 0.88), clamp(world_pos.y * 0.035 + NORMAL.y * 0.35 + 0.35, 0.0, 1.0));
+		float win_grad = mix(0.70, 1.08, clamp((world_pos.y - 0.6) * 0.06, 0.0, 1.0));
+		if (use_tex > 0.5) {
+			float pane_mask = 1.0 - smoothstep(0.14, 0.30, pbr_rough_sample);
+			vec3 pane_col = mix(c * 0.78 * win_grad, sky_refl, clamp(0.16 + fres * 0.42, 0.0, 0.58));
+			vec3 frame_col = c * 0.52;
+			c = mix(frame_col, pane_col, pane_mask);
+			rough = mix(0.36, 0.05, pane_mask);
+			metal_eff = mix(0.68, max(metal_eff, 0.28), pane_mask);
+			glass_emit_mask = pane_mask * clamp(0.45 + tex.g * 0.85, 0.35, 1.35);
+		} else {
+			c = mix(c * 0.26 * win_grad, sky_refl, clamp(0.12 + fres * 0.36, 0.0, 0.50));
+			rough = 0.04;
+			metal_eff = max(metal_eff, 0.20);
+		}
 	}
 
 	ALBEDO = c;
@@ -134,5 +147,6 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.55;
 
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.2);
-	EMISSION = emission_color.rgb * emission_energy + c * rim * rim_strength;
+	EMISSION = emission_color.rgb * (emission_energy * glass_emit_mask) + c * rim * rim_strength;
 }
+

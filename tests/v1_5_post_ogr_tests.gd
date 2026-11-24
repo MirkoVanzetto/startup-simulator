@@ -1741,9 +1741,13 @@ func _test_suite_15_v24_city2_motoshop_fuel_solid_cars_tall_alloggio_objectives(
 		if InputMap.has_action("jump"):
 			Input.action_release("jump")
 
-	# Dismount scooter near gas station TO-Oil
+	# Dismount scooter near gas station TO-Oil & verify scooter parks flush on the ground (no mid-air float!)
+	if player:
+		player.global_position = co + Vector3(48.8, 0.25, 11.2)
 	TechOpsManager.buy_or_toggle_vehicle("scooter")
-	sc_station.global_position = co + Vector3(48.8, 0.25, 11.2)
+	_assert(TechOpsManager.active_vehicle == "foot" and sc_station.global_position.y <= 0.15 and sc_station.global_position.y >= -0.05 and sc_station.global_position.distance_to(co + Vector3(48.8, 0.0, 11.2)) < 4.5,
+		"Dismounting Black Scooter parks ScooterStation_City flush on the ground (Y=%.3f, no mid-air float)" % sc_station.global_position.y)
+	sc_station.global_position = co + Vector3(48.8, 0.01, 11.2)
 	TechOpsManager.scooter_fuel_liters = 3.5
 
 	# 4. Interactive Fuel Pump -> Nozzle in Hand -> Variable Refuel -> 7/11 Payment & 2-Minute Fine
@@ -1804,6 +1808,8 @@ func _test_suite_15_v24_city2_motoshop_fuel_solid_cars_tall_alloggio_objectives(
 	var cbody_pk := parked_nw.find_child("CarSolidBody", true, false) as StaticBody3D if parked_nw else null
 	_assert(cbody_mc != null and cbody_po != null and cbody_ac != null and cbody_pk != null and cbody_ac.collision_layer == 1 and cbody_pk.collision_layer == 1,
 		"Every MovingCar, AutonomousCityCar & ParkedCar has a solid StaticBody3D collider on layer 1")
+	_assert(parked_nw.find_child("Wheel_0", true, false) != null and parked_nw.find_child("Wheel_3", true, false) != null,
+		"Parked cars in Map 2 render 3D wheels and PBR automotive body materials")
 	if space and parked_nw:
 		var pk_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(parked_nw.global_position + Vector3(-4.0, 0.7, 0.0), parked_nw.global_position + Vector3(4.0, 0.7, 0.0), 1))
 		_assert(not pk_hit.is_empty(), "Physics raycast cannot pass through solid ParkedCar_NW_1")

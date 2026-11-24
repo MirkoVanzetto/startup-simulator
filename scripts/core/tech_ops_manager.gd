@@ -2584,6 +2584,10 @@ func buy_or_toggle_vehicle(vehicle_id: String) -> bool:
 		return true
 
 	if active_vehicle == vehicle_id and vehicle_id != "foot":
+		if vehicle_id in ["bike", "scooter"] and is_instance_valid(GameManager.player_node) and GameManager.player_node.has_method("dismount_and_park_bike"):
+			GameManager.player_node.call("dismount_and_park_bike")
+			SaveManager.request_auto_save()
+			return true
 		active_vehicle = "foot"
 		EventBus.notification_posted.emit("Mobilità Urbana", "Sei sceso dal mezzo: ti muovi ora a piedi.", "info")
 	else:
@@ -2650,10 +2654,16 @@ func pickup_fuel_nozzle(pump_id: String = "pump_1") -> bool:
 	if has_fuel_nozzle_in_hand:
 		hangup_fuel_nozzle()
 		return true
+	if active_vehicle in ["bike", "scooter"]:
+		if is_instance_valid(GameManager.player_node) and GameManager.player_node.has_method("dismount_and_park_bike"):
+			GameManager.player_node.call("dismount_and_park_bike")
+		else:
+			active_vehicle = "foot"
 	has_fuel_nozzle_in_hand = true
 	active_fuel_pump_id = pump_id
 	if equipped_tool != "":
 		equipped_tool = ""
+
 	if is_instance_valid(SoundManager):
 		SoundManager.play_ui_click()
 	if is_instance_valid(EventBus):

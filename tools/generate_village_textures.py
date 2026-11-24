@@ -746,6 +746,194 @@ def make_water_normal():
     print("ok water_nrm")
 
 
+# ---------------------------------------------------------------------- Texture Metropolitane Mappa 2: Città Direzionale (v2.5)
+def make_city_curtain_wall():
+    # Facciata continua a vetri per grattacieli: montanti in alluminio anodizzato, fascioni marcapiano e profondità stanze
+    ys, xs = np.mgrid[0:S, 0:S]
+    cw, ch = 128, 128
+    cx, cy = xs % cw, ys % ch
+    cell_id = (xs // cw) + (ys // ch) * 4
+
+    r = np.random.default_rng(601)
+    room_lit = r.uniform(0.72, 1.28, 16).astype(np.float32)[cell_id % 16]
+    blind_drop = r.uniform(0.18, 0.52, 16).astype(np.float32)[cell_id % 16]
+
+    mullion_v = (cx < 6) | (cx >= cw - 6)
+    transom_h = (cy < 7) | (cy >= ch - 7)
+    spandrel = (cy >= ch - 28) & (~mullion_v) & (~transom_h)
+    sub_mullion = ((np.abs(cx - cw // 2) <= 2) & (~transom_h))
+    is_frame = mullion_v | transom_h | sub_mullion
+
+    dist_v = np.minimum(cx, cw - 1 - cx)
+    dist_h = np.minimum(cy, ch - 1 - cy)
+    pane_edge = np.minimum(dist_v, dist_h)
+    frame_bevel = np.clip((8.0 - pane_edge) / 4.0, 0.0, 1.0)
+
+    n_sky = fbm(2.2, 602)
+    n_fine = fbm(0.8, 603)
+
+    # Gradiente vetro + persiane/controsoffitti interni per dare profondità tridimensionale alle finestre
+    uy = (cy.astype(np.float32) / float(ch))
+    ux = (cx.astype(np.float32) / float(cw))
+    blinds = 0.90 + 0.10 * np.sin(ys * 2.0 * np.pi / 8.0)
+    in_blind = (uy < blind_drop).astype(np.float32)
+    diag_sheen = np.clip(1.0 - np.abs((ux - 0.5) + (uy - 0.45)) * 1.4, 0.0, 1.0) ** 1.6
+
+    c_glass_deep = col("#284f6e")
+    c_glass_bright = col("#6cb0d8")
+    c_blind = col("#84b8d6")
+    glass_col = (c_glass_deep * (0.45 + 0.55 * (1.0 - uy))[..., None] + c_glass_bright * (0.35 * diag_sheen)[..., None])
+    glass_col = glass_col * (1.0 - in_blind[..., None] * 0.30) + (c_blind * blinds[..., None]) * (in_blind[..., None] * 0.30)
+    glass_col *= (room_lit * (0.90 + 0.16 * n_sky))[..., None]
+
+    c_spandrel = col("#1c3244") * (0.90 + 0.14 * n_fine)[..., None]
+    c_frame = col("#192028") * (0.86 + 0.18 * frame_bevel + 0.08 * n_fine)[..., None]
+
+    albedo = np.where(is_frame[..., None], c_frame, np.where(spandrel[..., None], c_spandrel, glass_col))
+    height = np.where(is_frame, 0.84 + 0.12 * frame_bevel, np.where(spandrel, 0.46, 0.30))
+    rough = np.where(is_frame, 0.36 + 0.08 * n_fine, np.where(spandrel, 0.22, 0.06))
+    ao = np.where(is_frame, 0.72 + 0.24 * frame_bevel, np.clip((pane_edge - 5.0) / 8.0, 0.42, 1.0))
+    save_mat("city_curtain_wall", albedo, height, rough, ao, 2.8)
+
+
+def make_city_facade_panel():
+    # Pannelli architettonici in alluminio satinato / composito per grattacieli e showroom moderni
+    ys, xs = np.mgrid[0:S, 0:S]
+    pw, ph = 128, 64
+    row = ys // ph
+    off = (row % 2) * (pw // 2)
+    cx = (xs + off) % pw
+    cy = ys % ph
+    pid = ((xs + off) // pw) * 7 + row * 13
+
+    r = np.random.default_rng(610)
+    tones = r.uniform(0.92, 1.07, 64).astype(np.float32)[pid % 64]
+
+    n_brush = fbm(1.6, 611)
+    n_fine = fbm(0.6, 612)
+    # Satinatura metallica orizzontale
+    brush_h = 0.96 + 0.04 * np.sin(ys * 2.0 * np.pi / 6.0 + n_fine * 3.0)
+
+    joint = (cx < 3) | (cy < 3) | (cx >= pw - 1) | (cy >= ph - 1)
+    dist = np.minimum(np.minimum(cx, pw - 1 - cx), np.minimum(cy, ph - 1 - cy))
+    chamfer = np.clip((dist - 2.0) / 6.0, 0.0, 1.0)
+
+    base = col("#d4dce4") * tones[..., None] * (0.90 + 0.12 * n_brush)[..., None] * brush_h[..., None]
+    seam_col = col("#48525e")
+    albedo = np.where(joint[..., None], seam_col, base * (0.92 + 0.08 * chamfer[..., None]))
+    height = np.where(joint, 0.20, 0.68 + 0.20 * chamfer + 0.04 * brush_h)
+    rough = np.where(joint, 0.85, np.clip(0.34 + (n_brush - 0.5) * 0.10, 0.22, 0.52))
+    ao = np.where(joint, 0.44, 0.78 + 0.22 * chamfer)
+    save_mat("city_facade_panel", albedo, height, rough, ao, 2.4)
+
+
+def make_terracotta_panel():
+    # Pannelli architettonici scanalati in terracotta moderna (stile Torre Residenza Direzionale / Renzo Piano)
+    ys, xs = np.mgrid[0:S, 0:S]
+    pw, ph = 128, 32
+    cx = xs % pw
+    cy = ys % ph
+    pid = (xs // pw) * 5 + (ys // ph) * 11
+
+    r = np.random.default_rng(620)
+    tones = r.uniform(0.90, 1.08, 64).astype(np.float32)[pid % 64]
+    n_clay = fbm(1.8, 621)
+    n_fine = fbm(0.65, 622)
+
+    flute = 0.5 + 0.5 * np.sin(cy * 2.0 * np.pi / 16.0)
+    v_joint = (cx < 3) | (cx >= pw - 1)
+    h_joint = (cy < 2)
+    joint = v_joint | h_joint
+
+    base = col("#d46a48") * tones[..., None] * (0.88 + 0.14 * n_clay + 0.08 * flute + (n_fine - 0.5) * 0.06)[..., None]
+    joint_col = col("#683222")
+    albedo = np.where(joint[..., None], joint_col, base)
+    height = np.where(joint, 0.22, 0.56 + 0.28 * flute + 0.08 * n_fine)
+    rough = np.where(joint, 0.92, np.clip(0.72 - 0.08 * flute + (n_fine - 0.5) * 0.08, 0.58, 0.88))
+    ao = np.where(joint, 0.46, 0.74 + 0.26 * flute)
+    save_mat("terracotta_panel", albedo, height, rough, ao, 2.8)
+
+
+def make_city_paver():
+    # Pavimentazione pedonale metropolitana in lastre di porfido e granito a correre
+    ys, xs = np.mgrid[0:S, 0:S]
+    bw, bh = 64, 32
+    row = ys // bh
+    off = (row % 2) * (bw // 2)
+    cx = (xs + off) % bw
+    cy = ys % bh
+    bid = ((xs + off) // bw) * 9 + row * 17
+
+    r = np.random.default_rng(630)
+    tones = r.uniform(0.86, 1.10, 128).astype(np.float32)[bid % 128]
+    warm_mix = r.uniform(0.0, 1.0, 128).astype(np.float32)[bid % 128]
+
+    n_stone = fbm(1.7, 631)
+    n_fine = fbm(0.6, 632)
+
+    joint = (cx < 2) | (cy < 2)
+    dist = np.minimum(np.minimum(cx, bw - 1 - cx), np.minimum(cy, bh - 1 - cy))
+    chamfer = np.clip((dist - 1.5) / 4.5, 0.0, 1.0)
+
+    c1 = col("#b4aba0")
+    c2 = col("#9ea6b0")
+    stone = (c1 * warm_mix[..., None] + c2 * (1.0 - warm_mix[..., None])) * tones[..., None]
+    stone *= (0.90 + 0.14 * n_stone + (n_fine - 0.5) * 0.08)[..., None]
+
+    albedo = np.where(joint[..., None], col("#54585e"), stone * (0.92 + 0.08 * chamfer[..., None]))
+    height = np.where(joint, 0.28, 0.66 + 0.22 * chamfer + 0.08 * n_fine)
+    rough = np.where(joint, 0.94, np.clip(0.72 + (n_fine - 0.5) * 0.08, 0.60, 0.86))
+    ao = np.where(joint, 0.50, 0.78 + 0.22 * chamfer)
+    save_mat("city_paver", albedo, height, rough, ao, 2.2)
+
+
+def make_asphalt_city():
+    # Asfalto stradale metropolitano scuro con micro-graniglia basaltica e tracce corsia realistiche
+    ys, xs = np.mgrid[0:S, 0:S]
+    n_macro = fbm(2.3, 640)
+    n_grit = fbm(0.8, 641)
+    n_pebble = fbm(0.5, 642)
+
+    lane_wave = 0.96 + 0.05 * np.cos(xs * 2.0 * np.pi / 256.0)
+    base = col("#2d323a") * lane_wave[..., None]
+    albedo = base * (0.88 + 0.16 * n_macro + (n_grit - 0.5) * 0.14)[..., None]
+    speck_light = (n_pebble > 0.76).astype(np.float32) * 0.065
+    speck_dark = (n_pebble < 0.22).astype(np.float32) * 0.045
+    albedo = np.clip(albedo + speck_light[..., None] - speck_dark[..., None], 0.08, 0.90)
+
+    height = 0.52 + (n_macro - 0.5) * 0.12 + (n_grit - 0.5) * 0.12 + speck_light * 0.18
+    rough = np.clip(0.82 - (1.0 - lane_wave) * 0.35 + (n_macro - 0.5) * 0.08, 0.64, 0.95)
+    ao = np.clip(0.86 + (n_grit - 0.5) * 0.14, 0.62, 1.0)
+    save_mat("asphalt_city", albedo, height, rough, ao, 1.35)
+
+
+def make_ceramic_wall():
+    # Piastrelle ceramiche smaltate moderne per facciate commerciali (CM Trap, 7/11, Pizzeria Città)
+    ys, xs = np.mgrid[0:S, 0:S]
+    tw, th = 64, 32
+    row = ys // th
+    off = (row % 2) * (tw // 2)
+    cx = (xs + off) % tw
+    cy = ys % th
+    tid = ((xs + off) // tw) * 7 + row * 13
+
+    r = np.random.default_rng(650)
+    tones = r.uniform(0.95, 1.04, 64).astype(np.float32)[tid % 64]
+    n_glaze = fbm(1.6, 651)
+
+    joint = (cx < 2) | (cy < 2)
+    dist = np.minimum(np.minimum(cx, tw - 1 - cx), np.minimum(cy, th - 1 - cy))
+    bevel = np.clip((dist - 1.5) / 4.0, 0.0, 1.0)
+
+    tile = col("#f2f0ec") * tones[..., None] * (0.95 + 0.07 * n_glaze)[..., None]
+    grout = col("#98948e")
+    albedo = np.where(joint[..., None], grout, tile * (0.93 + 0.07 * bevel[..., None]))
+    height = np.where(joint, 0.30, 0.72 + 0.20 * bevel)
+    rough = np.where(joint, 0.88, np.clip(0.24 + (1.0 - bevel) * 0.14, 0.18, 0.45))
+    ao = np.where(joint, 0.55, 0.84 + 0.16 * bevel)
+    save_mat("ceramic_wall", albedo, height, rough, ao, 2.0)
+
+
 if __name__ == "__main__":
     make_plaster("plaster", "#ffffff", var=0.085, grain=0.036, seed=1, n_str=1.65, rough_base=0.84)
     make_plaster("plaster_rough", "#dfdbd2", var=0.16, grain=0.085, seed=2, n_str=2.75, rough_base=0.90)
@@ -781,4 +969,11 @@ if __name__ == "__main__":
     make_leaf_cluster()
     make_grass_tuft()
     make_water_normal()
+    make_city_curtain_wall()
+    make_city_facade_panel()
+    make_terracotta_panel()
+    make_city_paver()
+    make_asphalt_city()
+    make_ceramic_wall()
+
 

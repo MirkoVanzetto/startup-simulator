@@ -253,10 +253,10 @@ static func build_city_map2(street: Node3D) -> void:
 
 
 static func _build_city_road_network(sm: StyleMesh, city_root: Node3D) -> void:
-	# Base terreno esterno anti-vuoto sotto tutta la città ampliata (X: -88..+88, Z: -80..+78)
-	sm.box("grass_dark", Vector3(0.0, -0.14, -1.0), Vector3(176.0, 0.14, 158.0), {"col": true, "surface": "grass"})
+	# Base terreno esterno anti-vuoto sotto tutta la città ampliata e cintura collinare (X: -125..+125, Z: -115..+110)
+	sm.box("grass_dark", Vector3(0.0, -0.16, -2.0), Vector3(250.0, 0.16, 226.0), {"col": true, "surface": "grass"})
 
-	# Prato urbano nei quadranti interni & fasce esterne (top = -0.02, sotto l'asfalto +0.02 per evitare z-fighting)
+	# Prato urbano nei quadranti interni & fasce verdi esterne (top = -0.02, sotto l'asfalto +0.02 per evitare z-fighting)
 	for gq in [
 		[Vector3(-21.0, -0.06, -21.0), Vector3(28.0, 0.08, 28.0)],
 		[Vector3(21.0, -0.06, -21.0), Vector3(28.0, 0.08, 28.0)],
@@ -285,37 +285,54 @@ static func _build_city_road_network(sm: StyleMesh, city_root: Node3D) -> void:
 	for az in range(-24, 16, 5):
 		sm.box("auto_lidar_cyan", Vector3(-2.1, 0.026, float(az)), Vector3(0.18, 0.012, 2.4))
 
-	# Mezzeria gialla/bianca tratteggiata su Corso Metropolitano & Via Direzionale
+	# Mezzeria gialla/bianca tratteggiata su Corso Metropolitano, Via Direzionale & Anelli Esterni
 	for z_dash in range(-58, 56, 5):
 		if absf(float(z_dash)) > 5.5 and absf(float(z_dash) - (-40.0)) > 4.5 and absf(float(z_dash) - 40.0) > 4.5:
 			sm.box("road_stripe", Vector3(0.0, 0.026, float(z_dash)), Vector3(0.16, 0.008, 2.2))
+			if absf(float(z_dash)) < 36.0:
+				sm.box("road_white", Vector3(-40.0, 0.026, float(z_dash)), Vector3(0.14, 0.008, 2.0))
+				sm.box("road_white", Vector3(40.0, 0.026, float(z_dash)), Vector3(0.14, 0.008, 2.0))
 	for x_dash in range(-62, 64, 5):
 		if absf(float(x_dash)) > 5.5 and absf(float(x_dash) - (-40.0)) > 4.5 and absf(float(x_dash) - 40.0) > 4.5:
 			sm.box("road_white", Vector3(float(x_dash), 0.026, 0.0), Vector3(2.2, 0.008, 0.16))
+			if absf(float(x_dash)) < 56.0:
+				sm.box("road_white", Vector3(float(x_dash), 0.026, -40.0), Vector3(2.0, 0.008, 0.14))
+				sm.box("road_white", Vector3(float(x_dash), 0.026, 40.0), Vector3(2.0, 0.008, 0.14))
 
-	# Strisce pedonali zebrate bianche all'incrocio centrale (0,0)
-	for cw_z in [-5.8, 5.8]:
+	# Linee continue di margine carreggiata lungo Corso Metropolitano e Via Direzionale
+	for side_s in [-4.72, 4.72]:
+		sm.box("road_white", Vector3(float(side_s), 0.025, -22.5), Vector3(0.10, 0.006, 25.0))
+		sm.box("road_white", Vector3(float(side_s), 0.025, 22.5), Vector3(0.10, 0.006, 25.0))
+	for side_z in [-4.22, 4.22]:
+		sm.box("road_white", Vector3(-22.5, 0.025, float(side_z)), Vector3(25.0, 0.006, 0.10))
+		sm.box("road_white", Vector3(22.5, 0.025, float(side_z)), Vector3(25.0, 0.006, 0.10))
+
+	# Strisce pedonali zebrate bianche all'incrocio centrale (0,0) e agli incroci degli anelli
+	for cw_z in [-5.8, 5.8, -34.8, 34.8]:
 		for s_i in range(-4, 5):
 			sm.box("road_white", Vector3(float(s_i) * 1.05, 0.027, float(cw_z)), Vector3(0.56, 0.010, 1.85))
-	for cw_x in [-6.2, 6.2]:
+	for cw_x in [-6.2, 6.2, -34.8, 34.8]:
 		for s_i in range(-3, 4):
 			sm.box("road_white", Vector3(float(cw_x), 0.027, float(s_i) * 1.08), Vector3(1.85, 0.010, 0.56))
 
-	# Marciapiedi rialzati con cordoli in pietra (top = +0.08, senza bloccare la rampa Garage a Z=-26.5)
-	sm.box("slabs", Vector3(-6.8, 0.03, -14.2), Vector3(3.8, 0.10, 17.6), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(-6.8, 0.03, -32.6), Vector3(3.8, 0.10, 5.2), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(6.8, 0.03, -20.5), Vector3(3.8, 0.10, 29.0), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(-6.8, 0.03, 20.5), Vector3(3.8, 0.10, 29.0), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(6.8, 0.03, 20.5), Vector3(3.8, 0.10, 29.0), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(-20.5, 0.03, -6.2), Vector3(29.0, 0.10, 3.4), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(20.5, 0.03, -6.2), Vector3(29.0, 0.10, 3.4), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(-20.5, 0.03, 6.2), Vector3(29.0, 0.10, 3.4), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(20.5, 0.03, 6.2), Vector3(29.0, 0.10, 3.4), {"col": true, "surface": "stone"})
-	# Marciapiedi su anelli Nord, Est e Ovest
-	sm.box("slabs", Vector3(-7.0, 0.03, -50.5), Vector3(4.0, 0.10, 14.0), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(7.0, 0.03, -50.5), Vector3(4.0, 0.10, 14.0), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(45.2, 0.03, -18.5), Vector3(2.4, 0.10, 26.0), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(45.2, 0.03, 28.5), Vector3(2.4, 0.10, 15.0), {"col": true, "surface": "stone"})
+	# Marciapiedi rialzati in porfido/granito metropolitano ("city_paver", top = +0.08, senza bloccare la rampa Garage a Z=-26.5)
+	sm.box("city_paver", Vector3(-6.8, 0.03, -14.2), Vector3(3.8, 0.10, 17.6), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(-6.8, 0.03, -32.6), Vector3(3.8, 0.10, 5.2), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(6.8, 0.03, -20.5), Vector3(3.8, 0.10, 29.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(-6.8, 0.03, 20.5), Vector3(3.8, 0.10, 29.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(6.8, 0.03, 20.5), Vector3(3.8, 0.10, 29.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(-20.5, 0.03, -6.2), Vector3(29.0, 0.10, 3.4), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(20.5, 0.03, -6.2), Vector3(29.0, 0.10, 3.4), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(-20.5, 0.03, 6.2), Vector3(29.0, 0.10, 3.4), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(20.5, 0.03, 6.2), Vector3(29.0, 0.10, 3.4), {"col": true, "surface": "stone"})
+	# Marciapiedi su anelli Nord, Sud, Est e Ovest
+	sm.box("city_paver", Vector3(-7.0, 0.03, -50.5), Vector3(4.0, 0.10, 14.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(7.0, 0.03, -50.5), Vector3(4.0, 0.10, 14.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(45.2, 0.03, -18.5), Vector3(2.4, 0.10, 26.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(45.2, 0.03, 28.5), Vector3(2.4, 0.10, 15.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(-45.2, 0.03, 0.0), Vector3(2.4, 0.10, 72.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(0.0, 0.03, -45.2), Vector3(72.0, 0.10, 2.4), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(0.0, 0.03, 45.2), Vector3(72.0, 0.10, 2.4), {"col": true, "surface": "stone"})
 
 	# Cordoli in pietra lungo i viali (con passo carraio MotoShop GT a Z=11.2..17.8)
 	sm.box("curb_stone", Vector3(-5.05, 0.045, -14.0), Vector3(0.24, 0.09, 17.6))
@@ -323,35 +340,95 @@ static func _build_city_road_network(sm: StyleMesh, city_root: Node3D) -> void:
 	sm.box("curb_stone", Vector3(-5.05, 0.045, 26.15), Vector3(0.24, 0.09, 16.7))
 	for cz in [-20.5, 20.5]:
 		sm.box("curb_stone", Vector3(5.05, 0.045, cz), Vector3(0.24, 0.09, 28.0))
-	for pl_pos in [
+
+	# Aiuole alberate e fioriere lungo i boulevard (posizionate fuori dalle corsie pedonali!)
+	var planter_positions: Array[Vector3] = [
 		Vector3(-6.4, 0.10, -7.8), Vector3(6.4, 0.10, -7.8),
 		Vector3(-6.4, 0.10, 7.8), Vector3(6.4, 0.10, 7.8),
 		Vector3(-22.0, 0.10, -6.2), Vector3(23.0, 0.10, -6.2),
-		Vector3(-24.0, 0.10, 6.2), Vector3(23.0, 0.10, 6.2)
-	]:
-		sm.box("curb_stone", pl_pos, Vector3(1.85, 0.22, 1.45))
-		sm.box("bark", pl_pos + Vector3(0.0, 0.12, 0.0), Vector3(1.55, 0.04, 1.15))
-		sm.cyl("bark", pl_pos + Vector3(0.0, 0.14, 0.0), 0.10, 0.08, 1.4, 8)
-		sm.cyl("leaves_canopy", pl_pos + Vector3(0.0, 1.45, 0.0), 0.72, 0.35, 1.1, 10)
+		Vector3(-24.0, 0.10, 6.2), Vector3(23.0, 0.10, 6.2),
+		Vector3(-8.2, 0.10, -34.0), Vector3(8.2, 0.10, -34.0),
+		Vector3(-8.2, 0.10, 34.0), Vector3(8.2, 0.10, 34.0),
+		Vector3(-34.0, 0.10, -8.0), Vector3(34.0, 0.10, -8.0),
+		Vector3(-34.0, 0.10, 8.0), Vector3(34.0, 0.10, 8.0)
+	]
+	for pi in range(planter_positions.size()):
+		var pl_pos: Vector3 = planter_positions[pi]
+		sm.box("curb_stone", pl_pos, Vector3(1.85, 0.24, 1.45))
+		sm.box("wheat_soil", pl_pos + Vector3(0.0, 0.13, 0.0), Vector3(1.58, 0.04, 1.18))
+		sm.cyl("bark", pl_pos + Vector3(0.0, 0.14, 0.0), 0.11, 0.08, 1.55, 8)
+		sm.foliage_cluster("leaves_canopy", pl_pos + Vector3(0.0, 1.75, 0.0), 0.92, 110 + pi, 7)
+		var fl_mat: String = ["flower_red", "flower_yellow", "flower_purple"][pi % 3]
+		for fx in [-0.48, 0.48]:
+			sm.box(fl_mat, pl_pos + Vector3(float(fx), 0.18, 0.32), Vector3(0.22, 0.10, 0.22))
+			sm.box(fl_mat, pl_pos + Vector3(float(fx), 0.18, -0.32), Vector3(0.22, 0.10, 0.22))
 
-	# 4 Semafori urbani all'incrocio centrale (visibili dall'Ufficio e dall'Alloggio!)
+	# Panchine urbane moderne in legno & acciaio scuro lungo i viali esterni (senza ostruire i passaggi)
+	for bench_def in [
+		[Vector3(-8.3, 0.08, -19.5), PI * 0.5],
+		[Vector3(8.3, 0.08, -21.5), -PI * 0.5],
+		[Vector3(8.3, 0.08, 22.5), -PI * 0.5],
+		[Vector3(-16.0, 0.08, -7.7), 0.0],
+		[Vector3(16.0, 0.08, -7.7), 0.0],
+		[Vector3(16.0, 0.08, 7.7), PI]
+	]:
+		var bp: Vector3 = bench_def[0]
+		var br: float = float(bench_def[1])
+		var b_sm := StyleMesh.new()
+		b_sm.box("city_frame_dark", Vector3(-0.68, 0.22, 0.0), Vector3(0.10, 0.44, 0.48))
+		b_sm.box("city_frame_dark", Vector3(0.68, 0.22, 0.0), Vector3(0.10, 0.44, 0.48))
+		b_sm.box("wood_oak", Vector3(0.0, 0.44, 0.02), Vector3(1.56, 0.07, 0.46))
+		b_sm.box("wood_oak", Vector3(0.0, 0.72, -0.20), Vector3(1.56, 0.34, 0.07))
+		VillageProps._merge_transformed(sm, b_sm, bp, br)
+
+	# 4 Totem / Obelischi Direzionali luminosi sugli angoli degli isolati centrali (±9.2, ±8.2)
+	for ob_pos in [
+		Vector3(-9.2, 0.08, -8.2),
+		Vector3(9.2, 0.08, -8.2),
+		Vector3(9.2, 0.08, 8.2)
+	]:
+		sm.box("curb_stone", ob_pos + Vector3(0.0, 0.14, 0.0), Vector3(0.95, 0.28, 0.95))
+		sm.box("city_frame_dark", ob_pos + Vector3(0.0, 1.45, 0.0), Vector3(0.46, 2.40, 0.46))
+		sm.box("auto_lidar_cyan", ob_pos + Vector3(0.0, 1.55, 0.0), Vector3(0.50, 1.75, 0.14))
+		sm.box("auto_lidar_cyan", ob_pos + Vector3(0.0, 1.55, 0.0), Vector3(0.14, 1.75, 0.50))
+		sm.box("mole_gold", ob_pos + Vector3(0.0, 2.75, 0.0), Vector3(0.32, 0.24, 0.32))
+
+	# 4 Semafori urbani a sbalzo all'incrocio centrale (visibili dall'Ufficio e dall'Alloggio!)
 	for tl_pos in [
 		Vector3(-5.15, 0.0, -4.85),
 		Vector3(5.15, 0.0, -4.85),
 		Vector3(-5.15, 0.0, 4.85),
 		Vector3(5.15, 0.0, 4.85)
 	]:
-		sm.cyl("city_frame_dark", tl_pos, 0.08, 0.07, 3.6, 8)
-		sm.box("gaming_black", tl_pos + Vector3(0.0, 3.35, 0.0), Vector3(0.26, 0.72, 0.26))
-		sm.box("cheat_red", tl_pos + Vector3(0.0, 3.56, 0.14), Vector3(0.13, 0.13, 0.04))
-		sm.box("cm_trap_yellow", tl_pos + Vector3(0.0, 3.35, 0.14), Vector3(0.13, 0.13, 0.04))
-		sm.box("auto_lidar_cyan", tl_pos + Vector3(0.0, 3.14, 0.14), Vector3(0.13, 0.13, 0.04))
+		sm.cyl("city_frame_dark", tl_pos, 0.11, 0.08, 4.1, 8)
+		sm.box("city_frame_dark", tl_pos + Vector3(-signf(tl_pos.x) * 0.85, 3.95, 0.0), Vector3(1.75, 0.10, 0.10))
+		sm.box("gaming_black", tl_pos + Vector3(0.0, 3.35, 0.0), Vector3(0.28, 0.76, 0.28))
+		sm.box("cheat_red", tl_pos + Vector3(0.0, 3.58, 0.15), Vector3(0.14, 0.14, 0.04))
+		sm.box("cm_trap_yellow", tl_pos + Vector3(0.0, 3.35, 0.15), Vector3(0.14, 0.14, 0.04))
+		sm.box("auto_lidar_cyan", tl_pos + Vector3(0.0, 3.12, 0.15), Vector3(0.14, 0.14, 0.04))
+		sm.box("cheat_red", tl_pos + Vector3(0.0, 3.58, -0.15), Vector3(0.14, 0.14, 0.04))
+		sm.box("cm_trap_yellow", tl_pos + Vector3(0.0, 3.35, -0.15), Vector3(0.14, 0.14, 0.04))
+		sm.box("auto_lidar_cyan", tl_pos + Vector3(0.0, 3.12, -0.15), Vector3(0.14, 0.14, 0.04))
 
-	# Portale Nord Galleria di rientro verso Torino Borgo (Z = -63.5 per città ampliata!)
-	sm.box("concrete_light", Vector3(-4.5, 2.5, -63.5), Vector3(1.5, 5.0, 2.4), {"col": true, "surface": "stone"})
-	sm.box("concrete_light", Vector3(4.5, 2.5, -63.5), Vector3(1.5, 5.0, 2.4), {"col": true, "surface": "stone"})
-	sm.box("concrete_light", Vector3(0.0, 4.75, -63.5), Vector3(10.5, 1.2, 2.6))
+	# Portale Nord Galleria del Moncenisio incastonato in un massiccio roccioso alpino (Z = -63.5..-78.0)
+	sm.box("concrete_light", Vector3(-4.5, 2.5, -63.5), Vector3(1.6, 5.0, 2.6), {"col": true, "surface": "stone"})
+	sm.box("concrete_light", Vector3(4.5, 2.5, -63.5), Vector3(1.6, 5.0, 2.6), {"col": true, "surface": "stone"})
+	sm.box("concrete_light", Vector3(0.0, 4.85, -63.5), Vector3(11.2, 1.35, 2.8))
+	sm.box("campus_blue", Vector3(0.0, 5.05, -62.05), Vector3(7.6, 0.68, 0.14))
+	sm.box("tunnel_amber", Vector3(-3.6, 2.4, -62.15), Vector3(0.18, 3.8, 0.14))
+	sm.box("tunnel_amber", Vector3(3.6, 2.4, -62.15), Vector3(0.18, 3.8, 0.14))
 	sm.box("rock_mine", Vector3(0.0, 2.4, -65.0), Vector3(8.0, 4.8, 0.8), {"col": true, "surface": "stone"})
+	# Versante montuoso sopra e ai lati della Galleria Nord
+	for m_hill in [
+		[Vector3(-12.5, 5.0, -67.0), Vector3(12.0, 11.0, 9.5), "rock_mine"],
+		[Vector3(12.5, 5.0, -67.0), Vector3(12.0, 11.0, 9.5), "rock_mine"],
+		[Vector3(0.0, 10.5, -69.5), Vector3(22.0, 11.5, 10.5), "grass_dark"],
+		[Vector3(0.0, 16.0, -76.0), Vector3(34.0, 16.0, 12.0), "alpine_peak"]
+	]:
+		sm.ellipsoid(String(m_hill[2]), m_hill[0], m_hill[1], 8, 12)
+	for cyp_x in [-14.0, -9.5, 9.5, 14.0]:
+		VillageProps.add_cypress_tree(sm, Vector3(float(cyp_x), 0.0, -62.5), 8.2)
+
 	_add_sign(city_root, "🏔 GALLERIA DEL MONCENISIO → TORINO BORGO (MAPPA 1)\n[E] o Entra per Tornare a Torino", Vector3(0.0, 3.95, -62.2), 0.0, 18, Color(1.0, 0.92, 0.58))
 
 	_spawn_tech_ops_interactable(city_root, "TunnelPortalToVillage", Vector3(0.0, 1.3, -62.2), {
@@ -362,11 +439,14 @@ static func _build_city_road_network(sm: StyleMesh, city_root: Node3D) -> void:
 
 	# Fermata Autobus GTT Mappa 2 Città Direzionale (su Corso Nord a Z = -49.0 vicino all'arrivo!)
 	var bus_pos := Vector3(-7.4, 0.08, -49.0)
-	sm.box("city_frame_dark", bus_pos + Vector3(-0.7, 1.25, -1.1), Vector3(0.10, 2.5, 0.10))
-	sm.box("city_frame_dark", bus_pos + Vector3(-0.7, 1.25, 1.1), Vector3(0.10, 2.5, 0.10))
-	sm.box("campus_blue", bus_pos + Vector3(-0.3, 2.52, 0.0), Vector3(1.1, 0.12, 2.5))
+	sm.box("city_frame_dark", bus_pos + Vector3(-0.7, 1.25, -1.1), Vector3(0.12, 2.5, 0.12))
+	sm.box("city_frame_dark", bus_pos + Vector3(-0.7, 1.25, 1.1), Vector3(0.12, 2.5, 0.12))
+	sm.box("campus_blue", bus_pos + Vector3(-0.3, 2.52, 0.0), Vector3(1.18, 0.14, 2.6))
+	sm.box("led_white", bus_pos + Vector3(-0.25, 2.44, 0.0), Vector3(0.85, 0.03, 2.1))
 	sm.box("glass_office_clear", bus_pos + Vector3(-0.72, 1.3, 0.0), Vector3(0.05, 2.2, 2.1))
-	sm.box("wood_oak", bus_pos + Vector3(-0.42, 0.45, 0.0), Vector3(0.38, 0.10, 1.7))
+	sm.box("wood_oak", bus_pos + Vector3(-0.42, 0.45, 0.0), Vector3(0.40, 0.10, 1.75))
+	sm.box("city_frame_dark", bus_pos + Vector3(-0.25, 1.35, 1.45), Vector3(0.45, 2.4, 0.14))
+	sm.box("screen_cyan", bus_pos + Vector3(-0.16, 1.55, 1.45), Vector3(0.04, 0.85, 0.34))
 	_add_sign(city_root, "🚌 FERMATA GTT · CITTÀ DIREZIONALE", bus_pos + Vector3(0.15, 2.72, 0.0), PI * 0.5, 16, Color(0.55, 0.94, 1.0))
 	_spawn_tech_ops_interactable(city_root, "BusStop_Citta", bus_pos + Vector3(0.0, 1.0, 0.0), {
 		"station_type": "bus_stop",
@@ -374,8 +454,8 @@ static func _build_city_road_network(sm: StyleMesh, city_root: Node3D) -> void:
 		"station_title": "Fermata GTT · Città Direzionale (Mappa 2)"
 	}, Vector3(1.6, 2.2, 2.2), false)
 
-	_add_omni(city_root, Vector3(0.0, 5.2, 0.0), Color(0.85, 0.94, 1.0), 0.72, 26.0, "night_lamps")
-	_add_omni(city_root, Vector3(0.0, 4.2, -59.0), Color(1.0, 0.88, 0.65), 0.85, 16.0, "night_lamps")
+	_add_omni(city_root, Vector3(0.0, 5.4, 0.0), Color(0.88, 0.95, 1.0), 0.95, 18.0, "night_lamps")
+	_add_omni(city_root, Vector3(0.0, 4.2, -59.0), Color(1.0, 0.88, 0.65), 1.05, 14.0, "night_lamps")
 
 
 static func _build_city_office_skyscraper_and_interior(sm: StyleMesh, city_root: Node3D) -> void:
@@ -385,24 +465,42 @@ static func _build_city_office_skyscraper_and_interior(sm: StyleMesh, city_root:
 	var d := 10.8
 	var wt := 0.28
 
-	sm.box("slabs", oc + Vector3(2.2, -0.01, 0.0), Vector3(w + 6.0, 0.08, d + 3.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", oc + Vector3(2.2, -0.01, 0.0), Vector3(w + 6.0, 0.08, d + 3.0), {"col": true, "surface": "stone"})
 
 	# --- PIANO TERRA (Y = 0.0 .. 4.0): ATRIO RECEPTION & ASCENSORE ---
 	sm.box("marble_light", oc + Vector3(0.0, 0.03, 0.0), Vector3(w, 0.10, d), {"col": true, "surface": "tile"})
+	sm.box("marble_dark", oc + Vector3(1.5, 0.082, 0.0), Vector3(4.2, 0.008, 3.2))
 	sm.box("city_frame_dark", oc + Vector3(-w * 0.5 + wt * 0.5, 2.0, 0.0), Vector3(wt, 4.0, d), {"col": true})
 	sm.box("city_frame_dark", oc + Vector3(0.0, 2.0, -d * 0.5 + wt * 0.5), Vector3(w, 4.0, wt), {"col": true})
 	sm.box("city_frame_dark", oc + Vector3(0.0, 2.0, d * 0.5 - wt * 0.5), Vector3(w, 4.0, wt), {"col": true})
 	sm.box("city_glass_curtain", oc + Vector3(w * 0.5 - wt * 0.5, 2.0, -3.5), Vector3(wt, 4.0, 3.8), {"col": true})
 	sm.box("city_glass_curtain", oc + Vector3(w * 0.5 - wt * 0.5, 2.0, 3.5), Vector3(wt, 4.0, 3.8), {"col": true})
-	sm.box("campus_blue", oc + Vector3(w * 0.5 + 0.10, 3.65, 0.0), Vector3(0.32, 0.55, 3.8))
-	_add_sign(city_root, "🏢 PALAZZO UFFICIO · TORINOTECH HQ\nEntra nell'Atrio → Prendi l'Ascensore [E]", oc + Vector3(w * 0.5 + 0.30, 3.65, 0.0), PI * 0.5, 18, Color(0.75, 0.96, 1.0))
+	# Pensilina d'ingresso a sbalzo illuminata + portale corporate
+	sm.box("skyscraper_steel", oc + Vector3(w * 0.5 + 0.85, 3.55, 0.0), Vector3(1.75, 0.22, 4.4))
+	sm.box("led_white", oc + Vector3(w * 0.5 + 0.85, 3.42, 0.0), Vector3(1.35, 0.04, 3.6))
+	sm.box("campus_blue", oc + Vector3(w * 0.5 + 0.14, 3.72, 0.0), Vector3(0.36, 0.56, 4.2))
+	_add_sign(city_root, "🏢 PALAZZO UFFICIO · TORINOTECH HQ\nEntra nell'Atrio → Prendi l'Ascensore [E]", oc + Vector3(w * 0.5 + 0.36, 3.72, 0.0), PI * 0.5, 18, Color(0.75, 0.96, 1.0))
 
-	sm.box("wood_oak", oc + Vector3(-1.2, 0.55, -2.6), Vector3(2.8, 1.1, 0.8), {"col": true})
-	sm.box("marble_light", oc + Vector3(-1.2, 1.12, -2.6), Vector3(2.9, 0.08, 0.9))
+	# Bancone Reception con parete logo retroilluminata + divano attesa nell'atrio
+	sm.box("wood_oak", oc + Vector3(-1.2, 0.55, -2.8), Vector3(3.0, 1.1, 0.85), {"col": true})
+	sm.box("marble_light", oc + Vector3(-1.2, 1.12, -2.8), Vector3(3.14, 0.08, 0.95))
+	sm.box("auto_lidar_cyan", oc + Vector3(-1.2, 0.55, -2.36), Vector3(2.8, 0.06, 0.04))
+	sm.box("gaming_black", oc + Vector3(-1.7, 1.32, -2.8), Vector3(0.54, 0.34, 0.05))
+	sm.box("screen_cyan", oc + Vector3(-1.7, 1.32, -2.76), Vector3(0.48, 0.28, 0.02))
+	sm.box("city_frame_dark", oc + Vector3(-1.2, 2.15, -d * 0.5 + 0.32), Vector3(3.4, 1.65, 0.08))
+	sm.box("auto_lidar_cyan", oc + Vector3(-1.2, 2.15, -d * 0.5 + 0.37), Vector3(2.8, 0.08, 0.04))
+	sm.box("sofa_teal", oc + Vector3(-0.6, 0.38, 3.5), Vector3(2.6, 0.58, 0.88), {"col": true})
+	sm.box("sofa_teal", oc + Vector3(-0.6, 0.72, 3.85), Vector3(2.6, 0.45, 0.22))
+	sm.cyl("terracotta", oc + Vector3(4.6, 0.08, -4.1), 0.30, 0.38, 0.55, 10)
+	sm.foliage_cluster("leaves_canopy", oc + Vector3(4.6, 0.95, -4.1), 0.52, 81, 6)
+	sm.cyl("terracotta", oc + Vector3(4.6, 0.08, 4.1), 0.30, 0.38, 0.55, 10)
+	sm.foliage_cluster("leaves_canopy", oc + Vector3(4.6, 0.95, 4.1), 0.52, 82, 6)
+
+	# Blocco Ascensore Piano Terra
 	sm.box("iron_dark", oc + Vector3(-5.1, 1.6, 0.0), Vector3(0.9, 3.2, 2.4), {"col": true})
-	sm.box("blade_steel", oc + Vector3(-4.62, 1.45, -0.48), Vector3(0.08, 2.6, 0.90))
-	sm.box("blade_steel", oc + Vector3(-4.62, 1.45, 0.48), Vector3(0.08, 2.6, 0.90))
-	sm.box("auto_lidar_cyan", oc + Vector3(-4.58, 2.88, 0.0), Vector3(0.06, 0.16, 0.85))
+	sm.box("stainless_steel", oc + Vector3(-4.62, 1.45, -0.48), Vector3(0.08, 2.6, 0.90))
+	sm.box("stainless_steel", oc + Vector3(-4.62, 1.45, 0.48), Vector3(0.08, 2.6, 0.90))
+	sm.box("auto_lidar_cyan", oc + Vector3(-4.58, 2.88, 0.0), Vector3(0.06, 0.16, 0.95))
 	_add_sign(city_root, "🛗 ASCENSORE UFFICIO\n[E] Salita Piano Panoramico", oc + Vector3(-4.50, 2.35, 0.0), PI * 0.5, 16, Color(0.55, 0.98, 1.0))
 
 	_spawn_tech_ops_interactable(city_root, "CityOfficeElevator_Down", oc + Vector3(-3.8, 1.1, 0.0), {
@@ -414,33 +512,38 @@ static func _build_city_office_skyscraper_and_interior(sm: StyleMesh, city_root:
 	# Fascia intermedia del grattacielo (Y = 4.0 .. 8.15)
 	sm.box("city_glass_curtain", oc + Vector3(0.0, 6.05, 0.0), Vector3(w, 4.1, d), {"col": true})
 	for m_i in range(-2, 3):
-		sm.box("city_frame_dark", oc + Vector3(float(m_i) * 2.4, 6.05, d * 0.5 + 0.05), Vector3(0.18, 4.1, 0.12))
-		sm.box("city_frame_dark", oc + Vector3(w * 0.5 + 0.05, 6.05, float(m_i) * 2.1), Vector3(0.12, 4.1, 0.18))
+		sm.box("skyscraper_steel", oc + Vector3(float(m_i) * 2.4, 6.05, d * 0.5 + 0.08), Vector3(0.22, 4.1, 0.18))
+		sm.box("skyscraper_steel", oc + Vector3(w * 0.5 + 0.08, 6.05, float(m_i) * 2.1), Vector3(0.18, 4.1, 0.22))
 
 	# --- PIANO PANORAMICO DELL'UFFICIO (Y = 8.15 .. 12.05) CON VETRATE SULLA STRADA ---
 	var oy := 8.15
 	var oh := 3.90
 	sm.box("office_carpet", oc + Vector3(0.0, oy, 0.0), Vector3(w, 0.16, d), {"col": true, "surface": "tile"})
+	sm.box("wood_parquet", oc + Vector3(0.8, oy + 0.084, 0.1), Vector3(8.2, 0.008, 5.6))
 	sm.box("office_wall", oc + Vector3(0.0, oy + oh, 0.0), Vector3(w, 0.18, d), {"col": true})
 	for lx in [-3.4, 0.0, 3.4]:
 		for lz in [-2.6, 2.2]:
+			sm.box("city_frame_dark", oc + Vector3(float(lx), oy + oh - 0.08, float(lz)), Vector3(1.68, 0.05, 0.72))
 			sm.box("led_white", oc + Vector3(float(lx), oy + oh - 0.11, float(lz)), Vector3(1.55, 0.04, 0.62))
 
 	sm.box("office_wall", oc + Vector3(-w * 0.5 + wt * 0.5, oy + oh * 0.5, 0.0), Vector3(wt, oh, d), {"col": true})
 	sm.box("office_wall", oc + Vector3(0.0, oy + oh * 0.5, -d * 0.5 + wt * 0.5), Vector3(w, oh, wt), {"col": true})
+	# Boiserie a doghe in legno caldo sulla parete Ovest e Nord dell'ufficio
+	for slat_i in range(-4, 5):
+		sm.box("wood_oak", oc + Vector3(-w * 0.5 + wt + 0.03, oy + oh * 0.5, float(slat_i) * 1.05), Vector3(0.05, oh - 0.4, 0.22))
 	sm.box("cm_trap_red", oc + Vector3(0.0, oy + 1.35, -d * 0.5 + wt + 0.02), Vector3(w - 0.6, 0.10, 0.03))
 	sm.box("campus_blue", oc + Vector3(0.0, oy + 1.24, -d * 0.5 + wt + 0.02), Vector3(w - 0.6, 0.08, 0.03))
 
 	sm.box("glass_office_clear", oc + Vector3(w * 0.5 - 0.08, oy + oh * 0.5, 0.0), Vector3(0.08, oh - 0.2, d - 0.4), {"col": true})
 	sm.box("glass_office_clear", oc + Vector3(0.0, oy + oh * 0.5, d * 0.5 - 0.08), Vector3(w - 0.4, oh - 0.2, 0.08), {"col": true})
 	for mz in [-4.8, -2.4, 0.0, 2.4, 4.8]:
-		sm.box("city_frame_dark", oc + Vector3(w * 0.5 - 0.08, oy + oh * 0.5, float(mz)), Vector3(0.14, oh, 0.14))
+		sm.box("city_frame_dark", oc + Vector3(w * 0.5 - 0.08, oy + oh * 0.5, float(mz)), Vector3(0.16, oh, 0.16))
 	for mx in [-5.4, -2.7, 0.0, 2.7, 5.4]:
-		sm.box("city_frame_dark", oc + Vector3(float(mx), oy + oh * 0.5, d * 0.5 - 0.08), Vector3(0.14, oh, 0.14))
+		sm.box("city_frame_dark", oc + Vector3(float(mx), oy + oh * 0.5, d * 0.5 - 0.08), Vector3(0.16, oh, 0.16))
 
 	sm.box("iron_dark", oc + Vector3(-w * 0.5 + 0.35, oy + 1.5, 0.0), Vector3(0.32, 3.0, 2.1))
-	sm.box("blade_steel", oc + Vector3(-w * 0.5 + 0.52, oy + 1.38, -0.44), Vector3(0.06, 2.5, 0.82))
-	sm.box("blade_steel", oc + Vector3(-w * 0.5 + 0.52, oy + 1.38, 0.44), Vector3(0.06, 2.5, 0.82))
+	sm.box("stainless_steel", oc + Vector3(-w * 0.5 + 0.52, oy + 1.38, -0.44), Vector3(0.06, 2.5, 0.82))
+	sm.box("stainless_steel", oc + Vector3(-w * 0.5 + 0.52, oy + 1.38, 0.44), Vector3(0.06, 2.5, 0.82))
 	_add_sign(city_root, "🛗 ASCENSORE\n[E] Scendi in Strada / Garage", oc + Vector3(-w * 0.5 + 0.62, oy + 2.45, 0.0), PI * 0.5, 15, Color(0.55, 0.98, 1.0))
 
 	_spawn_tech_ops_interactable(city_root, "CityOfficeElevator_Up", oc + Vector3(-w * 0.5 + 1.05, oy + 1.1, 0.0), {
@@ -473,7 +576,9 @@ static func _build_city_office_skyscraper_and_interior(sm: StyleMesh, city_root:
 			sm.box("campus_blue", dp + Vector3(0.0, 0.78, float(sz_c) + signf(float(sz_c)) * 0.20), Vector3(0.44, 0.56, 0.07))
 
 	var nw_z: float = -d * 0.5 + 0.42
+	sm.box("gaming_black", oc + Vector3(-1.2, oy + 2.15, nw_z - 0.03), Vector3(0.84, 1.12, 0.04))
 	sm.box("screen_cyan", oc + Vector3(-1.2, oy + 2.15, nw_z), Vector3(0.75, 1.02, 0.04))
+	sm.box("gaming_black", oc + Vector3(0.1, oy + 2.15, nw_z - 0.03), Vector3(0.84, 1.12, 0.04))
 	sm.box("poster_orange", oc + Vector3(0.1, oy + 2.15, nw_z), Vector3(0.75, 1.02, 0.04))
 	sm.box("wood_oak", oc + Vector3(1.85, oy + 1.15, nw_z + 0.18), Vector3(1.45, 2.15, 0.46), {"col": true})
 	for sh_y in [0.65, 1.15, 1.65]:
@@ -484,6 +589,8 @@ static func _build_city_office_skyscraper_and_interior(sm: StyleMesh, city_root:
 	sm.cyl("screen_cyan", oc + Vector3(3.35, oy + 1.18, nw_z + 0.22), 0.18, 0.18, 0.44, 10)
 	sm.cyl("terracotta", oc + Vector3(4.8, oy + 0.08, 3.8), 0.28, 0.36, 0.58, 10)
 	sm.foliage_cluster("leaves_canopy", oc + Vector3(4.8, oy + 0.95, 3.8), 0.48, 77, 6)
+	sm.cyl("terracotta", oc + Vector3(-4.4, oy + 0.08, 3.8), 0.26, 0.34, 0.54, 10)
+	sm.foliage_cluster("leaves_canopy", oc + Vector3(-4.4, oy + 0.92, 3.8), 0.45, 78, 6)
 
 	_spawn_tech_ops_interactable(city_root, "CityOfficeDeskTerminal", oc + Vector3(2.8, oy + 1.0, 1.8), {
 		"station_type": "city_office_terminal",
@@ -509,12 +616,23 @@ static func _build_city_office_skyscraper_and_interior(sm: StyleMesh, city_root:
 		office_npcs.add_child(cn)
 		VillageProps.add_npc_model(cn, cd["opts"])
 
+	# Torre superiore del grattacielo (Y = 12.1 .. 31.5) con lesene d'acciaio e coronamento illuminato
 	sm.box("city_glass_curtain", oc + Vector3(0.0, 19.8, 0.0), Vector3(w, 15.4, d), {"col": true})
 	for fl_y in [14.5, 17.5, 20.5, 23.5, 26.5]:
-		sm.box("city_frame_dark", oc + Vector3(0.0, float(fl_y), 0.0), Vector3(w + 0.16, 0.26, d + 0.16))
-	sm.box("city_frame_dark", oc + Vector3(0.0, 27.8, 0.0), Vector3(w - 1.2, 0.6, d - 1.2))
-	sm.cyl("blade_steel", oc + Vector3(0.0, 28.1, 0.0), 0.14, 0.04, 4.5, 8)
+		sm.box("city_frame_dark", oc + Vector3(0.0, float(fl_y), 0.0), Vector3(w + 0.20, 0.28, d + 0.20))
+	for fin_x in [-5.8, -2.9, 0.0, 2.9, 5.8]:
+		sm.box("skyscraper_steel", oc + Vector3(float(fin_x), 19.8, d * 0.5 + 0.10), Vector3(0.22, 15.4, 0.22))
+		sm.box("skyscraper_steel", oc + Vector3(float(fin_x), 19.8, -d * 0.5 - 0.10), Vector3(0.22, 15.4, 0.22))
+	for fin_z in [-4.8, -2.4, 0.0, 2.4, 4.8]:
+		sm.box("skyscraper_steel", oc + Vector3(w * 0.5 + 0.10, 19.8, float(fin_z)), Vector3(0.22, 15.4, 0.22))
+		sm.box("skyscraper_steel", oc + Vector3(-w * 0.5 - 0.10, 19.8, float(fin_z)), Vector3(0.22, 15.4, 0.22))
+	sm.box("city_frame_dark", oc + Vector3(0.0, 27.8, 0.0), Vector3(w - 1.0, 0.8, d - 1.0))
+	sm.box("auto_lidar_cyan", oc + Vector3(0.0, 28.35, 0.0), Vector3(w - 1.4, 0.24, d - 1.4))
+	sm.box("skyscraper_steel", oc + Vector3(0.0, 29.3, 0.0), Vector3(w - 3.6, 1.6, d - 3.6))
+	sm.cyl("blade_steel", oc + Vector3(0.0, 30.1, 0.0), 0.16, 0.04, 5.2, 8)
+	sm.cyl("cheat_red", oc + Vector3(0.0, 35.3, 0.0), 0.14, 0.14, 0.24, 8)
 
+	_add_omni(city_root, oc + Vector3(0.0, 3.1, 0.0), Color(0.96, 0.94, 0.88), 0.95, 9.5)
 	_add_omni(city_root, oc + Vector3(0.5, oy + 3.2, 0.0), Color(0.94, 0.97, 1.0), 1.35, 11.5)
 
 
@@ -526,29 +644,43 @@ static func _build_city_garage_and_interior(sm: StyleMesh, city_root: Node3D) ->
 	var wt := 0.28
 
 	sm.box("garage_floor", gc + Vector3(0.0, 0.02, 0.0), Vector3(w, 0.10, d), {"col": true, "surface": "stone"})
+	# Strisce gialle/ciano baia di collaudo Auto a Guida Autonoma sul pavimento
+	sm.box("safety_yellow", gc + Vector3(-1.2, 0.074, -1.85), Vector3(4.6, 0.008, 0.12))
+	sm.box("safety_yellow", gc + Vector3(-1.2, 0.074, 1.85), Vector3(4.6, 0.008, 0.12))
+	sm.box("auto_lidar_cyan", gc + Vector3(-3.5, 0.074, 0.0), Vector3(0.12, 0.008, 3.8))
 	sm.box("skyscraper_steel", gc + Vector3(0.0, h, 0.0), Vector3(w + 0.3, 0.24, d + 0.3), {"col": true})
-	sm.box("led_white", gc + Vector3(-2.0, h - 0.14, -1.8), Vector3(2.2, 0.05, 0.28))
-	sm.box("led_white", gc + Vector3(-2.0, h - 0.14, 1.8), Vector3(2.2, 0.05, 0.28))
+	sm.box("campus_blue", gc + Vector3(0.0, h + 0.20, 0.0), Vector3(w + 0.45, 0.16, d + 0.45))
+	sm.box("led_white", gc + Vector3(-2.0, h - 0.14, -1.8), Vector3(2.4, 0.05, 0.32))
+	sm.box("led_white", gc + Vector3(-2.0, h - 0.14, 1.8), Vector3(2.4, 0.05, 0.32))
+	sm.box("led_white", gc + Vector3(2.0, h - 0.14, 0.0), Vector3(2.2, 0.05, 0.32))
 
 	sm.box("concrete_light", gc + Vector3(-w * 0.5 + wt * 0.5, h * 0.5, 0.0), Vector3(wt, h, d), {"col": true})
 	sm.box("concrete_light", gc + Vector3(0.0, h * 0.5, -d * 0.5 + wt * 0.5), Vector3(w, h, wt), {"col": true})
 	sm.box("concrete_light", gc + Vector3(0.0, h * 0.5, d * 0.5 - wt * 0.5), Vector3(w, h, wt), {"col": true})
 	sm.box("cm_trap_red", gc + Vector3(0.0, 1.35, -d * 0.5 + wt + 0.02), Vector3(w - 0.5, 0.12, 0.03))
 	sm.box("cm_trap_red", gc + Vector3(0.0, 1.35, d * 0.5 - wt - 0.02), Vector3(w - 0.5, 0.12, 0.03))
+	sm.box("auto_lidar_cyan", gc + Vector3(0.0, 2.85, -d * 0.5 + wt + 0.02), Vector3(w - 0.8, 0.08, 0.03))
+	sm.box("auto_lidar_cyan", gc + Vector3(0.0, 2.85, d * 0.5 - wt - 0.02), Vector3(w - 0.8, 0.08, 0.03))
 
 	sm.box("skyscraper_steel", gc + Vector3(w * 0.5 - wt * 0.5, h * 0.5, -3.55), Vector3(wt, h, 1.5), {"col": true})
 	sm.box("skyscraper_steel", gc + Vector3(w * 0.5 - wt * 0.5, h * 0.5, 3.55), Vector3(wt, h, 1.5), {"col": true})
 	sm.box("corrugated_metal", gc + Vector3(w * 0.5 - wt * 0.5, 3.45, 0.0), Vector3(0.32, 1.15, 5.8))
 	_add_sign(city_root, "GARAGE · AUTO A GUIDA AUTONOMA", gc + Vector3(w * 0.5 + 0.22, 3.65, 0.0), PI * 0.5, 20, Color(0.55, 0.96, 1.0))
 
+	# Banchi diagnostica LiDAR, colonnina Supercharger & pneumatici di scorta
 	sm.box("campus_blue", gc + Vector3(-1.5, 0.45, -3.4), Vector3(2.4, 0.86, 0.75), {"col": true})
 	sm.box("wood_oak", gc + Vector3(-1.5, 0.90, -3.4), Vector3(2.5, 0.06, 0.82))
-	sm.box("wood_oak", gc + Vector3(-1.5, 1.85, -3.95), Vector3(2.2, 1.05, 0.08))
+	sm.box("gaming_black", gc + Vector3(-1.5, 1.95, -3.95), Vector3(2.4, 1.15, 0.08))
+	sm.box("screen_cyan", gc + Vector3(-1.5, 1.95, -3.89), Vector3(2.2, 0.98, 0.03))
 	sm.box("cm_trap_red", gc + Vector3(-1.5, 0.45, 3.4), Vector3(2.2, 0.86, 0.75), {"col": true})
 	sm.box("wood_oak", gc + Vector3(-1.5, 0.90, 3.4), Vector3(2.3, 0.06, 0.82))
 	for ty_i in range(4):
 		sm.cyl("tire", gc + Vector3(2.2, 0.04 + float(ty_i) * 0.24, 3.4), 0.34, 0.34, 0.22, 12)
 	sm.box("iron_dark", gc + Vector3(-4.4, 1.1, -2.6), Vector3(0.8, 2.1, 1.8), {"col": true})
+	sm.box("auto_lidar_cyan", gc + Vector3(-3.98, 1.35, -2.6), Vector3(0.04, 0.85, 1.2))
+	# Colonnina ricarica EV rapida
+	sm.box("city_frame_dark", gc + Vector3(-4.2, 0.95, 2.2), Vector3(0.55, 1.80, 0.55), {"col": true})
+	sm.box("auto_lidar_cyan", gc + Vector3(-3.90, 1.25, 2.2), Vector3(0.04, 0.55, 0.35))
 
 	var bay_car := Node3D.new()
 	bay_car.name = "GarageAutonomousPrototype"
@@ -595,6 +727,7 @@ static func build_autonomous_car_visual(parent: Node3D) -> Node3D:
 	return parent
 
 
+
 static func _build_city_pizzeria_and_interior(sm: StyleMesh, city_root: Node3D) -> void:
 	# Pizzeria Metropolitana Città: Lato Est di Corso Metropolitano (center X=14.5, Z=-13.0, w=10.2, d=9.0, h=4.2)
 	var pc := Vector3(14.5, 0.0, -13.0)
@@ -603,26 +736,37 @@ static func _build_city_pizzeria_and_interior(sm: StyleMesh, city_root: Node3D) 
 	var h := 4.2
 	var wt := 0.26
 
-	sm.box("slabs", pc + Vector3(-1.4, -0.01, 0.0), Vector3(w + 4.4, 0.08, d + 3.2), {"col": true, "surface": "stone"})
+	sm.box("city_paver", pc + Vector3(-1.4, -0.01, 0.0), Vector3(w + 4.4, 0.08, d + 3.2), {"col": true, "surface": "stone"})
 	sm.box("tile_cafe", pc + Vector3(0.0, 0.03, 0.0), Vector3(w, 0.10, d), {"col": true, "surface": "tile"})
-	sm.box("plaster_cream", pc + Vector3(0.0, h, 0.0), Vector3(w + 0.4, 0.24, d + 0.4), {"col": true})
-	sm.cyl("wheat_gold", pc + Vector3(0.0, h + 0.14, 0.0), 1.65, 1.65, 0.12, 16)
-	sm.cyl("cm_trap_red", pc + Vector3(0.0, h + 0.22, 0.0), 1.42, 1.42, 0.06, 16)
+	sm.box("plaster_cream", pc + Vector3(0.0, h, 0.0), Vector3(w + 0.45, 0.24, d + 0.45), {"col": true})
+	sm.box("roof_terracotta", pc + Vector3(0.0, h + 0.22, 0.0), Vector3(w + 0.65, 0.22, d + 0.65))
+	sm.cyl("wheat_gold", pc + Vector3(0.0, h + 0.36, 0.0), 1.65, 1.65, 0.12, 16)
+	sm.cyl("cm_trap_red", pc + Vector3(0.0, h + 0.44, 0.0), 1.42, 1.42, 0.06, 16)
+	# Travi in legno caldo a soffitto interno
+	for bz_beam in [-2.6, 0.0, 2.6]:
+		sm.box("wood_dark", pc + Vector3(0.0, h - 0.18, float(bz_beam)), Vector3(w - 0.5, 0.16, 0.22))
 
 	sm.box("plaster_ochre", pc + Vector3(w * 0.5 - wt * 0.5, h * 0.5, 0.0), Vector3(wt, h, d), {"col": true})
 	sm.box("plaster_ochre", pc + Vector3(0.0, h * 0.5, -d * 0.5 + wt * 0.5), Vector3(w, h, wt), {"col": true})
 	sm.box("plaster_ochre", pc + Vector3(0.0, h * 0.5, d * 0.5 - wt * 0.5), Vector3(w, h, wt), {"col": true})
+	# Zoccolatura esterna in mattoni & bugnato angolare in pietra
+	sm.box("brick_ogr", pc + Vector3(0.0, 0.55, -d * 0.5 - 0.03), Vector3(w + 0.08, 1.10, 0.06))
+	sm.box("brick_ogr", pc + Vector3(0.0, 0.55, d * 0.5 + 0.03), Vector3(w + 0.08, 1.10, 0.06))
+	sm.box("brick_ogr", pc + Vector3(w * 0.5 + 0.03, 0.55, 0.0), Vector3(0.06, 1.10, d + 0.08))
 	sm.box("wood_oak", pc + Vector3(0.0, 0.65, -d * 0.5 + wt + 0.03), Vector3(w - 0.4, 1.2, 0.05))
 	sm.box("wood_oak", pc + Vector3(0.0, 0.65, d * 0.5 - wt - 0.03), Vector3(w - 0.4, 1.2, 0.05))
 
 	sm.box("plaster_ochre", pc + Vector3(-w * 0.5 + wt * 0.5, h * 0.5, -3.0), Vector3(wt, h, 3.0), {"col": true})
 	sm.box("plaster_ochre", pc + Vector3(-w * 0.5 + wt * 0.5, h * 0.5, 3.0), Vector3(wt, h, 3.0), {"col": true})
+	sm.box("brick_ogr", pc + Vector3(-w * 0.5 - 0.03, 0.55, -3.0), Vector3(0.06, 1.10, 3.0))
+	sm.box("brick_ogr", pc + Vector3(-w * 0.5 - 0.03, 0.55, 3.0), Vector3(0.06, 1.10, 3.0))
 	sm.box("awning_green", pc + Vector3(-w * 0.5 - 0.65, 3.15, -2.8), Vector3(1.3, 0.16, 2.8))
-	sm.box("awning_yellow", pc + Vector3(-w * 0.5 - 0.65, 3.15, 2.8), Vector3(1.3, 0.16, 2.8))
-	sm.box("cm_trap_red", pc + Vector3(-w * 0.5 - 0.12, 3.55, 0.0), Vector3(0.24, 0.52, 3.4))
-	_add_sign(city_root, "🍕 PIZZERIA METROPOLITANA", pc + Vector3(-w * 0.5 - 0.28, 3.55, 0.0), -PI * 0.5, 20, Color(1.0, 0.94, 0.65))
+	sm.box("awning_red", pc + Vector3(-w * 0.5 - 0.65, 3.15, 2.8), Vector3(1.3, 0.16, 2.8))
+	sm.box("cm_trap_red", pc + Vector3(-w * 0.5 - 0.12, 3.55, 0.0), Vector3(0.26, 0.58, 3.8))
+	_add_sign(city_root, "🍕 PIZZERIA METROPOLITANA", pc + Vector3(-w * 0.5 - 0.30, 3.55, 0.0), -PI * 0.5, 20, Color(1.0, 0.94, 0.65))
 
 	VillageProps.add_pizzeria_oven(sm, pc + Vector3(3.1, 0.06, -0.4), -PI * 0.5)
+	VillageProps.add_oven_smoke_particles(city_root, pc + Vector3(3.18, 2.85, -0.40))
 	sm.box("wood_oak", pc + Vector3(1.2, 0.54, -0.3), Vector3(1.1, 1.04, 3.8), {"col": true})
 	sm.box("marble_light", pc + Vector3(1.2, 1.08, -0.3), Vector3(1.24, 0.08, 3.95))
 	for pz_i in [-1.2, 0.0, 1.1]:
@@ -630,6 +774,14 @@ static func _build_city_pizzeria_and_interior(sm: StyleMesh, city_root: Node3D) 
 		sm.cyl("cm_trap_red", pc + Vector3(1.15, 1.15, float(pz_i)), 0.23, 0.23, 0.02, 12)
 		sm.cyl("iron_dark", pc + Vector3(1.15, 2.85, float(pz_i)), 0.02, 0.02, 1.2, 6)
 		sm.cyl("ogr_orange", pc + Vector3(1.15, 2.65, float(pz_i)), 0.22, 0.06, 0.22, 10)
+		sm.cyl("lamp_warm", pc + Vector3(1.15, 2.60, float(pz_i)), 0.09, 0.09, 0.06, 8)
+	# Mensola vini & oli sulla parete di fondo + cartoni pizza pronti
+	sm.box("wood_dark", pc + Vector3(3.2, 1.95, -d * 0.5 + 0.34), Vector3(2.2, 0.08, 0.30))
+	for wb_i in range(5):
+		var wb_mat: String = ["jar_green", "jar_jam", "tin_gold", "jar_green", "tin_red"][wb_i]
+		sm.cyl(wb_mat, pc + Vector3(2.4 + float(wb_i) * 0.38, 2.00, -d * 0.5 + 0.34), 0.05, 0.04, 0.26, 8)
+	for pb_i in range(3):
+		sm.box("pizza_box", pc + Vector3(1.20, 1.14 + float(pb_i) * 0.055, -1.85), Vector3(0.38, 0.048, 0.38))
 	sm.cyl("cm_trap_red", pc + Vector3(0.5, 2.65, -d * 0.5 + 0.32), 0.34, 0.34, 0.06, 12)
 	sm.box("wall_dark", pc + Vector3(4.7, 2.35, 2.4), Vector3(0.08, 1.25, 1.1))
 
@@ -665,47 +817,75 @@ static func _build_city_cm_trap_and_interior(sm: StyleMesh, city_root: Node3D) -
 	var h := 4.3
 	var wt := 0.26
 
-	sm.box("slabs", mc + Vector3(-1.4, -0.01, 0.0), Vector3(w + 4.4, 0.08, d + 3.2), {"col": true, "surface": "stone"})
+	sm.box("city_paver", mc + Vector3(-1.4, -0.01, 0.0), Vector3(w + 4.4, 0.08, d + 3.2), {"col": true, "surface": "stone"})
 	sm.box("tile_bw", mc + Vector3(0.0, 0.03, 0.0), Vector3(w, 0.10, d), {"col": true, "surface": "tile"})
-	sm.box("cm_trap_red", mc + Vector3(0.0, h, 0.0), Vector3(w + 0.4, 0.26, d + 0.4), {"col": true})
-	sm.box("cm_trap_yellow", mc + Vector3(0.0, h + 0.20, 0.0), Vector3(w + 0.55, 0.16, d + 0.55))
+	sm.box("city_frame_dark", mc + Vector3(0.0, h, 0.0), Vector3(w + 0.4, 0.26, d + 0.4), {"col": true})
+	sm.box("cm_trap_yellow", mc + Vector3(0.0, h + 0.20, 0.0), Vector3(w + 0.58, 0.18, d + 0.58))
+	# Controsoffitto a doghe in legno caldo e pannelli LED nel fast-food
+	for cl_z in [-2.6, 0.0, 2.6]:
+		sm.box("wood_oak", mc + Vector3(-0.5, h - 0.16, float(cl_z)), Vector3(w - 1.2, 0.10, 0.34))
+		sm.box("led_white", mc + Vector3(-0.5, h - 0.22, float(cl_z)), Vector3(2.4, 0.03, 0.22))
 
 	sm.box("cm_trap_red", mc + Vector3(w * 0.5 - wt * 0.5, h * 0.5, 0.0), Vector3(wt, h, d), {"col": true})
 	sm.box("cm_trap_red", mc + Vector3(0.0, h * 0.5, -d * 0.5 + wt * 0.5), Vector3(w, h, wt), {"col": true})
 	sm.box("cm_trap_red", mc + Vector3(0.0, h * 0.5, d * 0.5 - wt * 0.5), Vector3(w, h, wt), {"col": true})
+	# Boiserie inferiore interna color legno rovere & bande giallo oro
 	for sz_band in [-d * 0.5 + wt + 0.02, d * 0.5 - wt - 0.02]:
-		sm.box("cm_trap_yellow", mc + Vector3(0.0, 2.75, float(sz_band)), Vector3(w - 0.4, 0.26, 0.04))
-		sm.box("cm_trap_yellow", mc + Vector3(0.0, 1.15, float(sz_band)), Vector3(w - 0.4, 0.16, 0.04))
+		sm.box("wood_oak", mc + Vector3(0.0, 0.55, float(sz_band)), Vector3(w - 0.4, 1.05, 0.04))
+		sm.box("cm_trap_yellow", mc + Vector3(0.0, 2.75, float(sz_band)), Vector3(w - 0.4, 0.24, 0.04))
+		sm.box("cm_trap_yellow", mc + Vector3(0.0, 1.12, float(sz_band)), Vector3(w - 0.4, 0.12, 0.05))
 
 	sm.box("cm_trap_red", mc + Vector3(-w * 0.5 + wt * 0.5, h * 0.5, -3.0), Vector3(wt, h, 3.0), {"col": true})
 	sm.box("cm_trap_red", mc + Vector3(-w * 0.5 + wt * 0.5, h * 0.5, 3.0), Vector3(wt, h, 3.0), {"col": true})
-	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 0.95, -0.95), Vector3(0.22, 1.5, 0.24))
-	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 0.95, 0.0), Vector3(0.22, 1.3, 0.24))
-	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 0.95, 0.95), Vector3(0.22, 1.5, 0.24))
-	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 1.65, -0.48), Vector3(0.22, 0.24, 1.15))
-	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 1.65, 0.48), Vector3(0.22, 0.24, 1.15))
-	_add_sign(city_root, "🍔 CM TRAP · BURGER & FAST FOOD", mc + Vector3(-w * 0.5 - 0.30, 3.55, 0.0), -PI * 0.5, 22, Color(1.0, 0.92, 0.22))
+	sm.box("glass_office_clear", mc + Vector3(-w * 0.5 - 0.02, 1.85, -3.0), Vector3(0.08, 1.8, 2.1))
+	sm.box("glass_office_clear", mc + Vector3(-w * 0.5 - 0.02, 1.85, 3.0), Vector3(0.08, 1.8, 2.1))
+	# Pensilina d'ingresso dark-frame + Archi Dorati CM Trap sul tetto
+	sm.box("city_frame_dark", mc + Vector3(-w * 0.5 - 0.55, 3.35, 0.0), Vector3(1.1, 0.22, 3.8))
+	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 0.95, -0.95), Vector3(0.24, 1.55, 0.26))
+	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 0.95, 0.0), Vector3(0.24, 1.35, 0.26))
+	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 0.95, 0.95), Vector3(0.24, 1.55, 0.26))
+	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 1.68, -0.48), Vector3(0.24, 0.26, 1.18))
+	sm.box("cm_trap_yellow", mc + Vector3(-w * 0.5 - 0.18, h + 1.68, 0.48), Vector3(0.24, 0.26, 1.18))
+	# Totem Pylon stradale alto 7.2m CM Trap all'angolo Nord-Ovest del piazzale (X=8.6, Z=8.8)
+	var py_p := Vector3(8.6, 0.0, 18.2)
+	sm.cyl("city_frame_dark", py_p, 0.22, 0.18, 6.2, 10, {"col": true})
+	sm.box("cm_trap_red", py_p + Vector3(0.0, 6.45, 0.0), Vector3(0.45, 1.35, 1.85))
+	sm.box("cm_trap_yellow", py_p + Vector3(0.0, 6.50, -0.45), Vector3(0.52, 0.85, 0.16))
+	sm.box("cm_trap_yellow", py_p + Vector3(0.0, 6.42, 0.0), Vector3(0.52, 0.72, 0.16))
+	sm.box("cm_trap_yellow", py_p + Vector3(0.0, 6.50, 0.45), Vector3(0.52, 0.85, 0.16))
+	sm.box("cm_trap_yellow", py_p + Vector3(0.0, 6.90, 0.0), Vector3(0.52, 0.16, 1.06))
+	_add_sign(city_root, "🍔 CM TRAP · BURGER & FAST FOOD", mc + Vector3(-w * 0.5 - 0.32, 3.65, 0.0), -PI * 0.5, 22, Color(1.0, 0.92, 0.22))
 
 	sm.box("cm_trap_red", mc + Vector3(1.8, 0.52, 0.0), Vector3(1.1, 1.04, 4.8), {"col": true})
-	sm.box("paper_white", mc + Vector3(1.8, 1.06, 0.0), Vector3(1.24, 0.08, 4.95))
+	sm.box("marble_light", mc + Vector3(1.8, 1.06, 0.0), Vector3(1.24, 0.08, 4.95))
+	sm.box("cm_trap_yellow", mc + Vector3(1.23, 0.88, 0.0), Vector3(0.04, 0.12, 4.82))
 	for pos_z in [-1.1, 1.1]:
 		sm.box("gaming_black", mc + Vector3(1.55, 1.28, float(pos_z)), Vector3(0.32, 0.36, 0.42))
+		sm.box("screen_cyan", mc + Vector3(1.38, 1.30, float(pos_z)), Vector3(0.03, 0.26, 0.34))
 		sm.box("gaming_black", mc + Vector3(2.2, 3.10, float(pos_z)), Vector3(0.14, 0.95, 1.65))
 		sm.box("paper_white", mc + Vector3(2.11, 3.10, float(pos_z)), Vector3(0.04, 0.84, 1.52))
 		sm.box("cm_trap_yellow", mc + Vector3(2.09, 3.12, float(pos_z) - 0.35), Vector3(0.03, 0.36, 0.42))
 		sm.box("cm_trap_red", mc + Vector3(2.09, 3.12, float(pos_z) + 0.35), Vector3(0.03, 0.36, 0.42))
-	sm.box("steel", mc + Vector3(3.6, 1.35, -1.5), Vector3(0.85, 1.4, 1.6), {"col": true})
+	sm.box("stainless_steel", mc + Vector3(3.6, 1.35, -1.5), Vector3(0.85, 1.4, 1.6), {"col": true})
 	sm.box("cm_trap_red", mc + Vector3(3.15, 1.82, -1.5), Vector3(0.08, 0.32, 1.45))
 	sm.box("cm_trap_yellow", mc + Vector3(3.6, 1.35, 1.2), Vector3(0.85, 1.5, 1.4), {"col": true})
 	sm.box("cm_trap_yellow", mc + Vector3(0.5, 2.15, d * 0.5 - 0.32), Vector3(0.85, 1.10, 0.05))
 	sm.box("cm_trap_red", mc + Vector3(2.0, 2.15, d * 0.5 - 0.32), Vector3(0.85, 1.10, 0.05))
 
 	for bz in [-2.6, 2.6]:
-		sm.box("cm_trap_yellow", mc + Vector3(-1.6, 0.74, float(bz)), Vector3(1.35, 0.07, 0.92), {"col": true})
+		sm.box("formica_yellow", mc + Vector3(-1.6, 0.74, float(bz)), Vector3(1.35, 0.07, 0.92), {"col": true})
 		sm.cyl("iron_dark", mc + Vector3(-1.6, 0.04, float(bz)), 0.12, 0.10, 0.68, 8)
+		# Vassoio con burger & bibita sui tavoli dei clienti
+		sm.box("scooter_red", mc + Vector3(-1.6, 0.785, float(bz)), Vector3(0.42, 0.02, 0.32))
+		sm.cyl("bread", mc + Vector3(-1.68, 0.80, float(bz)), 0.09, 0.09, 0.07, 10)
+		sm.cyl("paper_white", mc + Vector3(-1.48, 0.80, float(bz) + 0.06), 0.05, 0.04, 0.14, 8)
+		# Lampada pendente sopra ogni booth
+		sm.cyl("iron_dark", mc + Vector3(-1.6, 2.95, float(bz)), 0.02, 0.02, 1.1, 6)
+		sm.cyl("scooter_red", mc + Vector3(-1.6, 2.75, float(bz)), 0.24, 0.08, 0.22, 10)
+		sm.cyl("lamp_warm", mc + Vector3(-1.6, 2.70, float(bz)), 0.10, 0.10, 0.05, 8)
 		for bx_off in [-0.95, 0.95]:
-			sm.box("cm_trap_red", mc + Vector3(-1.6 + float(bx_off), 0.42, float(bz)), Vector3(0.52, 0.44, 0.96), {"col": true})
-			sm.box("cm_trap_red", mc + Vector3(-1.6 + float(bx_off) * 1.18, 0.78, float(bz)), Vector3(0.16, 0.55, 0.96))
+			sm.box("sofa_red", mc + Vector3(-1.6 + float(bx_off), 0.42, float(bz)), Vector3(0.52, 0.44, 0.96), {"col": true})
+			sm.box("sofa_red", mc + Vector3(-1.6 + float(bx_off) * 1.18, 0.78, float(bz)), Vector3(0.16, 0.55, 0.96))
 
 	_spawn_shop_trigger(city_root, "CMTrapShop", mc + Vector3(1.1, 1.0, 0.0), "cm_trap", "CM Trap · Burger & Fast Food", Vector3(1.8, 1.8, 3.8))
 
@@ -728,12 +908,13 @@ static func _build_city_cm_trap_and_interior(sm: StyleMesh, city_root: Node3D) -
 
 static func _build_city_apartment_and_interior(sm: StyleMesh, city_root: Node3D) -> void:
 	# ALLOGGIO ALTO 24.5m "RESIDENZA DIREZIONALE" (X = +26.5, Z = -15.5 | X: +20.5..+32.5, Z: -21.5..-9.5)
-	# Torre Terracotta a 6 piani in stile image.png con Atrio Ascensore al Piano Terra + Loft Completo al 5° Piano (Y = 12.00)!
+	# Torre Terracotta a 6 piani con rivestimento PBR terracotta_panel, Atrio Ascensore al Piano Terra + Loft Completo al 5° Piano (Y = 12.00)!
 	var ac := Vector3(26.5, 0.0, -15.5)
 	var w := 12.0
 	var d := 12.0
 
-	sm.box("slabs", ac + Vector3(0.0, 0.04, 0.0), Vector3(w, 0.10, d), {"col": true, "surface": "stone"})
+	sm.box("marble_light", ac + Vector3(0.0, 0.04, 0.0), Vector3(w, 0.10, d), {"col": true, "surface": "tile"})
+	sm.box("city_paver", ac + Vector3(0.0, -0.01, 2.2), Vector3(w + 3.2, 0.08, d + 4.4), {"col": true, "surface": "stone"})
 
 	# --- PIANO TERRA ATRIO RESIDENZA (Y = 0.0 .. 3.9, ingresso aperto Sud Z = -9.5, X = +24.8..+28.2) ---
 	sm.box("plaster_terracotta_tall", ac + Vector3(0.0, 2.0, -6.0), Vector3(w, 4.0, 0.35), {"col": true})
@@ -742,6 +923,8 @@ static func _build_city_apartment_and_interior(sm: StyleMesh, city_root: Node3D)
 	sm.box("plaster_terracotta_tall", Vector3(22.65, 2.0, -9.5), Vector3(4.3, 4.0, 0.35), {"col": true})
 	sm.box("plaster_terracotta_tall", Vector3(30.35, 2.0, -9.5), Vector3(4.3, 4.0, 0.35), {"col": true})
 	sm.box("plaster_terracotta_tall", Vector3(26.5, 3.55, -9.5), Vector3(3.4, 0.9, 0.35), {"col": true})
+	sm.box("city_frame_dark", Vector3(26.5, 3.35, -8.75), Vector3(4.2, 0.18, 1.55))
+	sm.box("lamp_warm", Vector3(26.5, 3.24, -8.75), Vector3(3.2, 0.03, 1.1))
 	sm.box("glass_office_clear", Vector3(22.65, 1.9, -9.5), Vector3(3.2, 2.4, 0.10))
 	sm.box("glass_office_clear", Vector3(30.35, 1.9, -9.5), Vector3(3.2, 2.4, 0.10))
 
@@ -749,8 +932,10 @@ static func _build_city_apartment_and_interior(sm: StyleMesh, city_root: Node3D)
 	sm.box("stainless_steel", Vector3(29.5, 1.65, -15.8), Vector3(1.8, 3.2, 0.14), {"col": true})
 	sm.box("stainless_steel", Vector3(29.5, 2.85, -14.5), Vector3(1.8, 0.8, 2.5))
 	sm.box("sofa_teal", Vector3(23.5, 0.42, -17.5), Vector3(2.4, 0.62, 0.85), {"col": true})
+	sm.box("sofa_teal", Vector3(23.5, 0.78, -17.85), Vector3(2.4, 0.46, 0.22))
+	sm.box("wood_oak", Vector3(23.5, 0.28, -16.1), Vector3(1.2, 0.36, 0.62), {"col": true})
 	sm.box("terracotta", Vector3(22.0, 0.42, -11.5), Vector3(0.55, 0.60, 0.55))
-	sm.cyl("leaves_canopy", Vector3(22.0, 1.25, -11.5), 0.42, 0.15, 0.95, 8)
+	sm.foliage_cluster("leaves_canopy", Vector3(22.0, 1.15, -11.5), 0.52, 91, 6)
 	_add_sign(city_root, "🏠 RESIDENZA DIREZIONALE · ALLOGGIO ALTO (5° PIANO)\n[E] PRENDI ASCENSORE", Vector3(26.5, 3.55, -9.2), 0.0, 15, Color(0.98, 0.88, 0.65))
 
 	_spawn_tech_ops_interactable(city_root, "CityApartmentElevator_Up", Vector3(29.5, 1.15, -14.5), {
@@ -759,22 +944,37 @@ static func _build_city_apartment_and_interior(sm: StyleMesh, city_root: Node3D)
 		"station_title": "Ascensore Residenza → Sali al 5° Piano Alto"
 	}, Vector3(1.8, 2.2, 2.2), true)
 
-	# Piani intermedi solidi (Y: 4.0 .. 11.67) con bande terracotta & nastri vetrati continui (sotto il pavimento 11.80!)
+	# Pilastri angolari in acciaio antracite lungo tutta l'altezza della torre (Y = 0..24.8m)
+	for cx_p in [20.55, 32.45]:
+		for cz_p in [-21.45, -9.55]:
+			sm.box("city_frame_dark", Vector3(float(cx_p), 12.4, float(cz_p)), Vector3(0.36, 24.8, 0.36))
+
+	# Piani intermedi solidi (Y: 4.0 .. 11.67) con bande terracotta, nastri vetrati caldi & balconcini
 	for fy in [5.2, 8.5]:
 		sm.box("plaster_terracotta_tall", Vector3(26.5, fy, -15.5), Vector3(12.0, 1.3, 12.0), {"col": true})
-		sm.box("city_glass_curtain", Vector3(26.5, fy + 1.85, -15.5), Vector3(12.08, 2.2, 12.08))
-		sm.box("curb_stone", Vector3(26.5, fy + 3.05, -15.5), Vector3(12.16, 0.24, 12.16))
+		sm.box("city_glass_warm", Vector3(26.5, fy + 1.85, -15.5), Vector3(12.08, 2.2, 12.08))
+		sm.box("curb_stone", Vector3(26.5, fy + 3.05, -15.5), Vector3(12.24, 0.24, 12.24))
 
-	# --- 5° PIANO ALTO: MINI ALLOGGIO LOFT COMPLETO (Y = 12.00 .. 16.30, fedele a Gemini_Generated_Image!) ---
+	# --- 5° PIANO ALTO: MINI ALLOGGIO LOFT COMPLETO (Y = 12.00 .. 16.30) ---
 	sm.box("wood_parquet", Vector3(26.5, 11.90, -15.5), Vector3(12.0, 0.20, 12.0), {"col": true, "surface": "wood"})
 	sm.box("concrete_light", Vector3(26.5, 16.35, -15.5), Vector3(12.2, 0.25, 12.2), {"col": true})
+	# Plafoniere calde a soffitto nel Loft
+	for l_x in [23.8, 28.5]:
+		for l_z in [-18.2, -13.2]:
+			sm.box("city_frame_dark", Vector3(float(l_x), 16.20, float(l_z)), Vector3(1.1, 0.05, 1.1))
+			sm.box("lamp_warm", Vector3(float(l_x), 16.17, float(l_z)), Vector3(0.92, 0.03, 0.92))
 
 	sm.box("plaster_studio", Vector3(26.5, 14.15, -21.4), Vector3(12.0, 4.2, 0.25), {"col": true})
 	sm.box("plaster_studio", Vector3(32.4, 14.15, -15.5), Vector3(0.25, 4.2, 12.0), {"col": true})
+	# Parete attrezzata a doghe in noce dietro la TV e la testata del letto
+	for sl_x in range(21, 31):
+		sm.box("wardrobe_walnut", Vector3(float(sl_x) + 0.4, 14.15, -21.24), Vector3(0.18, 4.0, 0.05))
 	sm.box("paper_white", Vector3(26.5, 12.08, -21.24), Vector3(11.6, 0.14, 0.06))
 	sm.box("paper_white", Vector3(32.24, 12.08, -15.5), Vector3(0.06, 0.14, 11.6))
-	sm.box("poster_orange", Vector3(24.6, 14.25, -21.22), Vector3(0.76, 1.02, 0.04))
-	sm.box("screen_cyan", Vector3(25.7, 14.25, -21.22), Vector3(0.76, 1.02, 0.04))
+	sm.box("gaming_black", Vector3(24.6, 14.25, -21.21), Vector3(0.84, 1.10, 0.03))
+	sm.box("poster_orange", Vector3(24.6, 14.25, -21.19), Vector3(0.74, 1.00, 0.03))
+	sm.box("gaming_black", Vector3(25.7, 14.25, -21.21), Vector3(0.84, 1.10, 0.03))
+	sm.box("screen_cyan", Vector3(25.7, 14.25, -21.19), Vector3(0.74, 1.00, 0.03))
 	sm.box("city_frame_dark", Vector3(26.5, 12.50, -9.6), Vector3(12.0, 1.0, 0.24), {"col": true})
 	sm.box("glass_office_clear", Vector3(26.5, 14.45, -9.6), Vector3(11.8, 3.1, 0.08))
 	sm.box("city_frame_dark", Vector3(20.6, 12.50, -15.5), Vector3(0.24, 1.0, 12.0), {"col": true})
@@ -784,16 +984,24 @@ static func _build_city_apartment_and_interior(sm: StyleMesh, city_root: Node3D)
 	for mx in [23.5, 26.5, 29.5]:
 		sm.box("city_frame_dark", Vector3(mx, 14.2, -9.6), Vector3(0.20, 4.2, 0.22))
 
-	# Zona Notte (Nord-Ovest Loft): Letto matrimoniale, cuscini beige/blu, tappeto blu & Armadio in noce
-	sm.box("rug_blue", Vector3(25.2, 12.015, -17.0), Vector3(4.6, 0.025, 3.6))
+	# Zona Notte (Nord-Ovest Loft): Letto matrimoniale con testiera, comodini con abat-jour calde, tappeto blu & Armadio in noce
+	sm.box("rug_blue", Vector3(25.2, 12.015, -17.0), Vector3(5.2, 0.025, 4.2))
 	sm.box("wood_oak", Vector3(22.9, 12.22, -19.2), Vector3(2.4, 0.36, 2.2), {"col": true})
+	sm.box("wardrobe_walnut", Vector3(22.9, 12.85, -20.25), Vector3(2.46, 0.95, 0.14))
 	sm.box("paper_white", Vector3(22.9, 12.48, -19.2), Vector3(2.2, 0.22, 2.0))
 	sm.box("campus_blue", Vector3(22.9, 12.56, -18.55), Vector3(2.22, 0.10, 0.90))
 	sm.box("sofa_cushion_beige", Vector3(22.35, 12.66, -19.85), Vector3(0.68, 0.16, 0.42))
 	sm.box("sofa_cushion_beige", Vector3(23.45, 12.66, -19.85), Vector3(0.68, 0.16, 0.42))
+	# Comodini & lampade da notte
+	for ns_x in [21.35, 24.45]:
+		sm.box("wardrobe_walnut", Vector3(float(ns_x), 12.26, -19.95), Vector3(0.52, 0.48, 0.48), {"col": true})
+		sm.cyl("brass", Vector3(float(ns_x), 12.50, -19.95), 0.05, 0.04, 0.18, 8)
+		sm.cyl("lamp_warm", Vector3(float(ns_x), 12.66, -19.95), 0.14, 0.10, 0.18, 10)
 	sm.box("wardrobe_walnut", Vector3(21.3, 13.25, -13.6), Vector3(0.90, 2.40, 2.1), {"col": true})
+	sm.box("brass", Vector3(21.77, 13.25, -13.45), Vector3(0.03, 0.45, 0.03))
+	sm.box("brass", Vector3(21.77, 13.25, -13.75), Vector3(0.03, 0.45, 0.03))
 	sm.box("terracotta", Vector3(21.4, 12.35, -11.1), Vector3(0.52, 0.56, 0.52))
-	sm.cyl("leaves_canopy", Vector3(21.4, 13.05, -11.1), 0.42, 0.14, 0.95, 8)
+	sm.foliage_cluster("leaves_canopy", Vector3(21.4, 13.05, -11.1), 0.50, 92, 6)
 
 	var bed_sb := StaticBody3D.new()
 	bed_sb.name = "CityApartmentBed"
@@ -807,18 +1015,27 @@ static func _build_city_apartment_and_interior(sm: StyleMesh, city_root: Node3D)
 	city_root.add_child(bed_sb)
 	_add_sign(city_root, "🛏 LETTO LOFT\n[E] Riposa fino al Mattino", Vector3(22.9, 13.55, -19.0), 0.0, 12, Color(0.75, 0.90, 1.0))
 
-	# Zona Living & Studio: Mobile TV, Flatscreen, Divano Rosso con cuscini Beige & Pouf Verde + Scrivania PC + Frigo
+	# Zona Living, Angolo Cottura & Studio: Mobile TV, Flatscreen, Divano Rosso con cuscini Beige, Lampada ad arco, Pouf Verde + Scrivania PC + Cucina/Frigo
 	sm.box("wardrobe_walnut", Vector3(27.5, 12.28, -20.6), Vector3(2.6, 0.52, 0.65), {"col": true})
-	sm.box("gaming_black", Vector3(27.5, 13.20, -21.1), Vector3(1.85, 1.05, 0.08))
-	sm.box("cm_trap_red", Vector3(27.5, 12.36, -15.8), Vector3(2.5, 0.62, 1.05), {"col": true})
-	sm.box("cm_trap_red", Vector3(27.5, 12.78, -15.38), Vector3(2.5, 0.56, 0.24))
+	sm.box("gaming_black", Vector3(27.5, 13.20, -21.1), Vector3(1.95, 1.10, 0.08))
+	sm.box("screen_cyan", Vector3(27.5, 13.20, -21.05), Vector3(1.82, 0.98, 0.02))
+	sm.box("sofa_red", Vector3(27.5, 12.36, -15.8), Vector3(2.5, 0.62, 1.05), {"col": true})
+	sm.box("sofa_red", Vector3(27.5, 12.78, -15.38), Vector3(2.5, 0.56, 0.24))
 	sm.box("sofa_cushion_beige", Vector3(26.8, 12.76, -15.85), Vector3(0.52, 0.36, 0.24))
 	sm.box("sofa_cushion_beige", Vector3(28.2, 12.76, -15.85), Vector3(0.52, 0.36, 0.24))
 	sm.cyl("pouf_green", Vector3(25.2, 12.06, -16.8), 0.42, 0.38, 0.44, 12)
 	sm.box("wood_oak", Vector3(27.5, 12.24, -17.8), Vector3(1.2, 0.42, 0.72), {"col": true})
+	# Piantana design accanto al divano
+	sm.cyl("brass", Vector3(29.1, 12.02, -15.8), 0.18, 0.04, 1.65, 8)
+	sm.cyl("lamp_warm", Vector3(29.1, 13.65, -15.8), 0.24, 0.16, 0.26, 10)
+
+	# Mobile cucina / coffee bar accanto al Frigo
+	sm.box("wardrobe_walnut", Vector3(31.4, 12.46, -19.8), Vector3(0.85, 0.88, 1.65), {"col": true})
+	sm.box("marble_light", Vector3(31.4, 12.92, -19.8), Vector3(0.92, 0.06, 1.72))
+	sm.box("scooter_red", Vector3(31.35, 13.10, -20.1), Vector3(0.28, 0.32, 0.26))
 
 	sm.box("wood_oak", Vector3(31.2, 12.40, -13.6), Vector3(0.95, 0.76, 1.9), {"col": true})
-	sm.box("cm_trap_red", Vector3(30.1, 12.44, -13.6), Vector3(0.58, 0.84, 0.58))
+	sm.box("sofa_red", Vector3(30.1, 12.44, -13.6), Vector3(0.58, 0.84, 0.58))
 	sm.box("gaming_black", Vector3(31.4, 13.10, -13.6), Vector3(0.08, 0.46, 0.80))
 	sm.box("screen_cyan", Vector3(31.34, 13.10, -13.6), Vector3(0.04, 0.38, 0.72))
 
@@ -845,16 +1062,17 @@ static func _build_city_apartment_and_interior(sm: StyleMesh, city_root: Node3D)
 		"station_title": "Ascensore Residenza → Scendi al Piano Strada"
 	}, Vector3(1.8, 2.2, 1.8), true)
 
-	# Piani alti sopra il Loft (Y: 16.4 .. 24.8m — totale 25.0m stile Torre Terracotta image.png!)
+	# Piani alti sopra il Loft (Y: 16.4 .. 24.8m — totale 25.5m Torre Terracotta con coronamento illuminato)
 	for fy_hi in [18.0, 21.6]:
 		sm.box("plaster_terracotta_tall", Vector3(26.5, fy_hi, -15.5), Vector3(12.0, 1.3, 12.0))
-		sm.box("city_glass_curtain", Vector3(26.5, fy_hi + 1.85, -15.5), Vector3(12.08, 2.2, 12.08))
-		sm.box("curb_stone", Vector3(26.5, fy_hi + 3.05, -15.5), Vector3(12.16, 0.24, 12.16))
-	sm.box("plaster_terracotta_tall", Vector3(26.5, 24.4, -15.5), Vector3(12.4, 0.8, 12.4))
-	sm.box("iron_dark", Vector3(24.5, 25.2, -17.0), Vector3(2.8, 1.1, 2.6))
+		sm.box("city_glass_warm", Vector3(26.5, fy_hi + 1.85, -15.5), Vector3(12.08, 2.2, 12.08))
+		sm.box("curb_stone", Vector3(26.5, fy_hi + 3.05, -15.5), Vector3(12.24, 0.24, 12.24))
+	sm.box("plaster_terracotta_tall", Vector3(26.5, 24.4, -15.5), Vector3(12.4, 0.85, 12.4))
+	sm.box("lamp_warm", Vector3(26.5, 24.95, -15.5), Vector3(11.6, 0.20, 11.6))
+	sm.box("city_frame_dark", Vector3(24.5, 25.4, -17.0), Vector3(3.2, 1.2, 3.0))
 
-	_add_omni(city_root, Vector3(26.5, 3.0, -13.5), Color(1.0, 0.88, 0.65), 0.72, 12.0, "night_lamps")
-	_add_omni(city_root, Vector3(26.5, 15.2, -15.5), Color(1.0, 0.92, 0.72), 0.92, 15.0, "night_lamps")
+	_add_omni(city_root, Vector3(26.5, 3.0, -13.5), Color(1.0, 0.88, 0.65), 0.85, 11.0, "night_lamps")
+	_add_omni(city_root, Vector3(26.5, 15.2, -15.5), Color(1.0, 0.90, 0.70), 1.25, 13.0, "night_lamps")
 
 
 static func _build_city_motoshop_and_scooter(sm: StyleMesh, city_root: Node3D) -> void:
@@ -862,7 +1080,10 @@ static func _build_city_motoshop_and_scooter(sm: StyleMesh, city_root: Node3D) -
 	# Vetrina & Baia d'Uscita aperta a EST verso Corso Metropolitano (Z = +11.2..+17.8) — ZERO cerchio ciano e ZERO omino sopra!
 	sm.box("carbon_matte", Vector3(-15.75, 0.05, 14.5), Vector3(12.5, 0.12, 12.0), {"col": true, "surface": "stone"})
 	sm.box("scooter_black", Vector3(-15.75, 5.4, 14.5), Vector3(12.9, 0.45, 12.4), {"col": true})
-	sm.box("cm_trap_red", Vector3(-9.3, 5.25, 14.5), Vector3(0.24, 0.24, 12.4))
+	sm.box("cm_trap_red", Vector3(-9.3, 5.25, 14.5), Vector3(0.26, 0.26, 12.5))
+	sm.box("cm_trap_red", Vector3(-15.75, 5.25, 8.35), Vector3(12.6, 0.26, 0.26))
+	for ml_z in [11.5, 14.5, 17.5]:
+		sm.box("led_white", Vector3(-15.5, 5.14, float(ml_z)), Vector3(6.8, 0.04, 0.32))
 
 	sm.box("carbon_matte", Vector3(-15.75, 2.7, 20.5), Vector3(12.5, 5.2, 0.35), {"col": true})
 	sm.box("carbon_matte", Vector3(-22.0, 2.7, 14.5), Vector3(0.35, 5.2, 12.0), {"col": true})
@@ -873,13 +1094,21 @@ static func _build_city_motoshop_and_scooter(sm: StyleMesh, city_root: Node3D) -
 	sm.box("carbon_matte", Vector3(-9.5, 2.7, 19.15), Vector3(0.35, 5.2, 2.7), {"col": true})
 	sm.box("carbon_matte", Vector3(-9.5, 4.25, 14.5), Vector3(0.35, 2.1, 6.6), {"col": true})
 
+	# Bancone vendite, parete caschi/accessori racing, schermo telemetria GT e pedana showroom a filo (top Y=0.12!)
 	sm.box("wood_oak", Vector3(-18.6, 0.56, 17.6), Vector3(3.2, 1.00, 0.85), {"col": true})
 	sm.box("cm_trap_red", Vector3(-18.6, 1.10, 17.6), Vector3(3.3, 0.08, 0.90))
+	sm.box("gaming_black", Vector3(-18.0, 1.32, 17.6), Vector3(0.52, 0.34, 0.05))
+	sm.box("screen_cyan", Vector3(-18.0, 1.32, 17.56), Vector3(0.46, 0.28, 0.02))
 	sm.box("carbon_matte", Vector3(-20.4, 1.25, 11.2), Vector3(0.75, 2.2, 3.4), {"col": true})
 	sm.box("cm_trap_red", Vector3(-20.1, 1.45, 10.6), Vector3(0.35, 0.35, 0.35))
 	sm.box("safety_yellow", Vector3(-20.1, 1.45, 11.6), Vector3(0.35, 0.35, 0.35))
-	sm.box("chrome_exhaust", Vector3(-11.2, 0.14, 14.5), Vector3(2.8, 0.08, 1.9))
-	sm.box("slabs", Vector3(-9.0, 0.03, 14.5), Vector3(1.8, 0.10, 7.4), {"col": true, "surface": "stone"})
+	sm.box("scooter_black", Vector3(-20.1, 1.95, 11.1), Vector3(0.36, 0.34, 0.36))
+	sm.box("gaming_black", Vector3(-15.8, 2.55, 20.25), Vector3(3.6, 1.65, 0.08))
+	sm.box("poster_orange", Vector3(-15.8, 2.55, 20.20), Vector3(3.3, 1.42, 0.03))
+	for tr_i in range(3):
+		sm.cyl("tire", Vector3(-13.2 + float(tr_i) * 0.85, 0.42, 19.6), 0.32, 0.32, 0.22, 12)
+	sm.box("chrome_exhaust", Vector3(-10.8, 0.09, 14.5), Vector3(2.8, 0.06, 1.9))
+	sm.box("city_paver", Vector3(-9.0, 0.03, 14.5), Vector3(1.8, 0.10, 7.4), {"col": true, "surface": "stone"})
 
 	_add_sign(city_root, "🏍 MOTOSHOP GT · CONCESSIONARIA\nSCOOTER NERO GT € 15.000", Vector3(-9.15, 3.55, 14.5), -PI * 0.5, 17, Color(1.0, 0.38, 0.32))
 
@@ -895,12 +1124,17 @@ static func _build_city_motoshop_and_scooter(sm: StyleMesh, city_root: Node3D) -
 			"pants": "pants_dark_grey", "hair": "hair_dark"
 		})
 
-	# SCOOTER NERO GT dentro la baia aperta MotoShop GT (nessun cerchio ciano e nessun omino!)
-	var sc_station := _spawn_tech_ops_interactable(city_root, "ScooterStation_City", Vector3(-10.8, 0.16, 14.5), {
+	# SCOOTER NERO GT dentro la baia aperta MotoShop GT (poggiato esattamente a Y=0.12 sulla pedana, mai a mezz'aria!)
+	var sc_station := _spawn_tech_ops_interactable(city_root, "ScooterStation_City", Vector3(-10.8, 0.12, 14.5), {
 		"station_type": "vehicle",
 		"vehicle_id": "scooter",
 		"station_title": "Scooter Nero GT Città (€ 15.000)"
 	}, Vector3(2.1, 1.8, 1.4), false)
+	var sc_cs := sc_station.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if sc_cs == null and sc_station.get_child_count() > 0 and sc_station.get_child(0) is CollisionShape3D:
+		sc_cs = sc_station.get_child(0) as CollisionShape3D
+	if sc_cs:
+		sc_cs.position = Vector3(0.0, 0.80, 0.0)
 	var sc_vis := Node3D.new()
 	sc_vis.name = "VisualRoot"
 	sc_vis.rotation.y = PI * 0.5
@@ -908,20 +1142,33 @@ static func _build_city_motoshop_and_scooter(sm: StyleMesh, city_root: Node3D) -
 	sc_station.add_child(sc_vis)
 	_add_sign(city_root, "🛵 SCOOTER NERO GT (€ 15.000)\n[E] Acquista o Guida (No salto · Usa benzina)", Vector3(-10.8, 1.95, 14.5), -PI * 0.5, 14, Color(0.92, 0.94, 0.98))
 
-	_add_omni(city_root, Vector3(-15.5, 3.6, 14.5), Color(1.0, 0.94, 0.88), 0.85, 15.0, "night_lamps")
+	_add_omni(city_root, Vector3(-15.5, 3.6, 14.5), Color(1.0, 0.94, 0.88), 1.05, 14.0, "night_lamps")
 
 
 static func _build_city_gas_station_and_seven_eleven(sm: StyleMesh, city_root: Node3D) -> void:
 	# PIAZZALE BENZINAIO TO-OIL 24h (X: +44.0..+58.0, Z: +5.0..+21.0) + MARKET TO-SEVEN (7/11) A DESTRA (X: +58.0..+69.0)
 	sm.box("asphalt_city", Vector3(51.0, -0.022, 13.0), Vector3(14.5, 0.10, 16.0), {"col": true, "surface": "asphalt"})
-	sm.box("curb_stone", Vector3(50.5, 0.08, 10.2), Vector3(2.4, 0.16, 1.2), {"col": true})
-	sm.box("curb_stone", Vector3(50.5, 0.08, 15.8), Vector3(2.4, 0.16, 1.2), {"col": true})
+	sm.box("curb_stone", Vector3(50.5, 0.08, 10.2), Vector3(2.6, 0.16, 1.25), {"col": true})
+	sm.box("curb_stone", Vector3(50.5, 0.08, 15.8), Vector3(2.6, 0.16, 1.25), {"col": true})
+	# Dissuasori gialli di protezione alle estremità delle isole carburante
+	for bz_isl in [10.2, 15.8]:
+		for bx_isl in [49.35, 51.65]:
+			sm.cyl("safety_yellow", Vector3(float(bx_isl), 0.14, float(bz_isl)), 0.08, 0.08, 0.72, 8)
 
+	# Pensilina Benzinaio con plafoniere LED incassate + Totem Prezzi stradale
 	sm.box("paper_white", Vector3(50.5, 4.7, 13.0), Vector3(9.6, 0.42, 12.6), {"col": true})
 	sm.box("fuel_green", Vector3(50.5, 4.88, 13.0), Vector3(9.8, 0.28, 12.8))
 	sm.box("seven_orange", Vector3(50.5, 4.66, 13.0), Vector3(9.75, 0.12, 12.75))
+	for cl_z in [10.2, 15.8]:
+		sm.box("led_white", Vector3(50.5, 4.47, float(cl_z)), Vector3(4.2, 0.04, 0.85))
 	for pz in [8.5, 17.5]:
 		sm.cyl("chrome_exhaust", Vector3(50.5, 0.06, pz), 0.24, 0.24, 4.5, 10)
+	# Totem Prezzi Carburante TO-Oil 24h a bordo piazzale (X=45.6, Z=6.8)
+	sm.box("fuel_green", Vector3(45.6, 2.25, 6.8), Vector3(0.38, 4.3, 1.35), {"col": true})
+	sm.box("seven_orange", Vector3(45.6, 4.15, 6.8), Vector3(0.42, 0.48, 1.42))
+	sm.box("gaming_black", Vector3(45.40, 2.65, 6.8), Vector3(0.05, 1.45, 1.05))
+	sm.box("screen_cyan", Vector3(45.37, 2.95, 6.8), Vector3(0.03, 0.42, 0.88))
+	sm.box("lamp_warm", Vector3(45.37, 2.30, 6.8), Vector3(0.03, 0.42, 0.88))
 	_add_sign(city_root, "⛽ TO-OIL 24h · BENZINA € 1.90/L\nFai Rifornimento & Paga dentro al 7/11 entro 2:00", Vector3(45.5, 4.85, 13.0), PI * 0.5, 15, Color(0.52, 1.0, 0.65))
 
 	for p_idx in [1, 2]:
@@ -953,11 +1200,13 @@ static func _build_city_gas_station_and_seven_eleven(sm: StyleMesh, city_root: N
 		pump_sb.add_child(pvis)
 
 	# NEGOZIO TO-SEVEN 24h (7/11 Market & Cassa Carburante, X: +58.0..+69.0, Z: +6.5..+19.5)
-	sm.box("slabs", Vector3(63.5, 0.05, 13.0), Vector3(11.0, 0.12, 13.0), {"col": true, "surface": "stone"})
+	sm.box("floor_tile", Vector3(63.5, 0.05, 13.0), Vector3(11.0, 0.12, 13.0), {"col": true, "surface": "tile"})
 	sm.box("paper_white", Vector3(63.5, 5.1, 13.0), Vector3(11.4, 0.35, 13.4), {"col": true})
 	sm.box("seven_orange", Vector3(63.5, 4.90, 13.0), Vector3(11.55, 0.20, 13.55))
 	sm.box("seven_green", Vector3(63.5, 4.68, 13.0), Vector3(11.55, 0.22, 13.55))
 	sm.box("seven_red", Vector3(63.5, 4.46, 13.0), Vector3(11.55, 0.20, 13.55))
+	for s_lz in [9.5, 13.0, 16.5]:
+		sm.box("led_white", Vector3(63.5, 4.88, float(s_lz)), Vector3(6.8, 0.04, 0.36))
 
 	sm.box("concrete_light", Vector3(63.5, 2.5, 6.5), Vector3(11.0, 4.8, 0.35), {"col": true})
 	sm.box("concrete_light", Vector3(63.5, 2.5, 19.5), Vector3(11.0, 4.8, 0.35), {"col": true})
@@ -968,12 +1217,20 @@ static func _build_city_gas_station_and_seven_eleven(sm: StyleMesh, city_root: N
 	sm.box("glass_office_clear", Vector3(58.0, 3.0, 17.1), Vector3(0.10, 2.4, 4.5))
 	sm.box("concrete_light", Vector3(58.0, 4.1, 13.0), Vector3(0.35, 1.8, 3.4), {"col": true})
 
+	# Frigoriferi bevande illuminati, scaffali alimentari riforniti e banco cassa 7/11
 	sm.box("stainless_steel", Vector3(68.2, 1.35, 15.8), Vector3(0.8, 2.4, 5.2), {"col": true})
+	sm.box("screen_cyan", Vector3(67.78, 1.35, 15.8), Vector3(0.04, 2.0, 4.7))
 	sm.box("glass_office_clear", Vector3(67.7, 1.35, 15.8), Vector3(0.08, 1.8, 4.6))
 	sm.box("wood_oak", Vector3(61.8, 0.95, 16.5), Vector3(3.4, 1.6, 0.72), {"col": true})
+	for sh_row in [0.55, 1.05, 1.55]:
+		for item_i in range(5):
+			var it_mat: String = ["tin_red", "tin_blue", "tin_gold", "seven_orange", "seven_green"][(item_i + int(sh_row * 4)) % 5]
+			sm.box(it_mat, Vector3(60.5 + float(item_i) * 0.62, float(sh_row) + 0.14, 16.5), Vector3(0.32, 0.24, 0.42))
 	sm.box("wood_oak", Vector3(61.5, 0.56, 8.6), Vector3(3.0, 0.98, 0.75), {"col": true})
 	sm.box("concrete_light", Vector3(65.4, 0.58, 9.8), Vector3(2.8, 1.05, 0.92), {"col": true})
 	sm.box("seven_green", Vector3(65.4, 1.12, 9.8), Vector3(2.9, 0.08, 0.96))
+	sm.box("gaming_black", Vector3(64.8, 1.30, 9.8), Vector3(0.42, 0.32, 0.36))
+	sm.box("screen_cyan", Vector3(64.8, 1.32, 10.0), Vector3(0.34, 0.22, 0.03))
 
 	_add_sign(city_root, "7/11 · TO-SEVEN 24h\nMARKET & CASSA BENZINA", Vector3(57.62, 3.72, 13.0), -PI * 0.5, 20, Color(1.0, 0.86, 0.38))
 
@@ -993,14 +1250,15 @@ static func _build_city_gas_station_and_seven_eleven(sm: StyleMesh, city_root: N
 		"archetype": "male_hoodie", "shirt": "suit_navy", "pants": "denim", "hair": "hair_brown"
 	}, "Idle")
 
-	_add_omni(city_root, Vector3(50.5, 4.1, 13.0), Color(0.95, 1.0, 0.90), 0.92, 18.0, "night_lamps")
-	_add_omni(city_root, Vector3(63.5, 3.2, 13.0), Color(1.0, 0.95, 0.85), 0.85, 14.0, "night_lamps")
+	_add_omni(city_root, Vector3(50.5, 4.1, 13.0), Color(0.95, 1.0, 0.90), 1.05, 15.0, "night_lamps")
+	_add_omni(city_root, Vector3(63.5, 3.2, 13.0), Color(1.0, 0.95, 0.85), 1.05, 13.0, "night_lamps")
 
 
 static func _build_city_amenities_parks_and_skyline(sm: StyleMesh, city_root: Node3D) -> void:
 	# 1) PALESTRA "IRON GYM" CHIUSA PER ORA (SW Block: X = -28.5, Z = +19.5 | X: -33.5..-23.5, Z: +10.5..+28.5)
-	sm.box("slabs", Vector3(-28.5, 0.05, 19.5), Vector3(10.0, 0.12, 18.0), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(-28.5, 0.05, 19.5), Vector3(10.0, 0.12, 18.0), {"col": true, "surface": "stone"})
 	sm.box("city_frame_dark", Vector3(-28.5, 6.2, 19.5), Vector3(10.4, 0.45, 18.4), {"col": true})
+	sm.box("cheat_red", Vector3(-28.5, 6.45, 19.5), Vector3(10.55, 0.18, 18.55))
 	sm.box("city_frame_dark", Vector3(-33.5, 3.1, 19.5), Vector3(0.35, 6.0, 18.0), {"col": true})
 	sm.box("city_frame_dark", Vector3(-28.5, 3.1, 28.5), Vector3(10.0, 6.0, 0.35), {"col": true})
 	sm.box("city_frame_dark", Vector3(-23.5, 1.0, 19.5), Vector3(0.35, 1.8, 18.0), {"col": true})
@@ -1029,15 +1287,27 @@ static func _build_city_amenities_parks_and_skyline(sm: StyleMesh, city_root: No
 	sm.box("court_terra", Vector3(24.5, 0.065, 26.2), Vector3(13.6, 0.02, 9.2))
 	sm.box("road_white", Vector3(24.5, 0.078, 26.2), Vector3(0.14, 0.01, 9.2))
 	sm.cyl("road_white", Vector3(24.5, 0.078, 26.2), 1.35, 1.35, 0.01, 16)
+	sm.cyl("court_terra", Vector3(24.5, 0.081, 26.2), 1.22, 1.22, 0.01, 16)
 	sm.box("road_white", Vector3(19.0, 0.078, 26.2), Vector3(2.8, 0.01, 3.6))
 	sm.box("road_white", Vector3(30.0, 0.078, 26.2), Vector3(2.8, 0.01, 3.6))
 	for hx in [17.0, 32.0]:
 		var dir: float = 1.0 if hx < 24.0 else -1.0
 		sm.box("iron_dark", Vector3(hx, 1.65, 26.2), Vector3(0.20, 3.2, 0.20), {"col": true})
+		sm.box("iron_dark", Vector3(hx + dir * 0.22, 3.12, 26.2), Vector3(0.44, 0.14, 0.14))
 		sm.box("paper_white", Vector3(hx + dir * 0.45, 3.15, 26.2), Vector3(0.10, 1.05, 1.55))
-		sm.box("seven_orange", Vector3(hx + dir * 0.72, 2.85, 26.2), Vector3(0.42, 0.08, 0.42))
+		sm.box("cm_trap_red", Vector3(hx + dir * 0.51, 3.02, 26.2), Vector3(0.02, 0.42, 0.56))
+		sm.cyl("seven_orange", Vector3(hx + dir * 0.72, 2.85, 26.2), 0.23, 0.23, 0.05, 14)
+		sm.cyl("paper_white", Vector3(hx + dir * 0.72, 2.58, 26.2), 0.16, 0.21, 0.26, 12, {"cap_top": false})
+	# Torri faro LED agli angoli del campetto streetball + recinzione bassa retro-canestro
+	for fl_p in [
+		Vector3(16.6, 0.0, 20.6), Vector3(32.4, 0.0, 20.6),
+		Vector3(16.6, 0.0, 31.8), Vector3(32.4, 0.0, 31.8)
+	]:
+		sm.cyl("city_frame_dark", fl_p, 0.09, 0.07, 4.8, 8)
+		sm.box("led_white", fl_p + Vector3(0.0, 4.75, 0.0), Vector3(0.55, 0.18, 0.35))
 	sm.box("wood_oak", Vector3(24.5, 0.35, 21.0), Vector3(3.4, 0.46, 0.55), {"col": true})
-	sm.box("seven_orange", Vector3(24.5, 0.24, 26.2), Vector3(0.28, 0.28, 0.28))
+	# Pallone da basket sferico realistico (ellipsoid, non cubo!)
+	sm.ellipsoid("seven_orange", Vector3(24.5, 0.21, 26.2), Vector3(0.15, 0.15, 0.15), 8, 12)
 
 	_add_sign(city_root, "🏀 CAMPETTO STREETBALL CITTÀ 2", Vector3(24.5, 2.4, 20.4), PI, 15, Color(0.55, 0.92, 1.0))
 
@@ -1048,79 +1318,134 @@ static func _build_city_amenities_parks_and_skyline(sm: StyleMesh, city_root: No
 		"archetype": "male_hoodie", "shirt": "jersey_street_gold", "pants": "pants_navy", "hair": "hair_dark"
 	}, "Idle")
 
-	# 3) 3 PARCHEGGI PUBBLICI CON AUTO SOLIDE (Collision Layer 1!)
+	# 3) 3 PARCHEGGI PUBBLICI CON AUTO SOLIDE COMPLETE DI RUOTE (Collision Layer 1!)
 	# Parcheggio 1 (NW Lato Ovest: X = -29.0, Z = -18.5 | 10m x 14m, aperto Nord/Ovest)
 	sm.box("asphalt_city", Vector3(-29.0, -0.02, -18.5), Vector3(10.0, 0.10, 14.0), {"col": true, "surface": "asphalt"})
 	for pz1 in [-22.5, -18.5, -14.5]:
 		sm.box("road_white", Vector3(-29.0, 0.035, float(pz1) - 1.5), Vector3(4.6, 0.01, 0.10))
-	_spawn_solid_parked_car(city_root, "ParkedCar_NW_1", Vector3(-29.5, 0.03, -22.5), PI * 0.5, "blue")
-	_spawn_solid_parked_car(city_root, "ParkedCar_NW_2", Vector3(-29.5, 0.03, -18.5), PI * 0.5, "silver")
-	_spawn_solid_parked_car(city_root, "ParkedCar_NW_3", Vector3(-29.5, 0.03, -14.5), PI * 0.5, "green")
+	_spawn_solid_parked_car(city_root, "ParkedCar_NW_1", Vector3(-29.5, 0.03, -22.5), PI * 0.5, "car_blue")
+	_spawn_solid_parked_car(city_root, "ParkedCar_NW_2", Vector3(-29.5, 0.03, -18.5), PI * 0.5, "auto_car_silver")
+	_spawn_solid_parked_car(city_root, "ParkedCar_NW_3", Vector3(-29.5, 0.03, -14.5), PI * 0.5, "car_sage")
 	_add_sign(city_root, "🅿 PARCHEGGIO TORRI NORD", Vector3(-34.2, 2.35, -18.5), -PI * 0.5, 14, Color(0.55, 0.85, 1.0))
 
 	# Parcheggio 2 (SE Est accanto CM Trap: X = +28.0, Z = +12.5)
 	sm.box("asphalt_city", Vector3(28.0, -0.02, 12.5), Vector3(10.0, 0.10, 9.2), {"col": true, "surface": "asphalt"})
 	sm.box("road_white", Vector3(28.0, 0.035, 12.5), Vector3(5.2, 0.01, 0.10))
-	_spawn_solid_parked_car(city_root, "ParkedCar_SE_1", Vector3(28.2, 0.03, 10.4), PI * 0.5, "red")
-	_spawn_solid_parked_car(city_root, "ParkedCar_SE_2", Vector3(28.2, 0.03, 14.6), -PI * 0.5, "navy")
+	_spawn_solid_parked_car(city_root, "ParkedCar_SE_1", Vector3(28.2, 0.03, 10.4), PI * 0.5, "car_red")
+	_spawn_solid_parked_car(city_root, "ParkedCar_SE_2", Vector3(28.2, 0.03, 14.6), -PI * 0.5, "car_navy")
 	_add_sign(city_root, "🅿 PARCHEGGIO CM TRAP", Vector3(33.5, 2.35, 12.5), -PI * 0.5, 14, Color(0.55, 0.85, 1.0))
 
 	# Parcheggio 3 (Estremo Ovest: X = -56.0, Z = -16.0)
 	sm.box("asphalt_city", Vector3(-56.0, -0.02, -16.0), Vector3(14.0, 0.10, 12.0), {"col": true, "surface": "asphalt"})
-	_spawn_solid_parked_car(city_root, "ParkedCar_W_1", Vector3(-58.0, 0.03, -18.5), PI * 0.5, "silver")
-	_spawn_solid_parked_car(city_root, "ParkedCar_W_2", Vector3(-58.0, 0.03, -13.5), PI * 0.5, "blue")
+	_spawn_solid_parked_car(city_root, "ParkedCar_W_1", Vector3(-58.0, 0.03, -18.5), PI * 0.5, "car_cream")
+	_spawn_solid_parked_car(city_root, "ParkedCar_W_2", Vector3(-58.0, 0.03, -13.5), PI * 0.5, "car_blue")
 	_add_sign(city_root, "🅿 PARCHEGGIO TORRI OVEST", Vector3(-48.5, 2.35, -16.0), PI * 0.5, 14, Color(0.55, 0.85, 1.0))
 
-	# 4) PARCO POCKET ESTREMO OVEST (X = -56.0, Z = +16.0)
-	sm.box("slabs", Vector3(-56.0, 0.04, 16.0), Vector3(14.0, 0.08, 3.2), {"col": true, "surface": "stone"})
-	sm.box("slabs", Vector3(-56.0, 0.04, 16.0), Vector3(3.2, 0.08, 14.0), {"col": true, "surface": "stone"})
-	sm.cyl("concrete_light", Vector3(-56.0, 0.35, 16.0), 1.8, 1.9, 0.65, 14)
-	sm.cyl("river_water", Vector3(-56.0, 0.68, 16.0), 1.4, 1.4, 0.08, 14)
+	# 4) PARCO POCKET ESTREMO OVEST CON FONTANA D'ACQUA ANIMATA (X = -56.0, Z = +16.0)
+	sm.box("city_paver", Vector3(-56.0, 0.04, 16.0), Vector3(14.0, 0.08, 3.2), {"col": true, "surface": "stone"})
+	sm.box("city_paver", Vector3(-56.0, 0.04, 16.0), Vector3(3.2, 0.08, 14.0), {"col": true, "surface": "stone"})
+	sm.cyl("concrete_light", Vector3(-56.0, 0.04, 16.0), 2.05, 1.92, 0.62, 16)
+	sm.cyl("river_water", Vector3(-56.0, 0.62, 16.0), 1.65, 1.65, 0.08, 16, {"smooth": true})
+	sm.cyl("stone_trim", Vector3(-56.0, 0.55, 16.0), 0.34, 0.24, 0.36, 10)
+	sm.cyl("water_spray", Vector3(-56.0, 0.88, 16.0), 0.08, 0.24, 0.58, 12, {"smooth": true, "cap_top": false})
 	var park_tps: Array[Vector3] = [
 		Vector3(-60.5, 0.0, 11.5), Vector3(-51.5, 0.0, 11.5),
-		Vector3(-60.5, 0.0, 20.5), Vector3(-51.5, 0.0, 20.5)
+		Vector3(-60.5, 0.0, 20.5), Vector3(-51.5, 0.0, 20.5),
+		Vector3(34.5, 0.0, 21.5), Vector3(34.5, 0.0, 31.5),
+		Vector3(14.5, 0.0, 28.5), Vector3(-14.5, 0.0, 29.5)
 	]
 	for tp_i in range(park_tps.size()):
 		var tp: Vector3 = park_tps[tp_i]
-		VillageProps.add_tree(sm, tp, 420 + tp_i, 1.15)
+		VillageProps.add_tree(sm, tp, 420 + tp_i, 1.18)
 	sm.box("wood_oak", Vector3(-53.0, 0.36, 14.2), Vector3(0.5, 0.45, 1.8), {"col": true})
 	sm.box("wood_oak", Vector3(-59.0, 0.36, 17.8), Vector3(0.5, 0.45, 1.8), {"col": true})
 
-	# 5) GRATTACIELI PERIMETRALI DI SCENOGRAFIA URBANA (stile image.png con vetrate continue & telai scuri)
+	# 5) SKYLINE METROPOLITANA MULTI-LIVELLO & CORONAMENTI LUMINOSI (16 Grattacieli & Torri Perimetrali)
 	var skyline := [
-		{"pos": Vector3(-56.0, 0.0, -30.0), "size": Vector3(13.0, 26.0, 12.0), "frame": "city_frame_dark", "glass": "city_glass_curtain"},
-		{"pos": Vector3(-56.0, 0.0, 30.0), "size": Vector3(13.0, 22.0, 12.0), "frame": "plaster_terracotta_tall", "glass": "city_glass_curtain"},
-		{"pos": Vector3(58.0, 0.0, -24.0), "size": Vector3(13.0, 28.0, 14.0), "frame": "city_frame_dark", "glass": "city_glass_curtain"},
-		{"pos": Vector3(58.0, 0.0, 32.0), "size": Vector3(13.0, 21.0, 12.0), "frame": "skyscraper_blue", "glass": "city_glass_curtain"},
-		{"pos": Vector3(-24.0, 0.0, -56.0), "size": Vector3(15.0, 24.0, 11.0), "frame": "city_frame_dark", "glass": "city_glass_curtain"},
-		{"pos": Vector3(24.0, 0.0, -56.0), "size": Vector3(15.0, 27.0, 11.0), "frame": "plaster_terracotta_tall", "glass": "city_glass_curtain"},
-		{"pos": Vector3(-24.0, 0.0, 56.0), "size": Vector3(15.0, 25.0, 11.0), "frame": "skyscraper_dark", "glass": "city_glass_curtain"},
-		{"pos": Vector3(24.0, 0.0, 56.0), "size": Vector3(15.0, 23.0, 11.0), "frame": "city_frame_dark", "glass": "city_glass_curtain"},
-		{"pos": Vector3(-78.0, 0.0, -4.0), "size": Vector3(12.0, 32.0, 22.0), "frame": "skyscraper_dark", "glass": "glass_cool"},
-		{"pos": Vector3(78.0, 0.0, 0.0), "size": Vector3(12.0, 34.0, 24.0), "frame": "city_frame_dark", "glass": "city_glass_curtain"}
+		{"pos": Vector3(-56.0, 0.0, -30.0), "size": Vector3(13.0, 28.0, 12.0), "frame": "city_frame_dark", "glass": "city_glass_curtain", "crown": "auto_lidar_cyan"},
+		{"pos": Vector3(-56.0, 0.0, 30.0), "size": Vector3(13.0, 23.5, 12.0), "frame": "plaster_terracotta_tall", "glass": "city_glass_warm", "crown": "lamp_warm"},
+		{"pos": Vector3(58.0, 0.0, -24.0), "size": Vector3(13.5, 30.0, 14.0), "frame": "city_frame_dark", "glass": "skyscraper_glass", "crown": "auto_lidar_cyan"},
+		{"pos": Vector3(58.0, 0.0, 32.0), "size": Vector3(13.0, 22.5, 12.0), "frame": "skyscraper_blue", "glass": "city_glass_curtain", "crown": "screen_cyan"},
+		{"pos": Vector3(-24.0, 0.0, -56.0), "size": Vector3(15.0, 25.5, 11.5), "frame": "city_frame_dark", "glass": "city_glass_curtain", "crown": "auto_lidar_cyan"},
+		{"pos": Vector3(24.0, 0.0, -56.0), "size": Vector3(15.0, 28.5, 11.5), "frame": "plaster_terracotta_tall", "glass": "city_glass_warm", "crown": "lamp_warm"},
+		{"pos": Vector3(-24.0, 0.0, 56.0), "size": Vector3(15.0, 26.5, 11.5), "frame": "skyscraper_dark", "glass": "skyscraper_glass", "crown": "auto_lidar_cyan"},
+		{"pos": Vector3(24.0, 0.0, 56.0), "size": Vector3(15.0, 24.5, 11.5), "frame": "skyscraper_blue", "glass": "city_glass_curtain", "crown": "mole_gold"},
+		{"pos": Vector3(-78.0, 0.0, -4.0), "size": Vector3(13.0, 34.0, 22.0), "frame": "skyscraper_dark", "glass": "skyscraper_glass", "crown": "auto_lidar_cyan"},
+		{"pos": Vector3(78.0, 0.0, 0.0), "size": Vector3(13.0, 36.0, 24.0), "frame": "city_frame_dark", "glass": "city_glass_curtain", "crown": "mole_gold"},
+		{"pos": Vector3(-46.0, 0.0, -56.0), "size": Vector3(14.0, 21.0, 12.0), "frame": "skyscraper_blue", "glass": "city_glass_curtain", "crown": "screen_cyan"},
+		{"pos": Vector3(46.0, 0.0, -56.0), "size": Vector3(14.0, 23.0, 12.0), "frame": "skyscraper_dark", "glass": "skyscraper_glass", "crown": "auto_lidar_cyan"},
+		{"pos": Vector3(-46.0, 0.0, 56.0), "size": Vector3(14.0, 22.0, 12.0), "frame": "plaster_terracotta_tall", "glass": "city_glass_warm", "crown": "lamp_warm"},
+		{"pos": Vector3(46.0, 0.0, 56.0), "size": Vector3(14.0, 27.0, 12.0), "frame": "city_frame_dark", "glass": "city_glass_curtain", "crown": "auto_lidar_cyan"},
+		{"pos": Vector3(-78.0, 0.0, 32.0), "size": Vector3(13.0, 26.0, 16.0), "frame": "skyscraper_blue", "glass": "city_glass_curtain", "crown": "screen_cyan"},
+		{"pos": Vector3(80.0, 0.0, -32.0), "size": Vector3(13.0, 29.0, 16.0), "frame": "plaster_terracotta_tall", "glass": "city_glass_warm", "crown": "lamp_warm"}
 	]
-	for sk in skyline:
+	for sk_i in range(skyline.size()):
+		var sk: Dictionary = skyline[sk_i]
 		var p: Vector3 = sk["pos"]
 		var sz: Vector3 = sk["size"]
 		var frm: String = str(sk["frame"])
 		var gls: String = str(sk["glass"])
-		sm.box(frm, Vector3(p.x, sz.y * 0.5, p.z), sz, {"col": true})
+		var crn: String = str(sk.get("crown", "auto_lidar_cyan"))
+		# Podio basamento + corpo torre vetrata + lesene angolari + attico arretrato con corona luminosa
+		sm.box(frm, Vector3(p.x, 1.9, p.z), Vector3(sz.x + 0.6, 3.8, sz.z + 0.6), {"col": true})
+		sm.box(gls, Vector3(p.x, sz.y * 0.5 + 1.2, p.z), Vector3(sz.x, sz.y - 2.4, sz.z), {"col": true})
+		for cx_s in [-1.0, 1.0]:
+			for cz_s in [-1.0, 1.0]:
+				sm.box(frm, Vector3(p.x + cx_s * (sz.x * 0.5), sz.y * 0.5, p.z + cz_s * (sz.z * 0.5)), Vector3(0.55, sz.y, 0.55))
 		var n_bands: int = maxi(2, int(sz.y / 3.8))
 		for bi in range(n_bands):
-			var by: float = 2.6 + float(bi) * 3.8
-			if by + 1.0 < sz.y:
-				sm.box(gls, Vector3(p.x, by, p.z), Vector3(sz.x + 0.14, 1.9, sz.z + 0.14))
+			var by: float = 3.8 + float(bi) * 3.8
+			if by + 0.8 < sz.y:
+				sm.box(frm, Vector3(p.x, by, p.z), Vector3(sz.x + 0.24, 0.34, sz.z + 0.24))
+		sm.box(frm, Vector3(p.x, sz.y + 0.45, p.z), Vector3(sz.x + 0.4, 0.9, sz.z + 0.4))
+		sm.box(crn, Vector3(p.x, sz.y + 1.02, p.z), Vector3(sz.x - 0.6, 0.22, sz.z - 0.6))
+		sm.box(frm, Vector3(p.x, sz.y + 1.85, p.z), Vector3(sz.x * 0.58, 1.45, sz.z * 0.58))
+		if sk_i % 2 == 0:
+			sm.cyl("blade_steel", Vector3(p.x, sz.y + 2.55, p.z), 0.14, 0.04, 4.2, 8)
 
-	for lp in [
+	# 6) QUINTA PANORAMICA ALPINA & COLLINARE SULL'ORIZZONTE DELLA CITTÀ DIREZIONALE
+	for hz_mtn in [
+		[Vector3(-95.0, -1.0, -96.0), Vector3(48.0, 36.0, 26.0), "alpine_peak"],
+		[Vector3(-42.0, -1.0, -102.0), Vector3(44.0, 42.0, 24.0), "alpine_peak"],
+		[Vector3(44.0, -1.0, -102.0), Vector3(46.0, 40.0, 24.0), "alpine_peak"],
+		[Vector3(96.0, -1.0, -96.0), Vector3(48.0, 35.0, 26.0), "alpine_peak"],
+		[Vector3(-112.0, -1.0, -48.0), Vector3(26.0, 28.0, 46.0), "alpine_peak"],
+		[Vector3(-112.0, -1.0, 42.0), Vector3(26.0, 22.0, 48.0), "hill_green"],
+		[Vector3(114.0, -1.0, -45.0), Vector3(26.0, 26.0, 46.0), "alpine_peak"],
+		[Vector3(114.0, -1.0, 42.0), Vector3(26.0, 21.0, 48.0), "hill_green"],
+		[Vector3(-56.0, -1.0, 96.0), Vector3(52.0, 22.0, 24.0), "hill_green"],
+		[Vector3(0.0, -1.0, 100.0), Vector3(56.0, 25.0, 24.0), "hill_green"],
+		[Vector3(58.0, -1.0, 96.0), Vector3(52.0, 22.0, 24.0), "hill_green"]
+	]:
+		sm.ellipsoid(String(hz_mtn[2]), hz_mtn[0], hz_mtn[1], 8, 12)
+
+	# Lampioni stradali metropolitani lungo i viali (lanterne emissive + OmniLight3D ben distanziate per <= 5 luci/chunk)
+	var all_lamp_coords: Array[Vector3] = [
 		Vector3(-5.5, 0.0, -24.0),
 		Vector3(5.5, 0.0, -24.0),
 		Vector3(-5.5, 0.0, 24.0),
-		Vector3(5.5, 0.0, 24.0)
-	]:
+		Vector3(5.5, 0.0, 24.0),
+		Vector3(-5.5, 0.0, -46.0),
+		Vector3(5.5, 0.0, -46.0),
+		Vector3(-5.5, 0.0, 46.0),
+		Vector3(5.5, 0.0, 46.0),
+		Vector3(-24.0, 0.0, -5.2),
+		Vector3(24.0, 0.0, -5.2),
+		Vector3(-24.0, 0.0, 5.2),
+		Vector3(24.0, 0.0, 5.2),
+		Vector3(-44.5, 0.0, -24.0),
+		Vector3(-44.5, 0.0, 24.0),
+		Vector3(44.5, 0.0, -24.0),
+		Vector3(44.5, 0.0, 26.0)
+	]
+	for li in range(all_lamp_coords.size()):
+		var lp: Vector3 = all_lamp_coords[li]
 		VillageProps.add_lamp(sm, lp)
-		_add_omni(city_root, lp + Vector3(0.0, 4.1, 0.0), Color(1.0, 0.88, 0.62), 0.0, 14.0, "day_night_lamp")
+		if li < 8:
+			_add_omni(city_root, lp + Vector3(0.0, 4.1, 0.0), Color(1.0, 0.88, 0.62), 0.0, 12.5, "day_night_lamp")
 
-	_add_omni(city_root, Vector3(24.5, 5.8, 26.2), Color(0.90, 0.96, 1.0), 0.72, 16.0, "night_lamps")
+	_add_omni(city_root, Vector3(24.5, 5.8, 26.2), Color(0.90, 0.96, 1.0), 0.88, 14.0, "night_lamps")
+	_add_omni(city_root, Vector3(-56.0, 4.2, 16.0), Color(1.0, 0.90, 0.68), 0.82, 13.0, "night_lamps")
 
 
 static func _spawn_solid_parked_car(parent: Node3D, node_name: String, pos: Vector3, rot_y: float, color_name: String) -> void:
@@ -1131,10 +1456,25 @@ static func _spawn_solid_parked_car(parent: Node3D, node_name: String, pos: Vect
 	var csm := StyleMesh.new()
 	VillageProps.add_car_body(csm, Vector3.ZERO, 0.0, color_name)
 	var mi := MeshInstance3D.new()
+	mi.name = "Body"
 	mi.mesh = csm.to_mesh(Callable(VillageMaterials, "mat"))
 	car.add_child(mi)
+	var wheel_mesh := VillageProps.add_car_wheel_mesh("tire", "steel", 0.30, 0.22)
+	var wheel_offsets: Array[Vector3] = [
+		Vector3(-0.76, 0.30, -1.06),
+		Vector3(0.76, 0.30, -1.06),
+		Vector3(-0.76, 0.30, 1.06),
+		Vector3(0.76, 0.30, 1.06)
+	]
+	for wi in range(wheel_offsets.size()):
+		var wmi := MeshInstance3D.new()
+		wmi.name = "Wheel_%d" % wi
+		wmi.mesh = wheel_mesh
+		wmi.position = wheel_offsets[wi]
+		car.add_child(wmi)
 	VillageProps.attach_solid_car_collider(car)
 	parent.add_child(car)
+
 
 
 static func _spawn_interior_npc(parent: Node3D, node_name: String, pos: Vector3, rot_y: float, opts: Dictionary, anim_name: String = "Idle") -> Node3D:

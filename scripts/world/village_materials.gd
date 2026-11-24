@@ -576,38 +576,60 @@ static func _spec_for(key: String) -> Dictionary:
 		"cheat_phone_body":  return {"tint": Color("#16191f"), "rough": 0.32, "metal": 0.45}
 		"cheat_phone_screen":return {"tint": Color("#70d6ff"), "emit": Color("#58ccff"), "emit_e": 1.35, "rough": 0.14}
 
-		# Mappa 2 Città Direzionale, Ufficio Panoramico, CM Trap, Auto Autonoma & Pedoni Eleganti (v2.3 & v2.4)
-		"glass_office_clear":return {"mode": "glass_alpha", "tint": Color(0.62, 0.86, 0.98, 0.16), "rough": 0.06, "metal": 0.12, "spec_val": 0.90}
-		"skyscraper_glass":  return {"tint": Color("#1d3b54"), "glass": 1.0, "rough": 0.06, "metal": 0.24, "spec_val": 0.94, "emit": Color("#1a4263"), "emit_e": 0.16}
-		"city_glass_curtain":return {"tint": Color("#163147"), "glass": 1.0, "rough": 0.05, "metal": 0.28, "spec_val": 0.96, "emit": Color("#1d4f78"), "emit_e": 0.14}
-		"city_frame_dark":   return {"tint": Color("#1b212a"), "rough": 0.42, "metal": 0.56, "spec_val": 0.65}
-		"skyscraper_steel":  return {"tex": "concrete_ogr", "tint": Color("#cfd7e0"), "uv": 0.28, "ndepth": 0.55, "rough": 0.42, "metal": 0.32, "spec_val": 0.65}
-		"asphalt_city":      return {"tex": "asphalt", "tint": Color("#2a2f37"), "uv": 0.24, "ndepth": 0.85, "rough": 0.86, "ao": 0.88, "macro": 0.20, "grain": 0.0}
-		"curb_stone":        return {"tex": "concrete_ogr", "tint": Color("#bcc4ce"), "uv": 0.44, "ndepth": 0.78, "rough": 0.78, "ao": 0.90, "macro": 0.12}
-		"road_white":        return {"tint": Color("#eceff4"), "rough": 0.70, "spec_val": 0.30}
-		"plaster_terracotta_tall": return {"tex": "plaster", "tint": Color("#c85e3e"), "uv": 0.30, "ndepth": 1.32, "rough": 0.84, "ao": 0.92, "dirt": 0.22, "macro": 0.14}
-		"wood_parquet":      return {"tex": "planks_light", "tint": Color("#d9ab76"), "uv": 0.75, "ndepth": 0.82, "rough": 0.46, "spec_val": 0.52, "ao": 0.86, "grain": 0.0}
-		"wardrobe_walnut":   return {"tex": "planks_dark", "tint": Color("#543826"), "uv": 0.58, "ndepth": 0.74, "rough": 0.54, "spec_val": 0.44, "ao": 0.88}
-		"sofa_cushion_beige":return {"tex": "fabric", "tint": Color("#dfd2bc"), "uv": 1.4, "ndepth": 0.88, "rough": 0.88}
-		"office_carpet":     return {"tex": "concrete_ogr", "tint": Color("#9cb6d1"), "uv": 0.45, "ndepth": 0.45, "rough": 0.78, "spec_val": 0.25}
-		"office_wall":       return {"tex": "plaster", "tint": Color("#e4ecf4"), "uv": 0.35, "ndepth": 0.45, "rough": 0.75}
-		"cm_trap_red":       return {"tint": Color("#d8221c"), "rough": 0.36, "spec_val": 0.62, "emit": Color("#8c110c"), "emit_e": 0.08}
-		"cm_trap_yellow":    return {"tint": Color("#f6c218"), "rough": 0.28, "spec_val": 0.74, "emit": Color("#d49e08"), "emit_e": 0.18}
-		"garage_floor":      return {"tex": "concrete_ogr", "tint": Color("#5c636e"), "uv": 0.36, "ndepth": 0.72, "rough": 0.56, "spec_val": 0.46}
-		"auto_car_silver":   return {"tint": Color("#9ec0d8"), "rough": 0.18, "metal": 0.52, "spec_val": 0.92}
-		"auto_lidar_cyan":   return {"tint": Color("#28f0ff"), "emit": Color("#14d8ff"), "emit_e": 1.85, "rough": 0.16}
-		"car_yellow":        return {"tint": Color("#eab824"), "rough": 0.24, "metal": 0.20, "spec_val": 0.80}
-		"rug_blue":          return {"tex": "fabric", "tint": Color("#386191"), "uv": 1.2, "ndepth": 0.92, "rough": 0.88}
-		"pouf_green":        return {"tex": "fabric", "tint": Color("#2a6e39"), "uv": 1.2, "ndepth": 0.90, "rough": 0.86}
-		"scooter_black":     return {"tint": Color("#13171e"), "rough": 0.16, "metal": 0.42, "spec_val": 0.92}
-		"carbon_matte":      return {"tint": Color("#20252e"), "rough": 0.58, "metal": 0.16, "spec_val": 0.46}
-		"chrome_exhaust":    return {"tint": Color("#dce4ed"), "rough": 0.14, "metal": 0.92, "spec_val": 0.95}
-		"fuel_green":        return {"tint": Color("#188848"), "rough": 0.32, "metal": 0.18, "spec_val": 0.70, "emit": Color("#0e542a"), "emit_e": 0.12}
-		"seven_orange":      return {"tint": Color("#f26d18"), "rough": 0.32, "spec_val": 0.68, "emit": Color("#c84d0c"), "emit_e": 0.14}
-		"seven_green":       return {"tint": Color("#128a46"), "rough": 0.34, "spec_val": 0.66, "emit": Color("#0d5c2e"), "emit_e": 0.12}
-		"seven_red":         return {"tint": Color("#d92420"), "rough": 0.34, "spec_val": 0.66, "emit": Color("#9c1412"), "emit_e": 0.10}
-		"court_blue":        return {"tex": "asphalt", "tint": Color("#285c8a"), "uv": 0.34, "ndepth": 0.55, "rough": 0.76, "ao": 0.84}
-		"court_terra":       return {"tex": "asphalt", "tint": Color("#a84838"), "uv": 0.34, "ndepth": 0.55, "rough": 0.78, "ao": 0.84}
+		# Mappa 2 Città Direzionale, Ufficio Panoramico, CM Trap, Auto Autonoma & Pedoni Eleganti (v2.3 - v2.5)
+		"glass_office_clear":return {"mode": "glass_alpha", "tint": Color(0.60, 0.85, 0.98, 0.18), "rough": 0.05, "metal": 0.14, "spec_val": 0.92}
+		"skyscraper_glass":  return {"tex": "city_curtain_wall", "tint": Color("#88c4e8"), "uv": 0.26, "ndepth": 1.35, "glass": 1.0, "rough": 0.05, "metal": 0.28, "spec_val": 0.96, "ao": 0.92, "emit": Color("#2a72a8"), "emit_e": 0.22}
+		"city_glass_curtain":return {"tex": "city_curtain_wall", "tint": Color("#7cb8de"), "uv": 0.28, "ndepth": 1.40, "glass": 1.0, "rough": 0.05, "metal": 0.30, "spec_val": 0.96, "ao": 0.92, "emit": Color("#286da3"), "emit_e": 0.20}
+		"city_glass_warm":   return {"tex": "city_curtain_wall", "tint": Color("#d6c29f"), "uv": 0.28, "ndepth": 1.35, "glass": 1.0, "rough": 0.06, "metal": 0.24, "spec_val": 0.94, "ao": 0.90, "emit": Color("#e8a44a"), "emit_e": 0.26}
+		"city_frame_dark":   return {"tex": "city_facade_panel", "tint": Color("#232b36"), "uv": 0.36, "ndepth": 1.10, "rough": 0.36, "metal": 0.62, "spec_val": 0.72, "ao": 0.88}
+		"skyscraper_steel":  return {"tex": "city_facade_panel", "tint": Color("#cfd8e2"), "uv": 0.32, "ndepth": 1.05, "rough": 0.34, "metal": 0.48, "spec_val": 0.75, "ao": 0.88}
+		"skyscraper_blue":   return {"tex": "city_facade_panel", "tint": Color("#2b4f73"), "uv": 0.32, "ndepth": 1.12, "rough": 0.35, "metal": 0.52, "spec_val": 0.74, "ao": 0.90}
+		"skyscraper_dark":   return {"tex": "city_facade_panel", "tint": Color("#1b222c"), "uv": 0.32, "ndepth": 1.15, "rough": 0.38, "metal": 0.58, "spec_val": 0.70, "ao": 0.90}
+		"stainless_steel":   return {"tex": "city_facade_panel", "tint": Color("#d8e0e8"), "uv": 0.48, "ndepth": 0.85, "rough": 0.24, "metal": 0.84, "spec_val": 0.90, "ao": 0.86}
+		"asphalt_city":      return {"tex": "asphalt_city", "tint": Color("#e4e8ee"), "uv": 0.26, "ndepth": 0.95, "rough": 0.84, "ao": 0.88, "macro": 0.16, "grain": 0.0}
+		"city_paver":        return {"tex": "city_paver", "tint": Color("#d6d0c8"), "uv": 0.44, "ndepth": 1.15, "rough": 0.78, "ao": 0.90, "macro": 0.10, "grain": 0.0}
+		"curb_stone":        return {"tex": "city_paver", "tint": Color("#c4ccd6"), "uv": 0.48, "ndepth": 0.92, "rough": 0.74, "ao": 0.90, "macro": 0.10}
+		"road_white":        return {"tex": "asphalt_city", "tint": Color("#f0f3f7"), "uv": 0.45, "ndepth": 0.45, "rough": 0.68, "spec_val": 0.34}
+		"plaster_terracotta_tall": return {"tex": "terracotta_panel", "tint": Color("#e28568"), "uv": 0.36, "ndepth": 1.48, "rough": 0.74, "ao": 0.94, "dirt": 0.18, "macro": 0.12}
+		"wood_parquet":      return {"tex": "planks_light", "tint": Color("#deb078"), "uv": 0.78, "ndepth": 0.92, "rough": 0.40, "spec_val": 0.58, "ao": 0.88, "grain": 0.0}
+		"wardrobe_walnut":   return {"tex": "planks_dark", "tint": Color("#5c3d28"), "uv": 0.58, "ndepth": 0.85, "rough": 0.48, "spec_val": 0.48, "ao": 0.88}
+		"sofa_cushion_beige":return {"tex": "fabric", "tint": Color("#e4d7c2"), "uv": 1.4, "ndepth": 0.92, "rough": 0.86}
+		"sofa_teal":         return {"tex": "fabric", "tint": Color("#1f6e7a"), "uv": 1.3, "ndepth": 0.95, "rough": 0.84, "ao": 0.88}
+		"sofa_red":          return {"tex": "fabric", "tint": Color("#b82c28"), "uv": 1.35, "ndepth": 0.95, "rough": 0.84, "ao": 0.88}
+		"formica_yellow":    return {"tint": Color("#f5c636"), "rough": 0.26, "spec_val": 0.72}
+		"office_carpet":     return {"tex": "fabric", "tint": Color("#7e9ab8"), "uv": 0.90, "ndepth": 0.65, "rough": 0.82, "spec_val": 0.24, "ao": 0.86}
+		"office_wall":       return {"tex": "plaster", "tint": Color("#e6eef6"), "uv": 0.36, "ndepth": 0.65, "rough": 0.72, "ao": 0.86}
+		"cm_trap_red":       return {"tex": "ceramic_wall", "tint": Color("#d82820"), "uv": 0.48, "ndepth": 1.05, "rough": 0.30, "spec_val": 0.72, "ao": 0.88, "emit": Color("#8c110c"), "emit_e": 0.10}
+		"cm_trap_yellow":    return {"tex": "ceramic_wall", "tint": Color("#f8c41c"), "uv": 0.52, "ndepth": 0.85, "rough": 0.24, "spec_val": 0.80, "ao": 0.86, "emit": Color("#d49e08"), "emit_e": 0.24}
+		"garage_floor":      return {"tex": "concrete_ogr", "tint": Color("#626a75"), "uv": 0.36, "ndepth": 0.82, "rough": 0.50, "spec_val": 0.52, "ao": 0.88}
+		"auto_car_silver":   return {"tint": Color("#a4c6de"), "rough": 0.16, "metal": 0.56, "spec_val": 0.94}
+		"auto_lidar_cyan":   return {"tint": Color("#28f0ff"), "emit": Color("#14d8ff"), "emit_e": 1.95, "rough": 0.14}
+		"car_yellow":        return {"tint": Color("#eab824"), "rough": 0.22, "metal": 0.22, "spec_val": 0.82}
+		"car_navy":          return {"tint": Color("#1e3658"), "rough": 0.22, "metal": 0.28, "spec_val": 0.84}
+		"blue":              return {"tint": Color("#386599"), "rough": 0.24, "metal": 0.24, "spec_val": 0.80}
+		"silver":            return {"tint": Color("#a4c6de"), "rough": 0.18, "metal": 0.52, "spec_val": 0.92}
+		"green":             return {"tint": Color("#649172"), "rough": 0.25, "metal": 0.18, "spec_val": 0.76}
+		"red":               return {"tint": Color("#c83e36"), "rough": 0.24, "metal": 0.22, "spec_val": 0.80}
+		"navy":              return {"tint": Color("#1e3658"), "rough": 0.22, "metal": 0.28, "spec_val": 0.84}
+		"rug_blue":          return {"tex": "fabric", "tint": Color("#386191"), "uv": 1.2, "ndepth": 0.95, "rough": 0.86}
+		"pouf_green":        return {"tex": "fabric", "tint": Color("#2a6e39"), "uv": 1.2, "ndepth": 0.92, "rough": 0.84}
+		"scooter_black":     return {"tint": Color("#13171e"), "rough": 0.15, "metal": 0.46, "spec_val": 0.94}
+		"carbon_matte":      return {"tex": "city_facade_panel", "tint": Color("#222832"), "uv": 0.44, "ndepth": 0.95, "rough": 0.50, "metal": 0.24, "spec_val": 0.54, "ao": 0.88}
+		"chrome_exhaust":    return {"tint": Color("#dce4ed"), "rough": 0.12, "metal": 0.94, "spec_val": 0.96}
+		"fuel_green":        return {"tex": "ceramic_wall", "tint": Color("#188c4a"), "uv": 0.50, "ndepth": 0.85, "rough": 0.28, "metal": 0.18, "spec_val": 0.74, "emit": Color("#0e542a"), "emit_e": 0.16}
+		"seven_orange":      return {"tex": "ceramic_wall", "tint": Color("#f46e1a"), "uv": 0.50, "ndepth": 0.85, "rough": 0.28, "spec_val": 0.72, "emit": Color("#c84d0c"), "emit_e": 0.20}
+		"seven_green":       return {"tex": "ceramic_wall", "tint": Color("#148e48"), "uv": 0.50, "ndepth": 0.85, "rough": 0.30, "spec_val": 0.70, "emit": Color("#0d5c2e"), "emit_e": 0.18}
+		"seven_red":         return {"tex": "ceramic_wall", "tint": Color("#dc2622"), "uv": 0.50, "ndepth": 0.85, "rough": 0.30, "spec_val": 0.70, "emit": Color("#9c1412"), "emit_e": 0.16}
+		"court_blue":        return {"tex": "asphalt_city", "tint": Color("#2b6496"), "uv": 0.36, "ndepth": 0.65, "rough": 0.72, "ao": 0.86}
+		"court_terra":       return {"tex": "asphalt_city", "tint": Color("#b44e3c"), "uv": 0.36, "ndepth": 0.65, "rough": 0.74, "ao": 0.86}
+		"river_water":       return {"mode": "water", "shallow": Color(0.18, 0.62, 0.78, 0.88), "deep": Color(0.06, 0.34, 0.54, 0.95), "ndepth": 0.82, "uv": 0.75, "foam": 0.22, "spray": 0.0}
+		"grass_warm":        return {"tex": "grass", "tint": Color("#7ca05a"), "uv": 0.36, "ndepth": 0.65, "rough": 0.92, "ao": 0.84}
+		"holo_cyan":         return {"mode": "holo", "holo_color": Color(0.18, 0.94, 1.0, 1.0), "alpha": 0.42, "pulse_speed": 2.6}
+		"metal_dark":        return {"tint": Color("#242a32"), "rough": 0.45, "metal": 0.70, "spec_val": 0.60}
+		"screen_glow":       return {"tint": Color("#38e8ff"), "emit": Color("#20c8f0"), "emit_e": 1.45, "rough": 0.18}
+		"wood":              return {"tex": "planks_light", "tint": Color("#c48c52"), "uv": 0.56, "ndepth": 0.76, "rough": 0.56, "spec_val": 0.42, "ao": 0.86}
+		"crate_blue":        return {"tex": "city_facade_panel", "tint": Color("#2a5c8a"), "uv": 0.52, "ndepth": 0.90, "rough": 0.46, "metal": 0.28, "spec_val": 0.62}
+		"stone_border":      return {"tex": "ashlar", "tint": Color("#b8afa0"), "uv": 0.44, "ndepth": 1.35, "rough": 0.84, "ao": 0.92}
 
 		# Divise Nuovi Personaggi Città (CM Trap, MotoShop, 7/11, Pizzeria, Basket) (v2.4)
 		"uniform_cm_red":    return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#c8241e"), "rough": 0.72, "spec_val": 0.24}
@@ -637,11 +659,17 @@ static func set_night_lighting_state(night_factor: float) -> void:
 		["lamp_glow", Color(1.0, 0.86, 0.52), lerpf(0.35, 2.25, n)],
 		["lamp_warm", Color(1.0, 0.78, 0.36), lerpf(0.45, 2.35, n)],
 		["tunnel_amber", Color(1.0, 0.56, 0.10), lerpf(1.40, 2.65, n)],
-		["skyscraper_glass", Color(0.50, 0.82, 1.0), lerpf(0.16, 0.82, n)],
-		["city_glass_curtain", Color(0.56, 0.84, 1.0), lerpf(0.14, 0.76, n)]
+		["skyscraper_glass", Color(0.52, 0.84, 1.0), lerpf(0.22, 1.15, n)],
+		["city_glass_curtain", Color(0.58, 0.86, 1.0), lerpf(0.20, 1.08, n)],
+		["city_glass_warm", Color(1.0, 0.82, 0.46), lerpf(0.24, 1.18, n)],
+		["cm_trap_yellow", Color(1.0, 0.78, 0.12), lerpf(0.22, 0.85, n)],
+		["seven_orange", Color(0.96, 0.42, 0.08), lerpf(0.18, 0.72, n)],
+		["seven_green", Color(0.10, 0.68, 0.34), lerpf(0.16, 0.64, n)],
+		["fuel_green", Color(0.12, 0.72, 0.36), lerpf(0.16, 0.68, n)]
 	]:
 		var m := mat(str(pair[0]))
 		if m is ShaderMaterial:
 			var sm := m as ShaderMaterial
 			sm.set_shader_parameter("emission_color", pair[1])
 			sm.set_shader_parameter("emission_energy", float(pair[2]))
+

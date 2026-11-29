@@ -47,6 +47,9 @@ func _process(_delta: float) -> void:
 	if "--v24-visual" in OS.get_cmdline_user_args():
 		_process_v24_visual()
 		return
+	if "--press-kit" in OS.get_cmdline_user_args():
+		_process_press_kit()
+		return
 
 	if frame_count == 4:
 		var menu = get_tree().root.find_child("MainMenu", true, false)
@@ -722,6 +725,167 @@ func _process_v24_visual() -> void:
 	if frame_count == 22:
 		_cap_tmp("/tmp/v25_06_city_night_skyline.png", "Map 2 Night Lighting, Glowing Curtain Walls & Neon Signs")
 		get_tree().quit(0)
+
+
+func _set_zero_hud_mode(hide_hud: bool) -> void:
+	var hud := get_tree().root.find_child("HUD", true, false) as CanvasItem
+	if hud:
+		hud.visible = not hide_hud
+	# Hide floor interaction beacons and floating [E] interaction prompts for clean architectural shots
+	for n in get_tree().root.find_children("*", "Node3D", true, false):
+		if n is Node3D:
+			var nm := String(n.name)
+			if nm == "Beacon" or nm.begins_with("Beacon") or nm.ends_with("Beacon"):
+				(n as Node3D).visible = not hide_hud
+			elif n is Label3D and hide_hud:
+				var ltxt := (n as Label3D).text
+				if "[E]" in ltxt:
+					(n as Label3D).visible = false
+
+
+func _process_press_kit() -> void:
+	var out_dir := "/home/antigravity/MirkoVanzetto/startup-simulator/press_kit/screenshots"
+	var co: Vector3 = TechOpsManager.CITY_ORIGIN
+
+	if frame_count == 2:
+		DirAccess.make_dir_recursive_absolute(out_dir)
+		get_window().size = Vector2i(1920, 1080)
+
+	if frame_count == 4:
+		var menu := get_tree().root.find_child("MainMenu", true, false)
+		if menu:
+			menu.visible = false
+		GameManager.start_new_game()
+		_setup_v16_demo_state()
+		GameManager.studio_upgrades_installed.append("monitor_upgrade")
+		GameManager.studio_upgrades_installed.append("plant_aloe")
+		GameManager.studio_upgrades_installed.append("server_rack_upgrade")
+		ServerRackManager.unlock_server_rack()
+		EmployeeManager.hire_employee("emp_luca")
+		var studio_mgr := get_tree().root.find_child("Studio", true, false)
+		if studio_mgr and studio_mgr.has_method("update_installed_upgrades"):
+			studio_mgr.update_installed_upgrades()
+			studio_mgr.update_employee_workstation()
+
+		TechOpsManager.buy_takeaway_pizzeria()
+		TechOpsManager.uni_connections = 5
+		TechOpsManager.science_points = 250
+		TechOpsManager.unlock_campus_networking("net_borsisti")
+		TechOpsManager.unlock_campus_networking("net_spinoff")
+		TechOpsManager.unlock_campus_networking("net_pnrr")
+		EconomyManager.balance = 500000.0
+		TechOpsManager.unlock_ogr_project("ogr_proj_auto")
+		TechOpsManager.unlock_ogr_project("ogr_proj_robot_warehouse")
+		TechOpsManager.unlock_ogr_project("ogr_proj_aerospace")
+		GameManager.company_tier = 3
+		GameManager.reputation_points = 320
+		TechOpsManager.add_research_credits(480, "Press Kit")
+
+		var city_life := get_tree().root.find_child("CityLifeManager", true, false)
+		if city_life and city_life.has_method("_sync_v21_world_entities"):
+			city_life.call("_sync_v21_world_entities")
+		if city_life:
+			for _i in range(20):
+				city_life._process(0.10)
+
+		TechOpsManager.travel_to_map2("tunnel")
+		player = GameManager.player_node
+		if player:
+			player.set_physics_process(false)
+			TechOpsManager.sync_player_map_location(player.global_position.x)
+
+		var dnc := get_tree().root.find_child("DayNightController", true, false)
+		if dnc:
+			dnc.call("set_debug_hour", 10.5)
+		_set_zero_hud_mode(true)
+		# Shot 1: Map 2 Città Direzionale Daylight Avenue & Skyscrapers (Zero HUD)
+		_look_at_flat(co + Vector3(0.0, 2.4, 23.5), co + Vector3(0.0, 6.2, -18.0), -2.5)
+
+	if frame_count == 8:
+		_cap_tmp(out_dir + "/01_citta_direzionale_day_clean.png", "01 Città Direzionale Day (Zero HUD)")
+		# Shot 2: Map 2 Città Direzionale Night Skyline (Zero HUD)
+		var dnc := get_tree().root.find_child("DayNightController", true, false)
+		if dnc:
+			dnc.call("set_debug_hour", 22.5)
+		_look_at_flat(co + Vector3(2.2, 2.5, 25.0), co + Vector3(-5.5, 8.2, -18.0), -2.0)
+
+	if frame_count == 12:
+		_cap_tmp(out_dir + "/02_citta_direzionale_night_clean.png", "02 Città Direzionale Night Skyline (Zero HUD)")
+		# Shot 7: Upper-Floor Panoramic Executive Office in Map 2 (Daylight, Zero HUD)
+		var dnc := get_tree().root.find_child("DayNightController", true, false)
+		if dnc:
+			dnc.call("set_debug_hour", 11.0)
+		_look_at_flat(co + Vector3(-16.2, 8.35, -17.8), co + Vector3(-10.5, 9.1, -11.5), -4.0)
+
+	if frame_count == 16:
+		_cap_tmp(out_dir + "/07_ufficio_panoramico_clean.png", "07 Ufficio Direzionale Panoramico (Zero HUD)")
+		# Shot 9: Map 2 Gameplay WITH HUD (to show clean gameplay interface & vehicle/city context)
+		_set_zero_hud_mode(false)
+		var hud := get_tree().root.find_child("HUD", true, false)
+		if hud and hud.get("toast_container"):
+			for tc in hud.toast_container.get_children():
+				tc.queue_free()
+		_look_at_flat(co + Vector3(-4.5, 1.8, 19.5), co + Vector3(4.0, 4.5, -14.0), -2.5)
+
+	if frame_count == 20:
+		_cap_tmp(out_dir + "/09_gameplay_hud_citta.png", "09 Gameplay in Prima Persona con HUD")
+		# Return to Map 1 for OGR Tech Hub, Piazza Day/Night, Campus Einaudi, Drone Lab & Studio
+		_set_zero_hud_mode(true)
+		TechOpsManager.travel_to_map1("tunnel")
+		if player:
+			player.set_physics_process(false)
+			TechOpsManager.sync_player_map_location(0.0)
+		var dnc := get_tree().root.find_child("DayNightController", true, false)
+		if dnc:
+			dnc.call("set_debug_hour", 11.2)
+		# Shot 3: OGR Tech Hub Grand Industrial Nave with all 4 Pavilions unlocked (Zero HUD)
+		_look_at_flat(Vector3(97.8, 0.25, 1.8), Vector3(111.5, 1.6, 3.4), -2.5)
+
+	if frame_count == 24:
+		_cap_tmp(out_dir + "/03_ogr_tech_hub_clean.png", "03 OGR Tech Hub & 4 Padiglioni R&D (Zero HUD)")
+		# Shot 4: Piazza Centrale di Torino (Daylight, Zero HUD — clear unobstructed view of fountain & plaza)
+		_look_at_flat(Vector3(-4.8, 0.65, 15.6), Vector3(1.5, 1.6, 24.5), -3.5)
+
+	if frame_count == 28:
+		_cap_tmp(out_dir + "/04_piazza_torino_day_clean.png", "04 Piazza Storica di Torino Giorno (Zero HUD)")
+		# Shot 5: Piazza Centrale di Torino at Night (22:15, Zero HUD)
+		var dnc := get_tree().root.find_child("DayNightController", true, false)
+		if dnc:
+			dnc.call("set_debug_hour", 22.25)
+		_look_at_flat(Vector3(-4.8, 0.65, 15.6), Vector3(1.5, 1.6, 24.5), -3.5)
+
+	if frame_count == 32:
+		_cap_tmp(out_dir + "/05_piazza_torino_night_clean.png", "05 Piazza Storica di Torino Notte (Zero HUD)")
+		# Shot 6: Campus Universitario Einaudi Courtyard & Atrium + Lecture Hall (Zero HUD)
+		var dnc := get_tree().root.find_child("DayNightController", true, false)
+		if dnc:
+			dnc.call("set_debug_hour", 11.0)
+		_look_at_flat(Vector3(60.2, 0.35, 86.2), Vector3(64.2, 1.35, 91.5), -4.0)
+
+	if frame_count == 36:
+		_cap_tmp(out_dir + "/06_campus_universitario_clean.png", "06 Campus Universitario & Ricerca (Zero HUD)")
+		# Shot 8: Lungo Po, Incubatore & Drone Lab with flying TO-Drone MK1 (Zero HUD)
+		_look_at_flat(Vector3(18.8, 0.35, 55.5), Vector3(24.0, 2.0, 52.5), 2.5)
+
+	if frame_count == 40:
+		_cap_tmp(out_dir + "/08_lungopo_drone_lab_clean.png", "08 Lungo Po & Laboratorio Droni (Zero HUD)")
+		# Shot 11: Starter Studio Bootstrap with Workstation, Dual Monitor & 19" Server Rack (Zero HUD)
+		_set_cam(Vector3(2.1, 0.12, 1.45), Vector3(0, 44, 0), Vector3(-11, 0, 0))
+
+	if frame_count == 44:
+		_cap_tmp(out_dir + "/11_studio_bootstrap_clean.png", "11 Studio Iniziale & Server Rack (Zero HUD)")
+		# Shot 10: TO-OS Management Dashboard (Conoscenza R&D / Tech Tree & Enterprise OS)
+		_set_zero_hud_mode(false)
+		var comp := get_tree().root.find_child("ComputerScreen", true, false)
+		if comp:
+			comp.visible = true
+			GameManager.change_state(GameManager.GameState.COMPUTER)
+			comp.open_app("knowledge")
+
+	if frame_count == 48:
+		_cap_tmp(out_dir + "/10_to_os_management_dashboard.png", "10 Sistema Operativo Gestionale TO-OS")
+		get_tree().quit(0)
+
 
 
 

@@ -202,91 +202,8 @@ static func _get_cleaned_mesh(arch_key: String, src_mesh: Mesh) -> ArrayMesh:
 		return ArrayMesh.new()
 	if _cleaned_mesh_cache.has(arch_key):
 		return _cleaned_mesh_cache[arch_key] as ArrayMesh
-
-	var scount := arr_src.get_surface_count()
-	var mdts: Array[MeshDataTool] = []
-	var names: Array[String] = []
-	var mats: Array[Material] = []
-	var shirt_min_y := INF
-	var shirt_max_y := -INF
-	var pants_max_y := -INF
-
-	for si in range(scount):
-		var sname := arr_src.surface_get_name(si)
-		var mdt := MeshDataTool.new()
-		if mdt.create_from_surface(arr_src, si) != OK:
-			mdts.append(null)
-		else:
-			mdts.append(mdt)
-			if sname == "shirt":
-				for vi in range(mdt.get_vertex_count()):
-					var v := mdt.get_vertex(vi)
-					if absf(v.x) < 0.24:
-						shirt_min_y = minf(shirt_min_y, v.y)
-						shirt_max_y = maxf(shirt_max_y, v.y)
-			elif sname == "pants":
-				for vi in range(mdt.get_vertex_count()):
-					var v := mdt.get_vertex(vi)
-					if absf(v.x) < 0.24:
-						pants_max_y = maxf(pants_max_y, v.y)
-		names.append(sname)
-		mats.append(arr_src.surface_get_material(si))
-
-	var has_waist_overlap := shirt_min_y < pants_max_y and shirt_min_y < INF and pants_max_y > -INF
-	var out_mesh := ArrayMesh.new()
-
-	for si in range(scount):
-		var mdt := mdts[si]
-		var sname := names[si]
-		if mdt == null:
-			continue
-		if has_waist_overlap:
-			if sname == "pants":
-				var y_lo := shirt_min_y - 0.035
-				for vi in range(mdt.get_vertex_count()):
-					var v := mdt.get_vertex(vi)
-					if absf(v.x) < 0.25 and v.y > y_lo:
-						var t := clampf((v.y - y_lo) / 0.045, 0.0, 1.0)
-						var xz := Vector3(v.x, 0.0, v.z)
-						var r := xz.length()
-						if r > 0.01:
-							mdt.set_vertex(vi, v - (xz / r) * (0.0085 * t))
-			elif sname == "shirt":
-				var y_hi := pants_max_y + 0.09
-				for vi in range(mdt.get_vertex_count()):
-					var v := mdt.get_vertex(vi)
-					if absf(v.x) < 0.25 and v.y < y_hi:
-						var t := 1.0 - clampf((v.y - (pants_max_y - 0.02)) / 0.11, 0.0, 1.0)
-						var xz := Vector3(v.x, 0.0, v.z)
-						var r := xz.length()
-						if r > 0.01:
-							mdt.set_vertex(vi, v + (xz / r) * (0.009 * t))
-			elif sname == "vest":
-				var y_hi_v := pants_max_y + 0.08
-				for vi in range(mdt.get_vertex_count()):
-					var v := mdt.get_vertex(vi)
-					if absf(v.x) < 0.25 and v.y < y_hi_v:
-						var t := 1.0 - clampf((v.y - (pants_max_y - 0.01)) / 0.09, 0.0, 1.0)
-						var xz := Vector3(v.x, 0.0, v.z)
-						var r := xz.length()
-						if r > 0.01:
-							mdt.set_vertex(vi, v + (xz / r) * (0.005 * t))
-		if sname == "skin" and shirt_min_y < INF:
-			for vi in range(mdt.get_vertex_count()):
-				var v := mdt.get_vertex(vi)
-				if absf(v.x) < 0.165 and v.y >= shirt_min_y and v.y <= shirt_max_y - 0.022:
-					var xz := Vector3(v.x, 0.0, v.z)
-					var r := xz.length()
-					if r > 0.01:
-						mdt.set_vertex(vi, v - (xz / r) * 0.004)
-		var dst_idx := out_mesh.get_surface_count()
-		mdt.commit_to_surface(out_mesh)
-		out_mesh.surface_set_name(dst_idx, sname)
-		if mats[si] != null:
-			out_mesh.surface_set_material(dst_idx, mats[si])
-
-	_cleaned_mesh_cache[arch_key] = out_mesh
-	return out_mesh
+	_cleaned_mesh_cache[arch_key] = arr_src
+	return arr_src
 
 static func play_interact(npc: Node) -> void:
 	if npc == null or not is_instance_valid(npc):
@@ -328,14 +245,16 @@ static func _refine_idle_animation(ap: AnimationPlayer, skel: Skeleton3D) -> voi
 
 	# Postura dritta e rilassata: piedi paralleli in avanti (zero piedi a papera!), braccia vicine ai fianchi
 	var tracks := {
-		"thigh_l": [Vector3(0.0, 0.0, -0.085), Vector3(0.0, 0.0, -0.085), Vector3(0.0, 0.0, -0.085)],
-		"thigh_r": [Vector3(0.0, 0.0, 0.085), Vector3(0.0, 0.0, 0.085), Vector3(0.0, 0.0, 0.085)],
-		"foot_l": [Vector3(0.0, -0.09, 0.0), Vector3(0.0, -0.09, 0.0), Vector3(0.0, -0.09, 0.0)],
-		"foot_r": [Vector3(0.0, 0.09, 0.0), Vector3(0.0, 0.09, 0.0), Vector3(0.0, 0.09, 0.0)],
-		"upperarm_l": [Vector3(0.02, 0.06, -0.60), Vector3(0.02, 0.06, -0.57), Vector3(0.02, 0.06, -0.60)],
-		"upperarm_r": [Vector3(0.02, -0.06, 0.60), Vector3(0.02, -0.06, 0.57), Vector3(0.02, -0.06, 0.60)],
-		"lowerarm_l": [Vector3(-0.16, -0.40, 0.0), Vector3(-0.20, -0.40, 0.0), Vector3(-0.16, -0.40, 0.0)],
-		"lowerarm_r": [Vector3(-0.16, 0.40, 0.0), Vector3(-0.20, 0.40, 0.0), Vector3(-0.16, 0.40, 0.0)],
+		"thigh_l": [Vector3(0.0, 0.0, -0.06), Vector3(0.0, 0.0, -0.06), Vector3(0.0, 0.0, -0.06)],
+		"thigh_r": [Vector3(0.0, 0.0, 0.06), Vector3(0.0, 0.0, 0.06), Vector3(0.0, 0.0, 0.06)],
+		"foot_l": [Vector3(0.0, -0.04, 0.0), Vector3(0.0, -0.04, 0.0), Vector3(0.0, -0.04, 0.0)],
+		"foot_r": [Vector3(0.0, 0.04, 0.0), Vector3(0.0, 0.04, 0.0), Vector3(0.0, 0.04, 0.0)],
+		"upperarm_l": [Vector3(0.02, 0.04, -0.70), Vector3(0.03, 0.04, -0.67), Vector3(0.02, 0.04, -0.70)],
+		"upperarm_r": [Vector3(0.02, -0.04, 0.70), Vector3(0.03, -0.04, 0.67), Vector3(0.02, -0.04, 0.70)],
+		"lowerarm_l": [Vector3(-0.18, -0.14, 0.0), Vector3(-0.22, -0.14, 0.0), Vector3(-0.18, -0.14, 0.0)],
+		"lowerarm_r": [Vector3(-0.18, 0.14, 0.0), Vector3(-0.22, 0.14, 0.0), Vector3(-0.18, 0.14, 0.0)],
+		"hand_l": [Vector3(0.0, 0.0, 0.14), Vector3(0.0, 0.0, 0.12), Vector3(0.0, 0.0, 0.14)],
+		"hand_r": [Vector3(0.0, 0.0, -0.14), Vector3(0.0, 0.0, -0.12), Vector3(0.0, 0.0, -0.14)],
 		"spine_02": [Vector3(0.0, 0.0, 0.0), Vector3(0.015, 0.0, 0.0), Vector3(0.0, 0.0, 0.0)],
 		"head": [Vector3(0.0, -0.04, 0.0), Vector3(-0.015, 0.05, 0.0), Vector3(0.0, -0.04, 0.0)],
 	}
@@ -384,8 +303,8 @@ static func _ensure_sit_typing_animation(ap: AnimationPlayer, skel: Skeleton3D) 
 		"upperarm_r": [Vector3(-0.52, 0.30, 0.75), Vector3(-0.50, 0.32, 0.75), Vector3(-0.54, 0.28, 0.75), Vector3(-0.53, 0.29, 0.75), Vector3(-0.52, 0.30, 0.75)],
 		"lowerarm_l": [Vector3(-0.30, -0.60, -0.05), Vector3(-0.26, -0.62, -0.05), Vector3(-0.34, -0.58, -0.05), Vector3(-0.28, -0.60, -0.05), Vector3(-0.30, -0.60, -0.05)],
 		"lowerarm_r": [Vector3(-0.26, 0.60, 0.05), Vector3(-0.34, 0.58, 0.05), Vector3(-0.26, 0.62, 0.05), Vector3(-0.32, 0.59, 0.05), Vector3(-0.26, 0.60, 0.05)],
-		"hand_l": [Vector3(0.08, 0.05, 0.78), Vector3(0.02, 0.03, 0.78), Vector3(0.10, 0.06, 0.78), Vector3(0.04, 0.04, 0.78), Vector3(0.08, 0.05, 0.78)],
-		"hand_r": [Vector3(0.02, -0.04, -0.78), Vector3(0.10, -0.06, -0.78), Vector3(0.02, -0.03, -0.78), Vector3(0.08, -0.05, -0.78), Vector3(0.02, -0.04, -0.78)],
+		"hand_l": [Vector3(0.14, 0.10, 0.92), Vector3(0.06, 0.07, 0.92), Vector3(0.16, 0.12, 0.92), Vector3(0.08, 0.08, 0.92), Vector3(0.14, 0.10, 0.92)],
+		"hand_r": [Vector3(0.06, -0.08, -0.92), Vector3(0.16, -0.12, -0.92), Vector3(0.06, -0.07, -0.92), Vector3(0.14, -0.10, -0.92), Vector3(0.06, -0.08, -0.92)],
 		"head": [Vector3(0.10, -0.02, 0.0), Vector3(0.12, 0.01, 0.0), Vector3(0.10, 0.02, 0.0), Vector3(0.12, -0.01, 0.0), Vector3(0.10, -0.02, 0.0)],
 	}
 	for bn in tracks:
@@ -548,48 +467,48 @@ static func _ensure_walk_animation(ap: AnimationPlayer, skel: Skeleton3D) -> voi
 			Vector3(0.0, -0.055, -0.02),
 		],
 		"upperarm_l": [
-			Vector3(0.36, 0.06, -0.56),
-			Vector3(0.22, 0.07, -0.57),
-			Vector3(0.02, 0.08, -0.58),
-			Vector3(-0.22, 0.10, -0.56),
-			Vector3(-0.42, 0.12, -0.54),
-			Vector3(-0.24, 0.10, -0.56),
-			Vector3(0.02, 0.08, -0.58),
-			Vector3(0.22, 0.07, -0.57),
-			Vector3(0.36, 0.06, -0.56),
+			Vector3(0.34, 0.05, -0.66),
+			Vector3(0.20, 0.06, -0.67),
+			Vector3(0.02, 0.07, -0.68),
+			Vector3(-0.20, 0.08, -0.67),
+			Vector3(-0.38, 0.09, -0.65),
+			Vector3(-0.22, 0.08, -0.67),
+			Vector3(0.02, 0.07, -0.68),
+			Vector3(0.20, 0.06, -0.67),
+			Vector3(0.34, 0.05, -0.66),
 		],
 		"upperarm_r": [
-			Vector3(-0.42, -0.12, 0.54),
-			Vector3(-0.24, -0.10, 0.56),
-			Vector3(0.02, -0.08, 0.58),
-			Vector3(0.22, -0.07, 0.57),
-			Vector3(0.36, -0.06, 0.56),
-			Vector3(0.22, -0.07, 0.57),
-			Vector3(0.02, -0.08, 0.58),
-			Vector3(-0.22, -0.10, 0.56),
-			Vector3(-0.42, -0.12, 0.54),
+			Vector3(-0.38, -0.09, 0.65),
+			Vector3(-0.22, -0.08, 0.67),
+			Vector3(0.02, -0.07, 0.68),
+			Vector3(0.20, -0.06, 0.67),
+			Vector3(0.34, -0.05, 0.66),
+			Vector3(0.20, -0.06, 0.67),
+			Vector3(0.02, -0.07, 0.68),
+			Vector3(-0.20, -0.08, 0.67),
+			Vector3(-0.38, -0.09, 0.65),
 		],
 		"lowerarm_l": [
-			Vector3(-0.14, -0.40, 0.0),
-			Vector3(-0.20, -0.42, 0.0),
-			Vector3(-0.30, -0.44, 0.0),
-			Vector3(-0.44, -0.46, 0.0),
-			Vector3(-0.54, -0.48, 0.0),
-			Vector3(-0.42, -0.46, 0.0),
-			Vector3(-0.28, -0.43, 0.0),
-			Vector3(-0.18, -0.41, 0.0),
-			Vector3(-0.14, -0.40, 0.0),
+			Vector3(-0.14, -0.22, 0.0),
+			Vector3(-0.20, -0.24, 0.0),
+			Vector3(-0.28, -0.26, 0.0),
+			Vector3(-0.40, -0.28, 0.0),
+			Vector3(-0.48, -0.30, 0.0),
+			Vector3(-0.38, -0.28, 0.0),
+			Vector3(-0.26, -0.25, 0.0),
+			Vector3(-0.18, -0.23, 0.0),
+			Vector3(-0.14, -0.22, 0.0),
 		],
 		"lowerarm_r": [
-			Vector3(-0.54, 0.48, 0.0),
-			Vector3(-0.42, 0.46, 0.0),
-			Vector3(-0.28, 0.43, 0.0),
-			Vector3(-0.18, 0.41, 0.0),
-			Vector3(-0.14, 0.40, 0.0),
-			Vector3(-0.20, 0.42, 0.0),
-			Vector3(-0.30, 0.44, 0.0),
-			Vector3(-0.44, 0.46, 0.0),
-			Vector3(-0.54, 0.48, 0.0),
+			Vector3(-0.48, 0.30, 0.0),
+			Vector3(-0.38, 0.28, 0.0),
+			Vector3(-0.26, 0.25, 0.0),
+			Vector3(-0.18, 0.23, 0.0),
+			Vector3(-0.14, 0.22, 0.0),
+			Vector3(-0.20, 0.24, 0.0),
+			Vector3(-0.28, 0.26, 0.0),
+			Vector3(-0.40, 0.28, 0.0),
+			Vector3(-0.48, 0.30, 0.0),
 		],
 		"hand_l": [
 			Vector3(0.08, 0.04, 0.05),

@@ -10,6 +10,8 @@ const WATER_SHADER_PATH := "res://assets/shaders/water_torino.gdshader"
 const TEX_DIR := "res://assets/textures/village/"
 
 const FABRIC_NORMAL_TEX: Texture2D = preload("res://assets/materials/fabric_normal.tres")
+const CHAR_FACE_DETAIL_TEX: Texture2D = preload("res://assets/textures/characters/char_face_detail.png")
+const CHAR_IRIS_DETAIL_TEX: Texture2D = preload("res://assets/textures/characters/char_iris_detail.png")
 
 static var _shader: Shader = null
 static var _holo_shader: Shader = null
@@ -59,6 +61,7 @@ static func enforce_character_material_rules(smat: StandardMaterial3D, kind: Str
 	smat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	smat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	smat.vertex_color_use_as_albedo = true
 	smat.subsurf_scatter_enabled = false
 	smat.subsurf_scatter_skin_mode = false
 	smat.subsurf_scatter_transmittance_enabled = false
@@ -145,42 +148,41 @@ static var _char_fabric_tex_cache: Dictionary = {}
 static func _get_char_fabric_texture(pattern: String) -> ImageTexture:
 	if _char_fabric_tex_cache.has(pattern):
 		return _char_fabric_tex_cache[pattern] as ImageTexture
-	var sz := 64
+	var sz := 128
 	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var inv := TAU / float(sz)
 	for y in range(sz):
+		var fy := float(y)
 		for x in range(sz):
-			var v := 0.94
+			var fx := float(x)
+			var weave := sin(fx * inv * 32.0) * sin(fy * inv * 32.0)
+			var micro := 0.012 * sin(fx * inv * 48.0 + fy * inv * 16.0)
+			var v := 0.96 + weave * 0.028 + micro
 			match pattern:
 				"stripe":
-					var band := x % 8
-					v = 1.0 if band < 2 else (0.86 if (x + y) % 2 == 0 else 0.92)
+					var band := 0.5 + 0.5 * cos(fx * inv * 8.0)
+					var fine := 0.016 * sin(fx * inv * 32.0)
+					v = 0.91 + 0.08 * pow(band, 3.0) + fine + weave * 0.015
 				"plaid":
-					var vx := (x % 16) < 4
-					var hy := (y % 16) < 4
-					var vthin := (x % 16 == 8) or (y % 16 == 8)
-					if vx and hy:
-						v = 0.72
-					elif vx or hy:
-						v = 0.84
-					elif vthin:
-						v = 1.0
-					else:
-						v = 0.96 if (x + y) % 2 == 0 else 0.92
+					var bx := pow(0.5 + 0.5 * cos(fx * inv * 4.0), 4.0)
+					var by := pow(0.5 + 0.5 * cos(fy * inv * 4.0), 4.0)
+					var thin_x := pow(0.5 - 0.5 * cos(fx * inv * 4.0), 14.0)
+					var thin_y := pow(0.5 - 0.5 * cos(fy * inv * 4.0), 14.0)
+					v = 0.95 - 0.10 * bx - 0.10 * by - 0.05 * (bx * by) + 0.045 * maxf(thin_x, thin_y) + weave * 0.018
 				"denim_twill":
-					var tw := (x + y) % 4
-					var grain := float(((x * 13 + y * 31) % 7)) * 0.012
-					v = (0.98 if tw == 0 else (0.90 if tw == 1 else 0.83)) + grain
+					var diag := sin((fx + fy) * inv * 24.0)
+					var slub := 0.014 * sin(fx * inv * 7.0 + sin(fy * inv * 3.0))
+					v = 0.925 + diag * 0.042 + slub + weave * 0.010
 				"knit":
-					var kx := x % 6
-					var ky := (y + (kx if kx < 3 else 6 - kx)) % 6
-					v = 0.98 if ky < 2 else (0.89 if ky < 4 else 0.82)
+					var col_v := sin(fx * inv * 16.0)
+					var chev := sin(fy * inv * 16.0 + absf(sin(fx * inv * 8.0)) * 2.1)
+					v = 0.935 + col_v * 0.025 + chev * 0.032 + micro * 0.6
 				"pinstripe":
-					v = 1.0 if (x % 12 == 0) else (0.85 if (x + y) % 2 == 0 else 0.89)
+					var pin := pow(0.5 + 0.5 * cos(fx * inv * 8.0), 10.0)
+					v = 0.90 + 0.095 * pin + weave * 0.020
 				_: # "oxford"
-					var checker := (x % 2) ^ (y % 2)
-					var grid := 0.035 if (x % 8 == 0 or y % 8 == 0) else 0.0
-					v = (0.97 if checker == 0 else 0.89) - grid
-			v = clampf(v, 0.68, 1.0)
+					v = 0.962 + weave * 0.026 + micro * 0.8
+			v = clampf(v, 0.78, 1.0)
 			img.set_pixel(x, y, Color(v, v, v, 1.0))
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
@@ -192,7 +194,9 @@ static func _build_character_pbr_material(spec: Dictionary) -> StandardMaterial3
 	smat.albedo_color = spec.get("tint", Color.WHITE)
 	var kind: String = str(spec.get("kind", "cloth"))
 	enforce_character_material_rules(smat, kind, spec)
-	if kind == "cloth" or kind == "denim":
+	if spec.has("albedo_tex") and spec["albedo_tex"] != null:
+		smat.albedo_texture = spec["albedo_tex"] as Texture2D
+	elif kind == "cloth" or kind == "denim":
 		var pat: String = str(spec.get("pattern", "denim_twill" if kind == "denim" else "oxford"))
 		if pat != "":
 			smat.albedo_texture = _get_char_fabric_texture(pat)
@@ -426,31 +430,31 @@ static func _spec_for(key: String) -> Dictionary:
 		"orange":            return {"tint": Color("#e47820"), "rough": 0.48, "spec_val": 0.40}
 
 		# Personaggi v1.5+: StandardMaterial3D leggero (zero SSS/Heightmap/Detail, niente noise su pelle/capelli/cappelli, normal condivisa solo su tessuti, rim volume)
-		"skin":              return {"mode": "char_pbr", "kind": "skin", "tint": Color("#cca084"), "rough": 0.75, "spec_val": 0.24}
-		"skin_warm":         return {"mode": "char_pbr", "kind": "skin", "tint": Color("#c49272"), "rough": 0.75, "spec_val": 0.24}
-		"skin_cheek":        return {"mode": "char_pbr", "kind": "skin", "tint": Color("#c78b78"), "rough": 0.75, "spec_val": 0.22}
-		"skin_crevice":      return {"mode": "char_pbr", "kind": "skin", "tint": Color("#c1947c"), "rough": 0.75, "spec_val": 0.18}
-		"lip_warm":          return {"mode": "char_pbr", "kind": "skin", "tint": Color("#bf8f7a"), "rough": 0.75, "spec_val": 0.22}
-		"lip_rose":          return {"mode": "char_pbr", "kind": "skin", "tint": Color("#bd7f77"), "rough": 0.75, "spec_val": 0.24}
+		"skin":              return {"mode": "char_pbr", "kind": "skin", "tint": Color("#dfb295"), "albedo_tex": CHAR_FACE_DETAIL_TEX, "rough": 0.75, "spec_val": 0.24}
+		"skin_warm":         return {"mode": "char_pbr", "kind": "skin", "tint": Color("#d49e7b"), "albedo_tex": CHAR_FACE_DETAIL_TEX, "rough": 0.75, "spec_val": 0.24}
+		"skin_cheek":        return {"mode": "char_pbr", "kind": "skin", "tint": Color("#d89c87"), "albedo_tex": CHAR_FACE_DETAIL_TEX, "rough": 0.75, "spec_val": 0.22}
+		"skin_crevice":      return {"mode": "char_pbr", "kind": "skin", "tint": Color("#c8957a"), "rough": 0.75, "spec_val": 0.18}
+		"lip_warm":          return {"mode": "char_pbr", "kind": "skin", "tint": Color("#cf8d78"), "rough": 0.75, "spec_val": 0.22}
+		"lip_rose":          return {"mode": "char_pbr", "kind": "skin", "tint": Color("#ca7f77"), "rough": 0.75, "spec_val": 0.24}
 
-		"hair_brown":        return {"mode": "char_pbr", "kind": "hair", "tint": Color("#462a1a"), "rough": 0.75, "spec_val": 0.22}
-		"hair_chestnut":     return {"mode": "char_pbr", "kind": "hair", "tint": Color("#5d331f"), "rough": 0.75, "spec_val": 0.24}
-		"hair_blonde":       return {"mode": "char_pbr", "kind": "hair", "tint": Color("#b48742"), "rough": 0.75, "spec_val": 0.24}
-		"hair_auburn":       return {"mode": "char_pbr", "kind": "hair", "tint": Color("#7d3620"), "rough": 0.75, "spec_val": 0.24}
-		"hair_dark":         return {"mode": "char_pbr", "kind": "hair", "tint": Color("#242024"), "rough": 0.75, "spec_val": 0.20}
-		"hair_salt":         return {"mode": "char_pbr", "kind": "hair", "tint": Color("#6d727a"), "rough": 0.75, "spec_val": 0.22}
-		"eyebrow_dark":      return {"mode": "char_pbr", "kind": "hair", "tint": Color("#34241c"), "rough": 0.75, "spec_val": 0.16}
+		"hair_brown":        return {"mode": "char_pbr", "kind": "hair", "tint": Color("#4d2f1d"), "rough": 0.75, "spec_val": 0.24}
+		"hair_chestnut":     return {"mode": "char_pbr", "kind": "hair", "tint": Color("#663822"), "rough": 0.75, "spec_val": 0.24}
+		"hair_blonde":       return {"mode": "char_pbr", "kind": "hair", "tint": Color("#be8f46"), "rough": 0.75, "spec_val": 0.24}
+		"hair_auburn":       return {"mode": "char_pbr", "kind": "hair", "tint": Color("#883b22"), "rough": 0.75, "spec_val": 0.24}
+		"hair_dark":         return {"mode": "char_pbr", "kind": "hair", "tint": Color("#282328"), "rough": 0.75, "spec_val": 0.22}
+		"hair_salt":         return {"mode": "char_pbr", "kind": "hair", "tint": Color("#757a82"), "rough": 0.75, "spec_val": 0.22}
+		"eyebrow_dark":      return {"mode": "char_pbr", "kind": "hair", "tint": Color("#38261d"), "rough": 0.75, "spec_val": 0.16}
 
-		"eye_white":         return {"mode": "char_pbr", "kind": "eye", "tint": Color("#ded7cd"), "rough": 0.16, "spec_val": 0.72, "clearcoat": 0.80}
-		"iris_brown":        return {"mode": "char_pbr", "kind": "eye", "tint": Color("#4a2b17"), "rough": 0.12, "spec_val": 0.85, "clearcoat": 0.92}
-		"iris_blue":         return {"mode": "char_pbr", "kind": "eye", "tint": Color("#2c629e"), "rough": 0.12, "spec_val": 0.85, "clearcoat": 0.92}
-		"iris_green":        return {"mode": "char_pbr", "kind": "eye", "tint": Color("#2d6f49"), "rough": 0.12, "spec_val": 0.85, "clearcoat": 0.92}
+		"eye_white":         return {"mode": "char_pbr", "kind": "eye", "tint": Color("#ebe5dc"), "rough": 0.16, "spec_val": 0.72, "clearcoat": 0.82}
+		"iris_brown":        return {"mode": "char_pbr", "kind": "eye", "tint": Color("#86502a"), "albedo_tex": CHAR_IRIS_DETAIL_TEX, "rough": 0.12, "spec_val": 0.85, "clearcoat": 0.92}
+		"iris_blue":         return {"mode": "char_pbr", "kind": "eye", "tint": Color("#468fe0"), "albedo_tex": CHAR_IRIS_DETAIL_TEX, "rough": 0.12, "spec_val": 0.85, "clearcoat": 0.92}
+		"iris_green":        return {"mode": "char_pbr", "kind": "eye", "tint": Color("#46a46d"), "albedo_tex": CHAR_IRIS_DETAIL_TEX, "rough": 0.12, "spec_val": 0.85, "clearcoat": 0.92}
 		"limbal_dark":       return {"mode": "char_pbr", "kind": "eye", "tint": Color("#141216"), "rough": 0.10, "spec_val": 0.88, "clearcoat": 0.95}
 		"eye_glint":         return {"mode": "char_pbr", "kind": "eye", "tint": Color("#ffffff"), "rough": 0.05, "spec_val": 1.0, "clearcoat": 1.0}
-		"glass_frame":       return {"mode": "char_pbr", "kind": "metal", "tint": Color("#282320"), "rough": 0.34, "metal": 0.42, "spec_val": 0.62}
+		"glass_frame":       return {"mode": "char_pbr", "kind": "metal", "tint": Color("#2a2420"), "rough": 0.34, "metal": 0.42, "spec_val": 0.62}
 
-		"hat_chef":          return {"mode": "char_pbr", "kind": "hat", "tint": Color("#e8e2d8"), "rough": 0.75, "spec_val": 0.20}
-		"hat_baker":         return {"mode": "char_pbr", "kind": "hat", "tint": Color("#e3dac8"), "rough": 0.75, "spec_val": 0.20}
+		"hat_chef":          return {"mode": "char_pbr", "kind": "hat", "tint": Color("#ede7dc"), "rough": 0.75, "spec_val": 0.20}
+		"hat_baker":         return {"mode": "char_pbr", "kind": "hat", "tint": Color("#e8dfd0"), "rough": 0.75, "spec_val": 0.20}
 		"hat_hardhat":       return {"mode": "char_pbr", "kind": "plastic_gloss", "tint": Color("#f0be1c"), "rough": 0.22, "spec_val": 0.78, "clearcoat": 0.48}
 		"hat_trim":          return {"mode": "char_pbr", "kind": "leather", "tint": Color("#22262d"), "rough": 0.62, "spec_val": 0.34}
 		"hat_bezel":         return {"mode": "char_pbr", "kind": "metal", "tint": Color("#b8c2ce"), "rough": 0.26, "metal": 0.88, "spec_val": 0.80}
@@ -459,6 +463,8 @@ static func _spec_for(key: String) -> Dictionary:
 		"hoodie_teal":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "knit", "tint": Color("#2a5f6f"), "rough": 0.75, "spec_val": 0.20}
 		"vest_sage":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#3b6647"), "rough": 0.75, "spec_val": 0.22}
 		"vest_charcoal":       return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#2b313b"), "rough": 0.75, "spec_val": 0.22}
+		"vest_navy":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "pinstripe", "tint": Color("#22324a"), "rough": 0.75, "spec_val": 0.22}
+		"vest_carbon":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#232832"), "rough": 0.75, "spec_val": 0.24}
 		"shirt_ruby":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "plaid", "tint": Color("#94302e"), "rough": 0.75, "spec_val": 0.22}
 		"shirt_burgundy":      return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#822b2c"), "rough": 0.75, "spec_val": 0.22}
 		"shirt_ochre":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "plaid", "tint": Color("#ba823c"), "rough": 0.75, "spec_val": 0.22}
@@ -467,6 +473,11 @@ static func _spec_for(key: String) -> Dictionary:
 		"shirt_olive_sage":    return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#36593d"), "rough": 0.75, "spec_val": 0.20}
 		"shirt_sky":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#4d7094"), "rough": 0.75, "spec_val": 0.24}
 		"shirt_white":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#ddd8ce"), "rough": 0.75, "spec_val": 0.22}
+		"chef_coat":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#ece6da"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_coral":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#cf5f4c"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_navy":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#243b5c"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_gold":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#cc9a34"), "rough": 0.75, "spec_val": 0.22}
+		"shirt_rider_orange":  return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#df6822"), "rough": 0.75, "spec_val": 0.24}
 		"shirt_flannel_blue":  return {"mode": "char_pbr", "kind": "cloth", "pattern": "plaid", "tint": Color("#385d82"), "rough": 0.75, "spec_val": 0.22}
 		"shirt_stripe_mint":   return {"mode": "char_pbr", "kind": "cloth", "pattern": "stripe", "tint": Color("#5c988a"), "rough": 0.75, "spec_val": 0.22}
 		"sweater_terracotta":  return {"mode": "char_pbr", "kind": "cloth", "pattern": "knit", "tint": Color("#a94a36"), "rough": 0.75, "spec_val": 0.20}
@@ -476,15 +487,18 @@ static func _spec_for(key: String) -> Dictionary:
 		"apron_white":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#e0d9ce"), "rough": 0.75, "spec_val": 0.20}
 		"apron_cream":         return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#dfd5c3"), "rough": 0.75, "spec_val": 0.20}
 		"apron_red":           return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#8c2623"), "rough": 0.75, "spec_val": 0.20}
+		"apron_seven_orange":  return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#df671d"), "rough": 0.75, "spec_val": 0.22}
 		"ribbon_red":          return {"mode": "char_pbr", "kind": "cloth", "pattern": "oxford", "tint": Color("#9f302c"), "rough": 0.75, "spec_val": 0.28}
 		"denim":               return {"mode": "char_pbr", "kind": "denim", "pattern": "denim_twill", "tint": Color("#2e4460"), "rough": 0.75, "spec_val": 0.20}
 		"pants_charcoal":      return {"mode": "char_pbr", "kind": "denim", "pattern": "denim_twill", "tint": Color("#262b33"), "rough": 0.75, "spec_val": 0.20}
+		"pants_dark_grey":     return {"mode": "char_pbr", "kind": "denim", "pattern": "denim_twill", "tint": Color("#323842"), "rough": 0.75, "spec_val": 0.20}
 		"pants_chino":         return {"mode": "char_pbr", "kind": "denim", "pattern": "oxford", "tint": Color("#7a6852"), "rough": 0.75, "spec_val": 0.20}
 		"pants_khaki":         return {"mode": "char_pbr", "kind": "denim", "pattern": "denim_twill", "tint": Color("#8f8264"), "rough": 0.75, "spec_val": 0.20}
 		"pants_navy":          return {"mode": "char_pbr", "kind": "denim", "pattern": "pinstripe", "tint": Color("#202d42"), "rough": 0.75, "spec_val": 0.20}
 		"leather":             return {"mode": "char_pbr", "kind": "leather", "tint": Color("#40271b"), "rough": 0.52, "spec_val": 0.46}
 		"shoe_black":          return {"mode": "char_pbr", "kind": "leather", "tint": Color("#232428"), "rough": 0.50, "spec_val": 0.48}
 		"sneaker_white":       return {"mode": "char_pbr", "kind": "leather", "tint": Color("#d6d2c8"), "rough": 0.62, "spec_val": 0.30}
+		"shoe_sole":           return {"mode": "char_pbr", "kind": "leather", "tint": Color("#cec8bc"), "rough": 0.72, "spec_val": 0.22}
 		"belt_brass":          return {"mode": "char_pbr", "kind": "metal", "tint": Color("#cfa046"), "rough": 0.30, "metal": 0.84, "spec_val": 0.78}
 		"badge_cyan":          return {"mode": "char_pbr", "kind": "eye", "tint": Color("#2cc6e8"), "rough": 0.22, "spec_val": 0.88, "clearcoat": 0.92}
 		"gaming_black":        return {"tint": Color("#1d2026"), "rough": 0.44, "metal": 0.25, "spec_val": 0.55}

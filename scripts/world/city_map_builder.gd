@@ -1120,7 +1120,7 @@ static func _build_city_motoshop_and_scooter(sm: StyleMesh, city_root: Node3D) -
 	var m_npc := city_root.get_node_or_null("MotoDealerNPC") as Node3D
 	if m_npc:
 		VillageCharacters.build(m_npc, {
-			"archetype": "male_tech_vest", "shirt": "uniform_moto_leather", "vest": "carbon_matte",
+			"archetype": "male_tech_vest", "shirt": "uniform_moto_leather", "vest": "vest_carbon",
 			"pants": "pants_dark_grey", "hair": "hair_dark"
 		})
 
@@ -1244,7 +1244,7 @@ static func _build_city_gas_station_and_seven_eleven(sm: StyleMesh, city_root: N
 	_spawn_shop_trigger(city_root, "ShopTrigger_711", Vector3(62.2, 1.15, 16.2), "seven_eleven_citta", "TO-Seven 24h · Benzinaio & Market", Vector3(3.2, 2.0, 2.2))
 
 	_spawn_interior_npc(city_root, "SevenClerkNPC", Vector3(66.2, 0.12, 9.4), 0.0, {
-		"archetype": "female_ponytail_apron", "female": true, "shirt": "uniform_seven_green", "apron": "seven_orange", "hair": "hair_chestnut"
+		"archetype": "female_ponytail_apron", "female": true, "shirt": "uniform_seven_green", "apron": "apron_seven_orange", "hair": "hair_chestnut"
 	}, "Idle")
 	_spawn_interior_npc(city_root, "SevenCustomer_0", Vector3(63.4, 0.12, 15.2), PI * 0.35, {
 		"archetype": "male_hoodie", "shirt": "suit_navy", "pants": "denim", "hair": "hair_brown"

@@ -3327,7 +3327,7 @@ static func add_delivery_scooter(parent: Node3D) -> Node3D:
 	rider_holder.name = "RiderNPC"
 	rider_holder.position = Vector3(0.0, 0.26, -0.10)
 	add_npc_model(rider_holder, {
-		"shirt": "poster_orange", "pants": "denim", "shoes": "shoe_black",
+		"shirt": "shirt_rider_orange", "pants": "denim", "shoes": "shoe_black",
 		"skin": "skin_warm", "hat": "hardhat", "glasses": true, "seated": true
 	})
 	root.add_child(rider_holder)

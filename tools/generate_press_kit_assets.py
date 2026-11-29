@@ -172,7 +172,7 @@ def build_slide_1():
 
     # Title
     draw.text((lx + 56, ly + 155), "STARTUP SIMULATOR", font=get_font(True, 84), fill=C_WHITE)
-    draw.text((lx + 56, ly + 252), "TORINO EDITION — PROGETTO FREE-TO-PLAY", font=get_font(True, 42), fill=C_AMBER)
+    draw.text((lx + 56, ly + 252), "TORINO EDITION — 100% GRATUITO (OPEN ACCESS)", font=get_font(True, 40), fill=C_AMBER)
 
     # Core Pitch Paragraph
     p1 = (
@@ -191,8 +191,8 @@ def build_slide_1():
 
     p3 = (
         "OPEN CALL ATTIVA: Lo sviluppo è nella sua fase iniziale ma dispone già di una Vertical Slice 3D "
-        "giocabile su PC. Il gioco sarà distribuito GRATUITAMENTE: chi ne supporta lo sviluppo (tramite "
-        "grant, sponsorizzazioni o forniture come crediti Cloud/AI e hardware) viene inserito nel mondo 3D del gioco."
+        "giocabile su PC. Il gioco sarà 100% Gratuito (Freeware / Open Access): chi ne sostiene lo sviluppo "
+        "(tramite co-produzione, sponsorizzazioni formative o supporto Cloud/AI e hardware) entra nel mondo 3D."
     )
     cy = draw_wrapped_text(draw, p3, lx + 56, cy + 20, lw - 112, get_font(True, 23), C_AMBER, line_spacing=8)
 
@@ -202,8 +202,8 @@ def build_slide_1():
     bh = 210
     boxes = [
         (
-            "100% GRATUITO & FORMATIVO",
-            "Pensato per diffondere la cultura d'impresa e STEM tra studenti, università e giovani talenti senza barriere di prezzo.",
+            "100% GRATUITO · OPEN ACCESS",
+            "Freeware senza microtransazioni né pubblicità: pensato per diffondere cultura d'impresa e STEM tra studenti e atenei.",
             C_AMBER,
         ),
         (
@@ -225,14 +225,14 @@ def build_slide_1():
 
     # Footer inside left panel
     draw.text(
-        (lx + 56, ly + 1024),
-        "Progetto ideato e sviluppato da Mirko Vanzetto — Studio299 (Torino) · studio299.it/startupsimulator",
+        (lx + 56, ly + 1020),
+        "Ideato da Mirko Vanzetto (Studio299) — Dottore in Informatica · Magistrale Reti e Sistemi (UniTo)",
         font=get_font(True, 22),
         fill=C_WHITE,
     )
     draw.text(
-        (lx + 56, ly + 1064),
-        "Dossier per Istituzioni, Fondazioni, Università, Incubatori, Cloud/Tech Provider e Aziende Sponsor",
+        (lx + 56, ly + 1058),
+        "Esperienza di didattica nelle scuole (Progetto Diderot) · Dossier per Istituzioni, Atenei e Aziende",
         font=get_font(False, 21),
         fill=C_AMBER,
     )
@@ -470,7 +470,7 @@ def build_slide_4():
 def build_slide_5():
     canvas = make_slide_base()
     draw = ImageDraw.Draw(canvas)
-    draw_slide_header(canvas, draw, "04 · STATO ATTUALE DELLO SVILUPPO, VISIONE FREE-TO-PLAY & ROADMAP", 5, 6)
+    draw_slide_header(canvas, draw, "04 · STATO ATTUALE DELLO SVILUPPO, ACCESSO 100% GRATUITO & ROADMAP", 5, 6)
 
     draw.text(
         (100, 152),
@@ -498,12 +498,12 @@ def build_slide_5():
         ),
         (
             "02 · PERCHÉ È GRATUITO",
-            "Cultura Startup & STEM",
+            "100% Gratuito (Open Access)",
             [
-                "Il gioco sarà rilasciato GRATUITAMENTE (Free-to-Play) per massimizzare la diffusione tra giovani e studenti.",
-                "L'obiettivo è smuovere la voglia di fare, demistificare la creazione d'impresa e avvicinare alle materie STEM.",
-                "Uno strumento utilizzabile anche da scuole, atenei, fondazioni e incubatori nei percorsi di orientamento.",
-                "Zero paywall o microtransazioni predatori per gli studenti.",
+                "Il gioco sarà 100% Gratuito (Freeware / Open Access) per massimizzare la diffusione tra giovani e studenti.",
+                "Zero microtransazioni, zero paywall e zero pubblicità invasiva: uno strumento educativo puro.",
+                "Utilizzabile liberamente da scuole, atenei, fondazioni e incubatori nei percorsi di orientamento.",
+                "L'obiettivo è smuovere la voglia di fare e avvicinare alle materie STEM.",
             ],
             C_CYAN,
         ),
@@ -511,21 +511,21 @@ def build_slide_5():
             "03 · COSA SERVE ORA",
             "Supporto Produzione",
             [
-                "Lo sviluppo è all'inizio: per espandere i contenuti, rifinire il comparto artistico/sonoro e distribuire il titolo serve supporto.",
-                "Ricerchiamo Grant culturali/formativi e Sponsorizzazioni da Enti, Fondazioni e Aziende.",
-                "Ricerchiamo Forniture Tecniche e Crediti (es. Crediti Cloud/AI, server, hardware di sviluppo e test).",
-                "Validazione e co-progettazione con gli attori dell'ecosistema.",
+                "Lo sviluppo è all'inizio: per espandere i contenuti, rifinire il comparto artistico/sonoro e completare l'opera serve supporto.",
+                "Ricerchiamo Contributi di co-produzione e Sponsorizzazioni culturali/formative da Enti e Aziende.",
+                "Ricerchiamo Partnership Tecnologiche (es. Crediti Cloud/AI, server, licenze, hardware di sviluppo).",
+                "Co-progettazione didattica con gli attori dell'ecosistema.",
             ],
             C_EMERALD,
         ),
         (
-            "04 · IL RITORNO PARTNER",
-            "Presenza nel Gioco 3D",
+            "04 · CHI C'È DIETRO",
+            "Competenze & Didattica",
             [
-                "Chi supporta il progetto in questa fase iniziale entra stabilmente dentro il mondo 3D di Startup Simulator.",
-                "Non un banner invasivo, ma un'integrazione autentica: il giocatore visita la tua sede o usa la tua tecnologia.",
-                "Visibilità duratura su un pubblico altamente profilato (studenti tech, sviluppatori, giovani innovatori).",
-                "Build personalizzabile per fiere, Open Day ed eventi del Partner.",
+                "Ideato da Mirko Vanzetto (Fondatore Studio299): Dottore in Informatica e laureando Magistrale in Reti e Sistemi Informatici a UniTo.",
+                "Esperienza reale sul campo nella didattica e divulgazione tecnologica nelle scuole (tra cui il Progetto Diderot).",
+                "Un progetto che unisce ingegneria del software, formazione e conoscenza diretta del territorio torinese.",
+                "Build personalizzabile per Open Day, scuole ed eventi del Partner.",
             ],
             C_AMBER,
         ),
@@ -541,7 +541,7 @@ def build_slide_5():
         draw.rectangle((cx, cy, cx + cw, cy + 72), fill=col)
         draw.text((cx + 26, cy + 22), header_tag, font=get_font(True, 22), fill=(10, 14, 24, 255))
 
-        draw.text((cx + 28, cy + 102), title, font=get_font(True, 33), fill=C_WHITE)
+        draw.text((cx + 28, cy + 102), title, font=get_font(True, 31), fill=C_WHITE)
 
         by = cy + 172
         for b in bullets:
@@ -569,21 +569,21 @@ def build_slide_6():
     )
     draw.text(
         (100, 220),
-        "In cambio di fondi di sponsorizzazione, grant formativi o forniture tecniche (crediti Cloud/AI, hardware), offriamo 3 livelli di integrazione 3D:",
-        font=get_font(False, 25),
+        "In cambio di contributi di co-produzione, sponsorizzazioni formative o supporto tecnologico (crediti Cloud/AI, hardware), offriamo:",
+        font=get_font(False, 24),
         fill=C_TEXT,
     )
 
     tiers = [
         (
-            "1. ISTITUZIONI, FONDAZIONI, UNIVERSITÀ & INCUBATORI (Grant & Orientamento)",
+            "1. ISTITUZIONI, FONDAZIONI, UNIVERSITÀ & INCUBATORI (Co-Produzione & Orientamento)",
             "Dedicato a Fondazioni, Atenei (UniTo, PoliTo), Incubatori (OGR, I3P, 2i3T) ed Enti pubblici: inserimento di un intero "
-            "Padiglione, Campus o Hub 3D visitabile in prima persona, percorsi di ricerca e bandi intitolati all'Ente, più una "
+            "Padiglione, Campus o Hub 3D visitabile in prima persona, percorsi di ricerca e sfide intitolate all'Ente, più una "
             "versione dimostrativa personalizzata utilizzabile durante Open Day, Saloni dell'Orientamento, scuole ed eventi.",
             C_CYAN,
         ),
         (
-            "2. TECH PROVIDER, CLOUD/AI & CORPORATE B2B (Crediti Tecnologici o Sponsor)",
+            "2. TECH PROVIDER, CLOUD/AI & CORPORATE B2B (Crediti Tecnologici o Sponsorizzazione)",
             "Ideale per Big Tech (in cambio di crediti Cloud/AI o hardware), Software House, Banche, FinTech, Consulenza e Industria "
             "(Aerospazio, Robotica, Mobilità, Energia): la tua azienda diventa Partner Tecnologico o Committente Enterprise su TO-OS "
             "con sfide basate sui tuoi casi d'uso reali e un Grattacielo/Ufficio R&D brandizzato nel Distretto Direzionale.",
@@ -619,21 +619,21 @@ def build_slide_6():
     draw.rectangle((100, cy, W - 100, cy + ch), fill=C_CARD_ALT, outline=C_AMBER, width=3)
     paste_logo(canvas, 140, cy + 48, 88)
     draw.text(
-        (255, cy + 36),
-        "CONTATTI DIRETTI — STUDIO299 (MIRKO VANZETTO)",
-        font=get_font(True, 32),
+        (255, cy + 32),
+        "MIRKO VANZETTO — STUDIO299 (Dott. in Informatica · Magistrale Reti e Sistemi UniTo)",
+        font=get_font(True, 28),
         fill=C_AMBER,
     )
     draw.text(
-        (255, cy + 84),
+        (255, cy + 78),
         "Web & Demo Preview: https://studio299.it/startupsimulator   |   Email: info@studio299.it",
-        font=get_font(True, 26),
+        font=get_font(True, 25),
         fill=C_WHITE,
     )
     draw.text(
-        (255, cy + 128),
-        "Disponibile per Call conoscitive, Demo Live della build 3D e definizione di Partnership su misura (Fondi, Grant o Crediti Tech).",
-        font=get_font(False, 23),
+        (255, cy + 124),
+        "Esperienza di didattica nelle scuole (Progetto Diderot) · Disponibile per Demo Live e Partnership su misura.",
+        font=get_font(False, 22),
         fill=C_TEXT,
     )
 
@@ -821,11 +821,11 @@ def generate_html():
           <span class="text-amber-400">Avvicinare al mondo startup e smuovere la voglia di fare.</span>
         </h1>
         <p class="text-lg sm:text-xl text-slate-200 leading-relaxed mb-6 max-w-2xl">
-          Un simulatore gestionale 3D in prima persona ambientato a Torino — pensato per essere distribuito <strong>gratuitamente (Free-to-Play)</strong> a studenti, giovani talenti e appassionati. Partendo dai primi progetti tecnici con risorse minime, affronti sfide reali di sviluppo, ricerca universitaria e incubazione fino a costruire un intero ecosistema startup.
+          Un simulatore gestionale 3D in prima persona ambientato a Torino — pensato per essere distribuito <strong>100% Gratuito (Freeware / Open Access, senza microtransazioni né pubblicità)</strong> a studenti, giovani talenti e appassionati. Partendo dai primi progetti tecnici con risorse minime, affronti sfide reali di sviluppo, ricerca universitaria e incubazione fino a costruire un intero ecosistema startup.
         </p>
         <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200 mb-8 max-w-2xl leading-relaxed">
           <strong class="text-amber-400 uppercase tracking-wide text-xs block mb-1">Stato Attuale &amp; Open Call di Supporto:</strong>
-          Lo sviluppo è nella sua <strong>fase iniziale</strong>, con una <strong>Vertical Slice 3D già viva e giocabile su PC</strong>. Per sostenere la produzione completa e mantenere il gioco gratuito, <strong>inseriamo direttamente dentro il mondo 3D del gioco</strong> le Istituzioni, le Università, le Fondazioni e le Aziende Tech che ci supportano con fondi, grant o forniture tecniche (come crediti Cloud/AI e hardware).
+          Lo sviluppo è nella sua <strong>fase iniziale (demo 3D giocabile su PC)</strong>. Per sostenere i tempi di produzione e mantenere il gioco gratuito, <strong>inseriamo direttamente dentro il mondo 3D del gioco</strong> le Istituzioni, le Università, le Fondazioni e le Aziende Tech che collaborano tramite contributi di co-produzione, sponsorizzazioni formative o supporto tecnologico (crediti Cloud/AI, hardware).
         </div>
         <div class="flex flex-wrap items-center gap-4">
           <a href="#opencall" class="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-amber-500/20">
@@ -840,8 +840,8 @@ def generate_html():
       <!-- Key Metrics Bar -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-14">
         <div class="glass-panel rounded-xl p-5">
-          <div class="text-2xl sm:text-3xl font-display font-bold text-amber-400">Free-to-Play</div>
-          <div class="text-xs sm:text-sm text-slate-400 mt-1">Accesso gratuito per studenti, scuole, atenei e aspiranti founder</div>
+          <div class="text-2xl sm:text-3xl font-display font-bold text-amber-400">100% Gratuito</div>
+          <div class="text-xs sm:text-sm text-slate-400 mt-1">Freeware / Open Access per studenti, scuole, atenei e aspiranti founder</div>
         </div>
         <div class="glass-panel rounded-xl p-5">
           <div class="text-2xl sm:text-3xl font-display font-bold text-white">Giorno &amp; Notte</div>
@@ -853,7 +853,7 @@ def generate_html():
         </div>
         <div class="glass-panel rounded-xl p-5">
           <div class="text-2xl sm:text-3xl font-display font-bold text-emerald-400">In-Game Partner</div>
-          <div class="text-xs sm:text-sm text-slate-400 mt-1">Edifici 3D, Hub di ricerca e sfide tecnologiche dedicate agli sponsor</div>
+          <div class="text-xs sm:text-sm text-slate-400 mt-1">Edifici 3D, Hub di ricerca e sfide tecnologiche dedicate ai Partner</div>
         </div>
       </div>
     </div>
@@ -1004,12 +1004,12 @@ def generate_html():
         <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between border-t-4 border-t-sky-500">
           <div>
             <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">
-              <span>02 · Modello Accessibile</span>
-              <span class="px-2 py-0.5 rounded bg-sky-500/20">Free-to-Play</span>
+              <span>02 · Accesso Aperto</span>
+              <span class="px-2 py-0.5 rounded bg-sky-500/20">Open Access</span>
             </div>
-            <h3 class="text-xl font-bold text-white mb-2">Perché il Gioco sarà Gratuito</h3>
+            <h3 class="text-xl font-bold text-white mb-2">100% Gratuito (Freeware)</h3>
             <p class="text-xs text-slate-300 leading-relaxed mb-4">
-              Vogliamo che chiunque — dallo studente delle superiori all'universitario, fino a chi vuole avvicinarsi al mondo tech — possa scaricarlo gratis e scoprire cosa significa costruire e far crescere un'impresa.
+              Zero microtransazioni, zero paywall e zero pubblicità: vogliamo che chiunque — dallo studente delle superiori all'universitario — possa scaricarlo gratis e scoprire cosa significa costruire un'impresa.
             </p>
           </div>
           <div class="border-t border-slate-800 pt-4 mt-2 text-xs text-slate-400">
@@ -1024,31 +1024,31 @@ def generate_html():
               <span>03 · Cosa Cerchiamo Ora</span>
               <span class="px-2 py-0.5 rounded bg-emerald-500/20">Open Call</span>
             </div>
-            <h3 class="text-xl font-bold text-white mb-2">Fondi, Grant &amp; Crediti Tecnologici</h3>
+            <h3 class="text-xl font-bold text-white mb-2">Co-Produzione, Sponsor &amp; Crediti Tech</h3>
             <p class="text-xs text-slate-300 leading-relaxed mb-4">
-              Essendo nella fase iniziale di sviluppo, cerchiamo supporto concreto per finanziare ed espandere la produzione: <strong>grant culturali/formativi, sponsorizzazioni corporate o forniture tecniche (crediti Cloud/AI, server, hardware)</strong>.
+              Essendo nella fase iniziale di sviluppo, cerchiamo supporto concreto per finanziare ed espandere la produzione: <strong>contributi di co-produzione, sponsorizzazioni formative/culturali o supporto tecnologico (crediti Cloud/AI, server, hardware)</strong>.
             </p>
           </div>
           <div class="border-t border-slate-800 pt-4 mt-2 text-xs text-slate-400">
             <strong class="text-slate-200 block mb-1">Flessibilità:</strong>
-            Collaborazioni sia tramite budget economico sia tramite forniture/crediti.
+            Collaborazioni sia tramite budget di sponsorizzazione sia tramite forniture/crediti.
           </div>
         </div>
 
         <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between border-t-4 border-t-amber-300">
           <div>
             <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-amber-300 mb-3">
-              <span>04 · Cosa Offriamo</span>
-              <span class="px-2 py-0.5 rounded bg-amber-300/20">In-Game 3D</span>
+              <span>04 · Chi c'è dietro</span>
+              <span class="px-2 py-0.5 rounded bg-amber-300/20">UniTo &amp; Didattica</span>
             </div>
-            <h3 class="text-xl font-bold text-white mb-2">Il Partner dentro il Mondo di Gioco</h3>
+            <h3 class="text-xl font-bold text-white mb-2">Competenze Informatiche &amp; Scuole</h3>
             <p class="text-xs text-slate-300 leading-relaxed mb-4">
-              Chi sostiene il progetto entra a far parte dell'ecosistema 3D del gioco: il giocatore visita il tuo Hub o Campus, utilizza la tua tecnologia nell'albero R&amp;D o sviluppa progetti commissionati dalla tua realtà.
+              Ideato da <strong>Mirko Vanzetto (Studio299)</strong>, Dottore in Informatica e laureando Magistrale in <em>Reti e Sistemi Informatici</em> all'<strong>Università di Torino (UniTo)</strong>, con esperienza diretta di didattica nelle scuole (tra cui il <em>Progetto Diderot</em>).
             </p>
           </div>
           <div class="border-t border-slate-800 pt-4 mt-2 text-xs text-slate-400">
             <strong class="text-slate-200 block mb-1">Valore:</strong>
-            Storytelling interattivo, Employer Branding ed eventi/Open Day.
+            Rigore tecnico, esperienza educativa reale ed eventi/Open Day.
           </div>
         </div>
       </div>
@@ -1085,7 +1085,7 @@ def generate_html():
             </ul>
           </div>
           <a href="#contatti" class="block text-center py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition">
-            Proponi Partnership Istituzionale / Grant
+            Proponi Co-Produzione / Partnership Istituzionale
           </a>
         </div>
 
@@ -1137,15 +1137,15 @@ def generate_html():
       <div class="glass-panel rounded-3xl p-8 sm:p-12 border border-amber-500/30">
         <div class="grid md:grid-cols-12 gap-8 items-center">
           <div class="md:col-span-7">
-            <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-2">Contatta Direttamente Studio299</div>
+            <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-2">Chi c'è dietro &amp; Contatti Diretti</div>
             <h2 class="text-3xl font-bold text-white mb-3">Costruiamo insieme l'ecosistema di Startup Simulator</h2>
             <p class="text-slate-300 text-sm leading-relaxed mb-6">
-              Siamo aperti a dialogare con <strong>Istituzioni, Fondazioni, Università, Incubatori, Cloud/Tech Provider e Aziende</strong> per definire inserimenti su misura nel gioco in cambio di supporto allo sviluppo (sponsorizzazioni, grant o crediti tecnologici).
+              Il progetto è ideato e sviluppato da <strong>Mirko Vanzetto (Fondatore Studio299)</strong>, Dottore in Informatica e laureando Magistrale in <em>Reti e Sistemi Informatici</em> presso l'<strong>Università degli Studi di Torino (UniTo)</strong>, con esperienza diretta di didattica e divulgazione tecnologica nelle scuole (tra cui il <em>Progetto Diderot</em>). Siamo aperti a dialogare con <strong>Istituzioni, Fondazioni, Università, Incubatori, Cloud/Tech Provider e Aziende</strong> per definire inserimenti su misura nel gioco.
             </p>
             <div class="space-y-2 text-sm text-slate-200">
-              <div><strong>Ideatore &amp; Sviluppatore:</strong> Mirko Vanzetto — Studio299 (Torino)</div>
+              <div><strong>Autore &amp; Sviluppatore:</strong> Mirko Vanzetto — Studio299 (Torino)</div>
               <div><strong>Email Diretta:</strong> <a href="mailto:info@studio299.it" class="text-amber-400 hover:underline">info@studio299.it</a></div>
-              <div><strong>Stato Progetto:</strong> Fase Iniziale con Vertical Slice 3D Giocabile su PC (Windows / Linux)</div>
+              <div><strong>Stato Progetto:</strong> Demo Iniziale (Vertical Slice 3D) Giocabile su PC · 100% Gratuito (Open Access)</div>
             </div>
           </div>
           <div class="md:col-span-5 bg-slate-950/90 rounded-2xl p-6 border border-slate-800">

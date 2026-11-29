@@ -5,11 +5,17 @@ modeled directly on the visual style of the EIT Higher Education Initiative
 "Call for Proposals" brochure (deep royal-blue gradients, dotted particle waves,
 sweeping circular double-ring photo masks, warm golden-yellow domes/orbs,
 and clean institutional typography) for Startup Simulator: Torino Edition (Studio299).
+
+Includes:
+- "100% Gratuito (Freeware / Open Access)" terminology (no "Free-to-Play")
+- "Contributi di sviluppo / co-produzione, sponsorizzazioni culturali/formative e supporto tecnologico" (no "Grant" on social open call)
+- Dedicated "Chi c'è dietro il progetto" section highlighting Mirko Vanzetto's academic background at UniTo (Dottore in Informatica / Magistrale in Reti e Sistemi) and real school teaching experience (Progetto Diderot)
+- Visible-bounding-box circular photo framing so Slide 5, 6, and 7 showcase full panoramic views inside every circular window.
 """
 import os
 import math
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
 REPO_DIR = "/home/antigravity/MirkoVanzetto/startup-simulator"
 PRESS_DIR = os.path.join(REPO_DIR, "press_kit")
@@ -91,9 +97,8 @@ def draw_particle_wave(canvas, seed=42, color=(72, 148, 238), alpha_max=78, y_ce
     rng = np.random.default_rng(seed)
     overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
-    for i in range(850):
+    for _ in range(850):
         px = rng.uniform(0, W)
-        # Wave trajectory
         wave_y = H * y_center + math.sin(px / 220.0 + seed) * 190.0 + math.cos(px / 110.0) * 65.0
         py = wave_y + rng.normal(0, 115)
         if 0 <= py < H:
@@ -103,10 +108,20 @@ def draw_particle_wave(canvas, seed=42, color=(72, 148, 238), alpha_max=78, y_ce
     canvas.alpha_composite(overlay)
 
 
-def paste_circular_masked_image(canvas, img_rgba, cx, cy, radius, ring_width=24, ring_color=(255, 255, 255, 65)):
+def paste_circular_window_shot(
+    canvas,
+    shot_filename,
+    cx,
+    cy,
+    radius,
+    ring_width=26,
+    ring_color=(255, 255, 255, 62),
+    align_x=0.5,
+    align_y=0.5,
+):
     """
-    Pastes `img_rgba` (sized to WxH) inside a large circle centered at (cx, cy) with
-    a soft outer translucent ring border, matching the EIT brochure style.
+    Frames the screenshot directly into the VISIBLE intersection of the circle with the page [0..W, 0..H]
+    so the subject of the screenshot is always centered inside the visible arc (never cropping onto empty floor).
     """
     if ring_width > 0:
         ring_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -115,10 +130,24 @@ def paste_circular_masked_image(canvas, img_rgba, cx, cy, radius, ring_width=24,
         rd.ellipse((cx - r_out, cy - r_out, cx + r_out, cy + r_out), fill=ring_color)
         canvas.alpha_composite(ring_layer)
 
+    # Compute visible bounding box of the circle on the page
+    vx0 = max(0, int(cx - radius))
+    vy0 = max(0, int(cy - radius))
+    vx1 = min(W, int(cx + radius))
+    vy1 = min(H, int(cy + radius))
+    vw = max(1, vx1 - vx0)
+    vh = max(1, vy1 - vy0)
+
+    shot_path = os.path.join(SHOTS_DIR, shot_filename)
+    cropped_shot = load_img_cover(shot_path, vw, vh, align_x=align_x, align_y=align_y)
+
+    full_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    full_layer.paste(cropped_shot, (vx0, vy0))
+
     mask = Image.new("L", (W, H), 0)
     md = ImageDraw.Draw(mask)
     md.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill=255)
-    canvas.paste(img_rgba, (0, 0), mask)
+    canvas.paste(full_layer, (0, 0), mask)
 
 
 def paste_yellow_orb(canvas, cx, cy, radius, ring_width=22):
@@ -145,7 +174,6 @@ def paste_top_bar(canvas, dark_text=False):
 
     d.text((76, 52), "Startup Simulator · Torino Edition", font=get_font(True, 26), fill=col_txt)
 
-    # Right side: Studio299 logo + institutional tag
     if os.path.exists(LOGO_PATH):
         sz = 54
         logo = Image.open(LOGO_PATH).convert("RGBA").resize((sz, sz), Image.Resampling.LANCZOS)
@@ -184,10 +212,6 @@ def draw_wrapped(draw, text, x, y, max_w, font, fill, line_spacing=10):
 
 
 def draw_rich_paragraph(draw, segments, x, y, max_w, size=27, line_spacing=11, default_color=C_WHITE):
-    """
-    Draws a paragraph where segments is a list of (text, is_bold, color_or_None).
-    Wraps word-by-word across bold and regular fonts cleanly.
-    """
     f_reg = get_font(False, size)
     f_bld = get_font(True, size)
     tokens = []
@@ -229,21 +253,18 @@ def draw_rich_paragraph(draw, segments, x, y, max_w, size=27, line_spacing=11, d
     return cy
 
 
-def draw_bullet_item(draw, segments, x, y, max_w, bullet_col=C_WHITE, text_col=C_WHITE, size=26):
-    # Square bullet matching EIT style
-    sq_y = y + 11
+def draw_bullet_item(draw, segments, x, y, max_w, bullet_col=C_WHITE, text_col=C_WHITE, size=26, line_spacing=10):
+    sq_y = y + 10
     draw.rectangle((x, sq_y, x + 9, sq_y + 9), fill=bullet_col)
-    return draw_rich_paragraph(draw, segments, x + 28, y, max_w - 28, size=size, line_spacing=10, default_color=text_col)
+    return draw_rich_paragraph(draw, segments, x + 26, y, max_w - 26, size=size, line_spacing=line_spacing, default_color=text_col)
 
 
 # ==============================================================================
 # PAGE 1: COVER — "Open Call Partner & Istituzioni 2026"
 # ==============================================================================
 def build_page_1():
-    # Full-bleed atmospheric 3D city screenshot with deep navy gradient fade on left & bottom
     bg = load_img_cover(os.path.join(SHOTS_DIR, "01_citta_direzionale_day_clean.png"), W, H, align_x=0.5, align_y=0.35)
 
-    # Smooth directional navy gradient: clear top-right showcase, deep navy bottom-left behind headline
     y = np.linspace(0, 1, H)[:, None]
     x = np.linspace(0, 1, W)[None, :]
     bottom_fade = np.clip((y - 0.25) / 0.75, 0.0, 1.0) ** 1.15
@@ -260,7 +281,6 @@ def build_page_1():
     paste_top_bar(canvas, dark_text=False)
     d = ImageDraw.Draw(canvas)
 
-    # Subtitle above giant headline
     f_pre = get_font(True, 44)
     y_pre = 690
     w1 = "Un progetto "
@@ -274,48 +294,41 @@ def build_page_1():
 
     d.text((96, y_pre + 58), "i giovani a creare impresa:", font=f_pre, fill=C_WHITE)
 
-    # Giant Title
     f_huge = get_font(True, 124)
     d.text((92, 835), "Open Call", font=f_huge, fill=C_WHITE)
     d.text((92, 975), "Partner", font=f_huge, fill=C_WHITE)
     d.text((92, 1115), "2026", font=f_huge, fill=C_YELLOW)
 
-    # Bottom institutional descriptor
     d.text(
-        (98, 1295),
-        "Ricerca di Istituzioni, Fondazioni, Università e Aziende per lo sviluppo del gioco 3D gratuito.",
-        font=get_font(False, 24),
+        (96, 1295),
+        "Ricerca di Istituzioni, Università, Fondazioni e Aziende · Progetto 100% Gratuito (Open Access).",
+        font=get_font(False, 23),
         fill=C_TEXT_LIGHT,
     )
     return canvas.convert("RGB")
 
 
 # ==============================================================================
-# PAGE 2: "Il Progetto Startup Simulator Torino Edition" (Matches EIT Page 2)
+# PAGE 2: "Il Progetto Startup Simulator Torino Edition"
 # ==============================================================================
 def build_page_2():
     canvas = make_blue_gradient_bg(W, H, c_top=(4, 38, 98), c_bot=(9, 82, 178))
     draw_particle_wave(canvas, seed=12, y_center=0.38)
-
-    # Right edge sweeping golden-yellow arc with translucent border (exact EIT Page 2 motif)
     paste_yellow_orb(canvas, cx=W + 390, cy=280, radius=510, ring_width=28)
 
     paste_top_bar(canvas, dark_text=False)
     d = ImageDraw.Draw(canvas)
 
-    # Giant 4-line Title (1st line Regular White, next 3 lines Bold Yellow)
     d.text((96, 165), "Il progetto", font=get_font(False, 86), fill=C_WHITE)
     d.text((96, 270), "Startup", font=get_font(True, 88), fill=C_YELLOW)
     d.text((96, 372), "Simulator", font=get_font(True, 88), fill=C_YELLOW)
     d.text((96, 474), "Torino Edition", font=get_font(True, 88), fill=C_YELLOW)
 
-    # Two-Column Editorial Text (matching EIT Page 2 layout)
     col_w = 470
     lx = 96
     rx = 626
     ty = 640
 
-    # Left Column
     cy_l = draw_rich_paragraph(
         d,
         [
@@ -337,7 +350,7 @@ def build_page_2():
         d,
         [
             (
-                "Il gioco sarà distribuito gratuitamente (Free-to-Play). Partendo dai primi progetti tecnici con risorse minime, il giocatore affronta sfide reali di sviluppo, ricerca universitaria e incubazione fino a creare un ecosistema d'impresa completo.",
+                "Il gioco sarà 100% Gratuito (Freeware / Open Access, senza microtransazioni o pubblicità). Partendo dai primi progetti tecnici con risorse minime, il giocatore affronta sfide reali di sviluppo, ricerca universitaria e incubazione fino a creare un ecosistema d'impresa.",
                 False,
                 C_TEXT_LIGHT,
             ),
@@ -349,7 +362,6 @@ def build_page_2():
         line_spacing=12,
     )
 
-    # Right Column
     cy_r = draw_rich_paragraph(
         d,
         [
@@ -372,7 +384,7 @@ def build_page_2():
         [
             ("L'obiettivo:", True, C_WHITE),
             (
-                "Unire le forze con Istituzioni, Fondazioni, Università e Aziende che vogliono ispirare i giovani, inserendo la propria realtà direttamente dentro il mondo 3D del gioco.",
+                "Co-produrre lo sviluppo insieme a Istituzioni, Università, Fondazioni e Aziende che vogliono ispirare i giovani, inserendo la propria realtà direttamente dentro il mondo 3D del gioco.",
                 False,
                 C_TEXT_LIGHT,
             ),
@@ -392,21 +404,17 @@ def build_page_2():
 # ==============================================================================
 def build_page_3():
     canvas = Image.new("RGBA", (W, H), (15, 25, 45, 255))
-    # Frame the full Piazza / Mole / Fountain panorama cleanly in the bottom 820px (y=680..1500)
     bot_shot = load_img_cover(os.path.join(SHOTS_DIR, "04_piazza_torino_day_clean.png"), W, 860, align_x=0.5, align_y=0.42)
     canvas.paste(bot_shot, (0, 640))
 
-    # Sweeping Golden-Yellow Dome on the top 62% of the slide (matching EIT Page 3!)
     paste_yellow_orb(canvas, cx=W // 2, cy=-210, radius=1140, ring_width=32)
 
     paste_top_bar(canvas, dark_text=True)
     d = ImageDraw.Draw(canvas)
 
-    # Title inside Golden Dome (Deep Navy #062052)
     d.text((96, 140), "Open Call", font=get_font(False, 82), fill=C_NAVY_DARK)
     d.text((96, 236), "Collaborazioni 2026", font=get_font(True, 80), fill=C_NAVY_DARK)
 
-    # Left Column inside Golden Dome
     lx = 96
     rx = 590
     ty = 372
@@ -414,7 +422,7 @@ def build_page_3():
         d,
         [
             (
-                "La Open Call 2026 invita Istituzioni, Fondazioni, Università, Incubatori e Aziende Tech a co-produrre e sostenere lo sviluppo di Startup Simulator.",
+                "La Open Call 2026 invita Istituzioni, Università, Fondazioni, Incubatori e Aziende Tech a co-produrre e sostenere lo sviluppo di Startup Simulator.",
                 False,
                 C_NAVY_TEXT,
             ),
@@ -426,7 +434,6 @@ def build_page_3():
         line_spacing=12,
     )
 
-    # Right Column inside Golden Dome ("Dettagli della Call:")
     d.text((rx, ty), "Dettagli della Call:", font=get_font(True, 28), fill=C_NAVY_DARK)
     by = ty + 46
     by = draw_bullet_item(
@@ -447,7 +454,11 @@ def build_page_3():
         d,
         [
             ("Cosa cerchiamo:", True, C_NAVY_DARK),
-            ("Grant istituzionali/formativi, fondi di sponsorizzazione o crediti Cloud/AI e hardware", False, C_NAVY_TEXT),
+            (
+                "Contributi di sviluppo/co-produzione, sponsorizzazioni culturali e formative o supporto tecnologico (crediti Cloud/AI, hardware)",
+                False,
+                C_NAVY_TEXT,
+            ),
         ],
         rx + 12,
         by,
@@ -479,17 +490,15 @@ def build_page_3():
 
 
 # ==============================================================================
-# PAGE 4: "Obiettivi del Progetto" (Top Image + Left Yellow Arc + Bottom Blue)
+# PAGE 4: "Obiettivi della Call" (Top Image + Left Yellow Arc + Bottom Blue)
 # ==============================================================================
 def build_page_4():
     canvas = make_blue_gradient_bg(W, H, c_top=(5, 45, 112), c_bot=(10, 92, 188))
     draw_particle_wave(canvas, seed=77, y_center=0.72)
 
-    # Top half: 3D OGR Tech Hub / R&D Nave (Y = 0 .. 740)
     top_shot = load_img_cover(os.path.join(SHOTS_DIR, "03_ogr_tech_hub_clean.png"), W, 740, align_x=0.5, align_y=0.45)
     canvas.paste(top_shot, (0, 0))
 
-    # Left-side golden-yellow arc overlapping the top photo (exact EIT Page 4 motif!)
     y_arc = make_yellow_gradient_img(W, 740)
     mask_l = Image.new("L", (W, 740), 0)
     ImageDraw.Draw(mask_l).ellipse((-520, -140, 165, 680), fill=255)
@@ -498,24 +507,22 @@ def build_page_4():
     canvas.alpha_composite(ring_l, (0, 0))
     canvas.paste(y_arc, (0, 0), mask_l)
 
-    # Bottom-right golden orb (exact EIT Page 4 motif!)
     paste_yellow_orb(canvas, cx=W - 55, cy=H + 65, radius=240, ring_width=18)
 
     d = ImageDraw.Draw(canvas)
-    d.text((96, 815), "Obiettivi della Call", font=get_font(True, 82), fill=C_WHITE)
+    d.text((96, 785), "Obiettivi della Call", font=get_font(True, 82), fill=C_WHITE)
 
     lx = 96
     rx = 630
     col_w = 475
-    ty = 955
+    ty = 912
 
-    # Left Column
     cy_l = draw_rich_paragraph(
         d,
         [
             ("Ispirare i giovani:", True, C_YELLOW),
             (
-                "Stimolare lo spirito d'iniziativa, il problem-solving e le competenze STEM tra studenti e aspiranti founder attraverso un'esperienza pratica e gratuita.",
+                "Stimolare lo spirito d'iniziativa, il problem-solving e le competenze STEM tra studenti e aspiranti founder attraverso un'esperienza pratica e 100% gratuita (Open Access).",
                 False,
                 C_WHITE,
             ),
@@ -538,13 +545,12 @@ def build_page_4():
             ),
         ],
         lx,
-        cy_l + 32,
+        cy_l + 28,
         col_w,
         size=26,
         line_spacing=11,
     )
 
-    # Right Column
     draw_rich_paragraph(
         d,
         [
@@ -566,17 +572,25 @@ def build_page_4():
 
 
 # ==============================================================================
-# PAGE 5: "Chi Può Partecipare & Come Entri nel Gioco" (Matches EIT Page 5)
+# PAGE 5: "Chi Può Partecipare & Come Entri nel Gioco"
 # ==============================================================================
 def build_page_5():
     canvas = make_blue_gradient_bg(W, H, c_top=(4, 30, 78), c_bot=(9, 76, 165))
     draw_particle_wave(canvas, seed=105, y_center=0.82)
 
-    # Large vertical circular window on the right showing the Panoramic Office
-    right_img = load_img_cover(os.path.join(SHOTS_DIR, "07_ufficio_panoramico_clean.png"), W, H, align_x=0.62, align_y=0.5)
-    paste_circular_masked_image(canvas, right_img, cx=1395, cy=560, radius=760, ring_width=34, ring_color=(255, 255, 255, 58))
+    # Large vertical circular window on the right showing the Panoramic Executive Office centered in the window
+    paste_circular_window_shot(
+        canvas,
+        "07_ufficio_panoramico_clean.png",
+        cx=1395,
+        cy=560,
+        radius=760,
+        ring_width=34,
+        ring_color=(255, 255, 255, 58),
+        align_x=0.52,
+        align_y=0.5,
+    )
 
-    # Bottom-left small yellow accent arc (exact EIT Page 5 motif)
     paste_yellow_orb(canvas, cx=-70, cy=H + 40, radius=190, ring_width=16)
 
     d = ImageDraw.Draw(canvas)
@@ -589,7 +603,7 @@ def build_page_5():
         [
             ("Realtà a cui ci rivolgiamo:", True, C_YELLOW),
             (
-                "Fondazioni bancarie e culturali, Università ed Enti di orientamento, Incubatori e Poli Tecnologici, Enti pubblici e Camere di Commercio, Big Tech e Cloud Provider, Corporate B2B e PMI innovatrici.",
+                "Università ed Enti di formazione, Fondazioni culturali e bancarie, Incubatori e Poli Tecnologici, Enti pubblici e Camere di Commercio, Big Tech e Cloud Provider, Corporate B2B e PMI innovatrici.",
                 False,
                 C_WHITE,
             ),
@@ -607,7 +621,7 @@ def build_page_5():
         [
             ("Perché collaborare ora:", True, C_YELLOW),
             (
-                "Essendo il gioco in fase di demo iniziale, i partner che entrano oggi sostengono concretamente i tempi di sviluppo e modellano la propria presenza 3D fin dalle basi.",
+                "Essendo il gioco in fase di demo iniziale, i partner che entrano oggi sostengono concretamente i tempi di sviluppo e co-progettano la propria presenza 3D fin dalle basi.",
                 False,
                 C_WHITE,
             ),
@@ -641,7 +655,7 @@ def build_page_5():
         size=24,
     )
     cy += 18
-    cy = draw_bullet_item(
+    draw_bullet_item(
         d,
         [
             ("Per Aziende Tech & Corporate:", True, C_WHITE),
@@ -663,34 +677,40 @@ def build_page_5():
 
 
 # ==============================================================================
-# PAGE 6: "Impatto Formativo, Gratuità & Open Day" (Matches EIT Page 6)
+# PAGE 6: "Impatto Formativo, Accesso 100% Gratuito & Open Day"
 # ==============================================================================
 def build_page_6():
-    # Light Ice-White background (#F1F5FD) matching EIT Page 6
     canvas = Image.new("RGBA", (W, H), (240, 244, 253, 255))
     draw_particle_wave(canvas, seed=210, color=(255, 255, 255), alpha_max=180, y_center=0.76)
 
-    # Top giant circular masked image (Night Skyline)
-    top_img = load_img_cover(os.path.join(SHOTS_DIR, "02_citta_direzionale_night_clean.png"), W, H, align_x=0.5, align_y=0.25)
-    paste_circular_masked_image(canvas, top_img, cx=540, cy=140, radius=910, ring_width=32, ring_color=(200, 214, 238, 175))
+    paste_circular_window_shot(
+        canvas,
+        "05_piazza_torino_night_clean.png",
+        cx=540,
+        cy=140,
+        radius=910,
+        ring_width=32,
+        ring_color=(200, 214, 238, 175),
+        align_x=0.5,
+        align_y=0.45,
+    )
 
     d = ImageDraw.Draw(canvas)
     lx = 96
     rx = 635
     col_w = 475
-    ty = 1110
+    ty = 1105
 
-    # Left Bold Navy Paragraph (exact EIT Page 6 style)
     draw_rich_paragraph(
         d,
         [
             (
-                "Il gioco sarà rilasciato gratuitamente per tutti gli studenti e i giocatori.",
+                "Il gioco sarà 100% Gratuito (Freeware / Open Access) per tutti gli studenti e i giocatori.",
                 True,
                 C_NAVY_DARK,
             ),
             (
-                "Il contributo di istituzioni, fondazioni e aziende sponsor permette di sostenere i tempi di sviluppo mantenendo l'esperienza 100% accessibile e priva di barriere economiche.",
+                "I contributi di co-produzione e le sponsorizzazioni formative permettono di sostenere i tempi di sviluppo mantenendo l'esperienza priva di microtransazioni, pubblicità o barriere economiche.",
                 False,
                 C_NAVY_TEXT,
             ),
@@ -698,16 +718,15 @@ def build_page_6():
         lx,
         ty,
         col_w,
-        size=26,
+        size=25,
         line_spacing=11,
     )
 
-    # Right Regular Navy Paragraph
     draw_rich_paragraph(
         d,
         [
             (
-                "Oltre alla presenza permanente nel mondo 3D, mettiamo a disposizione degli Enti e delle Università partner build personalizzate per Saloni dell'Orientamento, Open Day, laboratori scolastici e iniziative di divulgazione.",
+                "Oltre alla presenza permanente nel mondo 3D, realizziamo per Enti, Fondazioni e Università partner build personalizzate da utilizzare dal vivo durante Saloni dell'Orientamento, Open Day, laboratori scolastici e progetti didattici.",
                 False,
                 C_NAVY_TEXT,
             ),
@@ -715,7 +734,7 @@ def build_page_6():
         rx,
         ty,
         col_w,
-        size=26,
+        size=25,
         line_spacing=11,
     )
 
@@ -723,31 +742,39 @@ def build_page_6():
 
 
 # ==============================================================================
-# PAGE 7: "Timeline e Come Collaborare" (Matches EIT Page 7)
+# PAGE 7: "Timeline, Chi c'è dietro & Come Collaborare"
 # ==============================================================================
 def build_page_7():
     canvas = make_blue_gradient_bg(W, H, c_top=(4, 34, 88), c_bot=(9, 78, 168))
     draw_particle_wave(canvas, seed=303, y_center=0.52)
 
-    # Top-right golden orb (exact EIT Page 7 motif!)
+    # Top-right golden orb
     paste_yellow_orb(canvas, cx=W - 45, cy=95, radius=165, ring_width=16)
 
-    # Bottom-right circular window showing Drone Lab (positioned so left column text never overlaps)
-    br_img = load_img_cover(os.path.join(SHOTS_DIR, "08_lungopo_drone_lab_clean.png"), W, H, align_x=0.35, align_y=0.5)
-    paste_circular_masked_image(canvas, br_img, cx=1160, cy=1335, radius=530, ring_width=28, ring_color=(255, 255, 255, 55))
+    # Bottom-right circular window: full panoramic view of the Night Directional District Skyline & Illuminated Towers!
+    paste_circular_window_shot(
+        canvas,
+        "02_citta_direzionale_night_clean.png",
+        cx=1145,
+        cy=1315,
+        radius=545,
+        ring_width=28,
+        ring_color=(255, 255, 255, 62),
+        align_x=0.46,
+        align_y=0.38,
+    )
 
     d = ImageDraw.Draw(canvas)
 
-    # Giant Title ("Timeline and next steps")
-    d.text((96, 105), "Timeline e", font=get_font(True, 92), fill=C_WHITE)
-    d.text((96, 212), "prossimi passi", font=get_font(True, 92), fill=C_WHITE)
+    # Giant Title
+    d.text((96, 85), "Timeline e", font=get_font(True, 86), fill=C_WHITE)
+    d.text((96, 182), "prossimi passi", font=get_font(True, 86), fill=C_WHITE)
 
-    # Horizontal White Timeline Arrow (exact EIT Page 7 motif!)
-    ay = 370
+    # Horizontal White Timeline Arrow
+    ay = 325
     d.line((96, ay, W - 115, ay), fill=C_WHITE, width=5)
     d.polygon([(W - 115, ay - 14), (W - 88, ay), (W - 115, ay + 14)], fill=C_WHITE)
 
-    # 3 Timeline Columns
     t_cols = [
         (
             96,
@@ -762,36 +789,57 @@ def build_page_7():
         (
             815,
             "Fase 3 · Release",
-            "Lancio gratuito del gioco completo e attivazione negli eventi e percorsi formativi",
+            "Rilascio 100% gratuito (Open Access) e attivazione in scuole, atenei ed eventi",
         ),
     ]
     for tx, t_head, t_body in t_cols:
-        d.text((tx, 405), t_head, font=get_font(True, 27), fill=C_YELLOW)
-        draw_wrapped(d, t_body, tx, 452, 320, get_font(False, 25), C_WHITE, line_spacing=9)
+        d.text((tx, 355), t_head, font=get_font(True, 26), fill=C_YELLOW)
+        draw_wrapped(d, t_body, tx, 398, 320, get_font(False, 23), C_WHITE, line_spacing=8)
 
-    # "Come avviare una collaborazione:" section on bottom-left (kept cleanly left of the circular window)
-    hy = 665
-    d.text((96, hy), "Come avviare una collaborazione:", font=get_font(True, 28), fill=C_WHITE)
+    # --- NEW SECTION: "Chi c'è dietro il progetto (Autore & Credibilità)" ---
+    cy_who = 565
+    d.text((96, cy_who), "Chi c'è dietro il progetto:", font=get_font(True, 27), fill=C_YELLOW)
+    cy_who = draw_rich_paragraph(
+        d,
+        [
+            ("Mirko Vanzetto (Fondatore Studio299):", True, C_WHITE),
+            (
+                "Dottore in Informatica e laureando Magistrale in Reti e Sistemi Informatici presso l'Università degli Studi di Torino (UniTo), con esperienza diretta di didattica e divulgazione tecnologica nelle scuole (tra cui il Progetto Diderot).",
+                False,
+                C_TEXT_LIGHT,
+            ),
+        ],
+        96,
+        cy_who + 40,
+        595,
+        size=23,
+        line_spacing=9,
+    )
+
+    # "Come avviare una collaborazione:" section on bottom-left
+    hy = cy_who + 32
+    d.text((96, hy), "Come avviare una collaborazione:", font=get_font(True, 27), fill=C_YELLOW)
 
     steps = [
         "Scrivici su LinkedIn o via email per richiedere una demo live della build 3D iniziale",
-        "Individuiamo insieme la modalità di supporto (Grant istituzionale, Sponsorizzazione o Crediti Cloud/Hardware)",
-        "Progettiamo su misura lo spazio 3D dedicato alla tua realtà dentro il gioco",
-        "Contatti diretti: Mirko Vanzetto — Studio299 · info@studio299.it · studio299.it/startupsimulator",
+        "Definiamo la formula (Contributo di co-produzione, Sponsorizzazione formativa o Supporto Cloud/Hardware)",
+        "Progettiamo lo spazio 3D o il modulo didattico dedicato al tuo Ente o Azienda",
+        "Contatti diretti: Mirko Vanzetto · info@studio299.it · studio299.it/startupsimulator",
     ]
-    by = hy + 52
+    by = hy + 44
     for s in steps:
         by = draw_bullet_item(
             d,
             [(s, False, C_WHITE)],
-            106,
+            104,
             by,
             465,
             bullet_col=C_YELLOW,
             text_col=C_WHITE,
-            size=24,
+            size=22,
+            line_spacing=8,
         )
-        by += 20
+        by += 15
 
     # Studio299 badge at bottom-left
     if os.path.exists(LOGO_PATH):
@@ -800,10 +848,10 @@ def build_page_7():
         mask = Image.new("L", (sz, sz), 0)
         ImageDraw.Draw(mask).ellipse((0, 0, sz - 1, sz - 1), fill=255)
         bg_c = Image.new("RGBA", (sz, sz), (255, 255, 255, 255))
-        canvas.paste(bg_c, (96, 1390), mask)
-        canvas.paste(logo, (96, 1390), logo)
-        d.text((164, 1394), "STUDIO299 · Mirko Vanzetto", font=get_font(True, 21), fill=C_YELLOW)
-        d.text((164, 1420), "info@studio299.it", font=get_font(False, 19), fill=C_WHITE)
+        canvas.paste(bg_c, (96, 1392), mask)
+        canvas.paste(logo, (96, 1392), logo)
+        d.text((164, 1395), "STUDIO299 · Mirko Vanzetto (Torino)", font=get_font(True, 21), fill=C_YELLOW)
+        d.text((164, 1421), "info@studio299.it · studio299.it/startupsimulator", font=get_font(False, 19), fill=C_WHITE)
 
     return canvas.convert("RGB")
 

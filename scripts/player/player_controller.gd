@@ -25,6 +25,28 @@ var _peak_fall_speed: float = 0.0
 const VALID_SURFACES: Array[String] = ["grass", "stone", "wood", "tile", "asphalt", "metal"]
 const WALK_STRIDE_METERS: float = 1.68
 const SPRINT_STRIDE_METERS: float = 2.15
+const MIN_LOOK_PITCH: float = -1.30899694 # -75 gradi verso il basso
+const MAX_LOOK_PITCH: float = 1.30899694  # +75 gradi verso l'alto
+
+var _look_pitch: float = 0.0
+var _last_applied_pitch: float = 0.0
+
+func _apply_level_look(reset_cam_yaw: bool = false) -> void:
+	rotation.x = 0.0
+	rotation.z = 0.0
+	_look_pitch = clampf(_look_pitch, MIN_LOOK_PITCH, MAX_LOOK_PITCH)
+	if is_instance_valid(neck):
+		neck.rotation = Vector3(_look_pitch, 0.0, 0.0)
+	_last_applied_pitch = _look_pitch
+	if is_instance_valid(camera):
+		if reset_cam_yaw:
+			camera.rotation.y = 0.0
+		camera.rotation.z = 0.0
+
+func apply_look_delta(relative: Vector2) -> void:
+	rotation.y = wrapf(rotation.y - relative.x * mouse_sensitivity, -PI, PI)
+	_look_pitch = clampf(_look_pitch - relative.y * mouse_sensitivity, MIN_LOOK_PITCH, MAX_LOOK_PITCH)
+	_apply_level_look(true)
 
 func _ready() -> void:
 	GameManager.player_node = self
@@ -43,6 +65,9 @@ func _ready() -> void:
 	add_child(ground_ray)
 	_ensure_tool_rig()
 	_ensure_phone_rig()
+	if is_instance_valid(neck):
+		_look_pitch = clampf(neck.rotation.x, MIN_LOOK_PITCH, MAX_LOOK_PITCH)
+	_apply_level_look(true)
 
 const PhoneUIScript := preload("res://scripts/ui/phone_ui.gd")
 const RESPAWN_PLAZA_POS := Vector3(0.0, 0.25, 16.0)
@@ -261,6 +286,8 @@ func check_void_or_river_rescue() -> String:
 			global_position = RESPAWN_PLAZA_POS
 		velocity = Vector3.ZERO
 		rotation.y = 0.0
+		_look_pitch = 0.0
+		_apply_level_look(true)
 		_peak_fall_speed = 0.0
 		if is_instance_valid(SoundManager):
 			SoundManager.play_ui_click()
@@ -452,7 +479,7 @@ func _update_pickaxe_swing(delta: float) -> void:
 
 	if is_instance_valid(camera):
 		camera.rotation.x = _pickaxe_cam_kick
-		camera.rotation.z = _pickaxe_cam_kick * 0.45
+		camera.rotation.z = 0.0
 	if scythe_vis and _scythe_arm_pivot and is_instance_valid(_scythe_arm_pivot):
 		_scythe_arm_pivot.position = _arm_pivot.position
 		_scythe_arm_pivot.rotation = _arm_pivot.rotation
@@ -656,8 +683,7 @@ func _apply_bike_physics(delta: float, input_dir: Vector2) -> void:
 		if _bike_cockpit and is_instance_valid(_bike_cockpit):
 			_bike_cockpit.rotation.z = -_bike_steer * clampf(absf(_bike_speed) / 7.8, 0.0, 1.0) * 0.055
 	if _bike_head_cache and is_instance_valid(_bike_head_cache):
-		var target_roll := -_bike_steer * clampf(absf(_bike_speed) / (12.2 if on_scooter else 7.8), 0.0, 1.0) * 0.045
-		_bike_head_cache.rotation.z = lerpf(_bike_head_cache.rotation.z, target_roll, clampf(delta * 8.0, 0.0, 1.0))
+		_bike_head_cache.rotation.z = 0.0
 	if _bike_cam_cache and is_instance_valid(_bike_cam_cache):
 		var target_fov := 75.0 + clampf(absf(_bike_speed) / (13.0 if on_scooter else 9.0), 0.0, 1.0) * 6.5
 		_bike_cam_cache.fov = lerpf(_bike_cam_cache.fov, target_fov, clampf(delta * 6.0, 0.0, 1.0))
@@ -718,9 +744,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	# Mouse sempre libero per guardare in giro anche con telefono in mano; Click Sx conferma/scatta, Click Dx torna indietro
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		neck.rotate_x(-event.relative.y * mouse_sensitivity)
-		neck.rotation.x = clamp(neck.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+		apply_look_delta((event as InputEventMouseMotion).relative)
 		return
 
 	if _phone_open and _phone_ui and event is InputEventMouseButton:
@@ -758,6 +782,7 @@ func _physics_process(delta: float) -> void:
 
 	if GameManager.current_state != GameManager.GameState.FIRST_PERSON:
 		_sync_tool_rig_visibility()
+		_apply_level_look()
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed)
 		move_and_slide()
@@ -818,6 +843,12 @@ func _physics_process(delta: float) -> void:
 	if not riding_bike:
 		_handle_footsteps(delta, is_sprinting)
 	_handle_interaction_ray()
+	if is_instance_valid(neck):
+		var y_clean := absf(wrapf(neck.rotation.y, -PI, PI)) < 0.01
+		var z_clean := absf(wrapf(neck.rotation.z, -PI, PI)) < 0.01
+		if y_clean and z_clean and absf(neck.rotation.x - _last_applied_pitch) > 0.0005:
+			_look_pitch = clampf(neck.rotation.x, MIN_LOOK_PITCH, MAX_LOOK_PITCH)
+	_apply_level_look()
 	_update_pickaxe_swing(delta)
 
 func _handle_footsteps(delta: float, is_sprinting: bool) -> void:

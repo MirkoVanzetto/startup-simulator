@@ -1854,6 +1854,63 @@ func _test_suite_15_v24_city2_motoshop_fuel_solid_cars_tall_alloggio_objectives(
 	_assert(TechOpsManager.current_map_id == 1 and not ("nessun obiettivo" in q_m1.to_lower()),
 		"Returning to Map 1 restores active Torino Borgo story objective (%s)" % q_m1)
 
+	# 9. v2.5 Camera Pitch Clamp (-75..+75 deg), Zero 360 Gimbal Flip & Level Horizon
+	GameManager.change_state(GameManager.GameState.FIRST_PERSON)
+	var p_neck := player.get_node_or_null("Neck") as Node3D
+	var p_cam := player.get_node_or_null("Neck/Camera3D") as Camera3D
+	player.rotation = Vector3.ZERO
+	if p_neck:
+		p_neck.rotation = Vector3.ZERO
+	if p_cam:
+		p_cam.rotation = Vector3.ZERO
+	await get_tree().physics_frame
+
+	player.call("apply_look_delta", Vector2(0.0, 6000.0))
+	player.call("apply_look_delta", Vector2(0.0, 1200.0))
+	var pitch_down_deg := rad_to_deg(p_neck.rotation.x) if p_neck else -999.0
+	_assert(
+		p_neck != null and p_cam != null
+		and pitch_down_deg >= -75.05 and pitch_down_deg <= -74.5
+		and absf(wrapf(p_neck.rotation.y, -PI, PI)) < 0.001
+		and absf(wrapf(p_neck.rotation.z, -PI, PI)) < 0.001
+		and absf(p_cam.rotation.z) < 0.001
+		and p_cam.global_transform.basis.y.y > 0.20
+		and absf(p_cam.global_transform.basis.x.y) < 0.001,
+		"Extreme downward mouse flick clamps cleanly at -75 deg with zero 360/gimbal flip & flat horizon (pitch=%.2f deg)" % pitch_down_deg
+	)
+
+	player.call("apply_look_delta", Vector2(0.0, -12000.0))
+	var pitch_up_deg := rad_to_deg(p_neck.rotation.x) if p_neck else 999.0
+	_assert(
+		p_neck != null and p_cam != null
+		and pitch_up_deg <= 75.05 and pitch_up_deg >= 74.5
+		and absf(wrapf(p_neck.rotation.y, -PI, PI)) < 0.001
+		and absf(wrapf(p_neck.rotation.z, -PI, PI)) < 0.001
+		and absf(p_cam.rotation.z) < 0.001
+		and p_cam.global_transform.basis.y.y > 0.20
+		and absf(p_cam.global_transform.basis.x.y) < 0.001,
+		"Extreme upward mouse flick clamps cleanly at +75 deg with zero flip & flat horizon (pitch=%.2f deg)" % pitch_up_deg
+	)
+
+	# Turning back down from +75 deg must not invert controls, and steering on vehicle must keep horizon level
+	var yaw_before: float = player.rotation.y
+	player.call("apply_look_delta", Vector2(200.0, 400.0))
+	var pitch_after_back := p_neck.rotation.x if p_neck else 999.0
+	_assert(
+		pitch_after_back < deg_to_rad(75.0) - 0.1 and angle_difference(yaw_before, player.rotation.y) < -0.1,
+		"Moving mouse down+right after max pitch lowers pitch without inverted yaw/pitch (pitch=%.2f rad)" % pitch_after_back
+	)
+	player.call("_apply_bike_physics", 0.25, Vector2(1.0, -1.0))
+	await get_tree().physics_frame
+	_assert(
+		p_neck != null and p_cam != null
+		and absf(p_neck.rotation.z) < 0.001
+		and absf(p_cam.rotation.z) < 0.001
+		and absf(p_cam.global_transform.basis.x.y) < 0.001,
+		"Vehicle steering keeps camera horizon strictly level (zero neck/cam roll)"
+	)
+
+
 
 
 

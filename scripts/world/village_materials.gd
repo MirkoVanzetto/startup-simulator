@@ -592,19 +592,19 @@ static func _spec_for(key: String) -> Dictionary:
 
 		# Mappa 2 Città Direzionale, Ufficio Panoramico, CM Trap, Auto Autonoma & Pedoni Eleganti (v2.3 - v2.5)
 		"glass_office_clear":return {"mode": "glass_alpha", "tint": Color(0.60, 0.85, 0.98, 0.18), "rough": 0.05, "metal": 0.14, "spec_val": 0.92}
-		"skyscraper_glass":  return {"tex": "city_curtain_wall", "tint": Color("#88c4e8"), "uv": 0.26, "ndepth": 1.35, "glass": 1.0, "rough": 0.05, "metal": 0.28, "spec_val": 0.96, "ao": 0.92, "emit": Color("#2a72a8"), "emit_e": 0.22}
-		"city_glass_curtain":return {"tex": "city_curtain_wall", "tint": Color("#7cb8de"), "uv": 0.28, "ndepth": 1.40, "glass": 1.0, "rough": 0.05, "metal": 0.30, "spec_val": 0.96, "ao": 0.92, "emit": Color("#286da3"), "emit_e": 0.20}
-		"city_glass_warm":   return {"tex": "city_curtain_wall", "tint": Color("#d6c29f"), "uv": 0.28, "ndepth": 1.35, "glass": 1.0, "rough": 0.06, "metal": 0.24, "spec_val": 0.94, "ao": 0.90, "emit": Color("#e8a44a"), "emit_e": 0.26}
-		"city_frame_dark":   return {"tex": "city_facade_panel", "tint": Color("#232b36"), "uv": 0.36, "ndepth": 1.10, "rough": 0.36, "metal": 0.62, "spec_val": 0.72, "ao": 0.88}
-		"skyscraper_steel":  return {"tex": "city_facade_panel", "tint": Color("#cfd8e2"), "uv": 0.32, "ndepth": 1.05, "rough": 0.34, "metal": 0.48, "spec_val": 0.75, "ao": 0.88}
-		"skyscraper_blue":   return {"tex": "city_facade_panel", "tint": Color("#2b4f73"), "uv": 0.32, "ndepth": 1.12, "rough": 0.35, "metal": 0.52, "spec_val": 0.74, "ao": 0.90}
-		"skyscraper_dark":   return {"tex": "city_facade_panel", "tint": Color("#1b222c"), "uv": 0.32, "ndepth": 1.15, "rough": 0.38, "metal": 0.58, "spec_val": 0.70, "ao": 0.90}
-		"stainless_steel":   return {"tex": "city_facade_panel", "tint": Color("#d8e0e8"), "uv": 0.48, "ndepth": 0.85, "rough": 0.24, "metal": 0.84, "spec_val": 0.90, "ao": 0.86}
+		"skyscraper_glass":  return {"tex": "city_curtain_wall", "tint": Color("#a4d2ee"), "uv": 0.24, "ndepth": 0.75, "glass": 1.0, "rough": 0.06, "metal": 0.22, "spec_val": 0.94, "ao": 0.65, "emit": Color("#3c84ba"), "emit_e": 0.12}
+		"city_glass_curtain":return {"tex": "city_curtain_wall", "tint": Color("#9acae8"), "uv": 0.25, "ndepth": 0.75, "glass": 1.0, "rough": 0.06, "metal": 0.24, "spec_val": 0.94, "ao": 0.65, "emit": Color("#387cb2"), "emit_e": 0.10}
+		"city_glass_warm":   return {"tex": "city_curtain_wall", "tint": Color("#e4d4b8"), "uv": 0.25, "ndepth": 0.75, "glass": 1.0, "rough": 0.07, "metal": 0.20, "spec_val": 0.92, "ao": 0.65, "emit": Color("#e8aa54"), "emit_e": 0.14}
+		"city_frame_dark":   return {"tex": "city_facade_panel", "tint": Color("#465364"), "uv": 0.34, "ndepth": 0.65, "rough": 0.38, "metal": 0.48, "spec_val": 0.68, "ao": 0.65}
+		"skyscraper_steel":  return {"tex": "city_facade_panel", "tint": Color("#d8e0e8"), "uv": 0.30, "ndepth": 0.65, "rough": 0.34, "metal": 0.42, "spec_val": 0.72, "ao": 0.65}
+		"skyscraper_blue":   return {"tex": "city_facade_panel", "tint": Color("#486e94"), "uv": 0.30, "ndepth": 0.65, "rough": 0.36, "metal": 0.44, "spec_val": 0.70, "ao": 0.68}
+		"skyscraper_dark":   return {"tex": "city_facade_panel", "tint": Color("#3c4858"), "uv": 0.30, "ndepth": 0.65, "rough": 0.38, "metal": 0.46, "spec_val": 0.66, "ao": 0.68}
+		"stainless_steel":   return {"tex": "city_facade_panel", "tint": Color("#dce4ec"), "uv": 0.48, "ndepth": 0.65, "rough": 0.24, "metal": 0.80, "spec_val": 0.90, "ao": 0.72}
 		"asphalt_city":      return {"tex": "asphalt_city", "tint": Color("#e4e8ee"), "uv": 0.26, "ndepth": 0.95, "rough": 0.84, "ao": 0.88, "macro": 0.16, "grain": 0.0}
-		"city_paver":        return {"tex": "city_paver", "tint": Color("#d6d0c8"), "uv": 0.44, "ndepth": 1.15, "rough": 0.78, "ao": 0.90, "macro": 0.10, "grain": 0.0}
-		"curb_stone":        return {"tex": "city_paver", "tint": Color("#c4ccd6"), "uv": 0.48, "ndepth": 0.92, "rough": 0.74, "ao": 0.90, "macro": 0.10}
+		"city_paver":        return {"tex": "city_paver", "tint": Color("#dad4cc"), "uv": 0.44, "ndepth": 0.95, "rough": 0.78, "ao": 0.82, "macro": 0.08, "grain": 0.0}
+		"curb_stone":        return {"tex": "city_paver", "tint": Color("#cbd2dc"), "uv": 0.48, "ndepth": 0.78, "rough": 0.74, "ao": 0.82, "macro": 0.08}
 		"road_white":        return {"tex": "asphalt_city", "tint": Color("#f0f3f7"), "uv": 0.45, "ndepth": 0.45, "rough": 0.68, "spec_val": 0.34}
-		"plaster_terracotta_tall": return {"tex": "terracotta_panel", "tint": Color("#e28568"), "uv": 0.36, "ndepth": 1.48, "rough": 0.74, "ao": 0.94, "dirt": 0.18, "macro": 0.12}
+		"plaster_terracotta_tall": return {"tex": "terracotta_panel", "tint": Color("#e69c80"), "uv": 0.34, "ndepth": 0.85, "rough": 0.72, "ao": 0.70, "dirt": 0.08, "macro": 0.08}
 		"wood_parquet":      return {"tex": "planks_light", "tint": Color("#deb078"), "uv": 0.78, "ndepth": 0.92, "rough": 0.40, "spec_val": 0.58, "ao": 0.88, "grain": 0.0}
 		"wardrobe_walnut":   return {"tex": "planks_dark", "tint": Color("#5c3d28"), "uv": 0.58, "ndepth": 0.85, "rough": 0.48, "spec_val": 0.48, "ao": 0.88}
 		"sofa_cushion_beige":return {"tex": "fabric", "tint": Color("#e4d7c2"), "uv": 1.4, "ndepth": 0.92, "rough": 0.86}
@@ -673,9 +673,9 @@ static func set_night_lighting_state(night_factor: float) -> void:
 		["lamp_glow", Color(1.0, 0.86, 0.52), lerpf(0.35, 2.25, n)],
 		["lamp_warm", Color(1.0, 0.78, 0.36), lerpf(0.45, 2.35, n)],
 		["tunnel_amber", Color(1.0, 0.56, 0.10), lerpf(1.40, 2.65, n)],
-		["skyscraper_glass", Color(0.52, 0.84, 1.0), lerpf(0.22, 1.15, n)],
-		["city_glass_curtain", Color(0.58, 0.86, 1.0), lerpf(0.20, 1.08, n)],
-		["city_glass_warm", Color(1.0, 0.82, 0.46), lerpf(0.24, 1.18, n)],
+		["skyscraper_glass", Color(0.56, 0.86, 1.0), lerpf(0.12, 0.88, n)],
+		["city_glass_curtain", Color(0.60, 0.88, 1.0), lerpf(0.10, 0.84, n)],
+		["city_glass_warm", Color(1.0, 0.84, 0.50), lerpf(0.14, 0.92, n)],
 		["cm_trap_yellow", Color(1.0, 0.78, 0.12), lerpf(0.22, 0.85, n)],
 		["seven_orange", Color(0.96, 0.42, 0.08), lerpf(0.18, 0.72, n)],
 		["seven_green", Color(0.10, 0.68, 0.34), lerpf(0.16, 0.64, n)],

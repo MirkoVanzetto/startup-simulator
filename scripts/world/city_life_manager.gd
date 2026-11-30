@@ -15,11 +15,13 @@ var _tracked_npcs: Array[Dictionary] = []
 var _time_acc: float = 0.0
 
 var _takeaway_customer: Node3D = null
+var _takeaway_skel: Skeleton3D = null
 var _takeaway_pizza_box: MeshInstance3D = null
 var _cust_wp_idx: int = 0
 var _delivery_scooter: Node3D = null
 var _scooter_wp_idx: int = 0
 var _world_sync_t: float = 0.0
+var _office_coworkers: Array[Dictionary] = []
 
 var _autonomous_car: Node3D = null
 var _auto_car_wheels: Array[MeshInstance3D] = []
@@ -64,6 +66,7 @@ func setup_city_life(street: Node3D, pizzeria: Node3D = null) -> void:
 	_spawn_city_map2_pedestrians_and_autonomous_car()
 	_spawn_moving_traffic()
 	_spawn_takeaway_and_scooter_entities()
+	call_deferred("_register_city_office_coworkers")
 	call_deferred("_sync_v21_world_entities")
 
 
@@ -91,15 +94,17 @@ func _register_standing_npcs(street: Node3D, pizzeria: Node3D) -> void:
 			continue
 		var model := n.get_node_or_null("Model") as Node3D
 		var anim: AnimationPlayer = model.find_child("AnimationPlayer", true, false) if model else null
+		var ph := float(_tracked_npcs.size()) * 1.15
 		if anim and anim.has_animation("Idle"):
 			anim.play("Idle")
+			anim.seek(fposmod(ph, 3.0), true)
 		_tracked_npcs.append({
 			"node": n,
 			"model": model,
 			"anim": anim,
 			"base_rot_y": n.rotation.y,
 			"shop_id": str(item["shop_id"]),
-			"phase": float(_tracked_npcs.size()) * 1.15
+			"phase": ph
 		})
 
 func _spawn_walking_pedestrians() -> void:
@@ -375,6 +380,7 @@ func _spawn_takeaway_and_scooter_entities() -> void:
 		"shirt": "sweater_terracotta", "pants": "denim", "shoes": "sneaker_white",
 		"hair": "hair_dark", "hair_style": "short"
 	})
+	_takeaway_skel = _takeaway_customer.find_child("Skeleton3D", true, false) as Skeleton3D
 	_takeaway_pizza_box = MeshInstance3D.new()
 	_takeaway_pizza_box.name = "PizzaBoxHeld"
 	_takeaway_pizza_box.mesh = VillageProps.add_pizza_box_mesh()
@@ -512,6 +518,7 @@ func _process(delta: float) -> void:
 		return
 	_time_acc += delta
 	_update_standing_npcs(delta)
+	_update_office_coworkers(delta)
 	_update_pedestrians(delta)
 	_update_city_pedestrians_and_autonomous_car(delta)
 	_update_moving_cars(delta)
@@ -831,6 +838,11 @@ func _update_takeaway_and_scooter(delta: float) -> void:
 				var want_anim := "WalkHoldBox" if holding_box and tc_anim.has_animation("WalkHoldBox") else "Walk"
 				if tc_anim.current_animation != want_anim and tc_anim.has_animation(want_anim):
 					tc_anim.play(want_anim, 0.16)
+			if holding_box and is_instance_valid(_takeaway_pizza_box):
+				if _takeaway_skel == null or not is_instance_valid(_takeaway_skel):
+					_takeaway_skel = _takeaway_customer.find_child("Skeleton3D", true, false) as Skeleton3D
+				if _takeaway_skel:
+					VillageCharacters.place_held_box(_takeaway_skel, _takeaway_pizza_box, _takeaway_customer, 0.025)
 
 	var app_rider_active: bool = TechOpsManager.takeaway_owned and TechOpsManager.takeaway_app_done
 	if is_instance_valid(_delivery_scooter):
@@ -1029,4 +1041,119 @@ func _update_ogr_coworkers_by_hour(root: Node) -> void:
 	var pod1 := ogr_cw.get_node_or_null("CoworkerPod1") as Node3D
 	if pod1:
 		pod1.visible = (cur_h >= 8 and cur_h <= 21) and (rng.randf() <= target_pct + 0.1)
+
+
+func _register_city_office_coworkers() -> void:
+	_office_coworkers.clear()
+	var root := get_tree().root if get_tree() else null
+	if root == null:
+		return
+	var cw_root := root.find_child("CityOfficeCoworkers", true, false) as Node3D
+	if cw_root == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202611
+	for ch in cw_root.get_children():
+		var cn := ch as Node3D
+		if cn == null:
+			continue
+		var anim := cn.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var role := "stand"
+		if cn.has_meta("office_role"):
+			role = str(cn.get_meta("office_role"))
+		elif anim and anim.has_animation("Sit_Typing"):
+			role = "seated"
+		var patrol_wps: Array = cn.get_meta("office_patrol_wps", []) if cn.has_meta("office_patrol_wps") else []
+		if anim:
+			if role == "seated" and anim.has_animation("Sit_Typing"):
+				anim.play("Sit_Typing")
+				anim.seek(rng.randf() * 0.8, true)
+				anim.speed_scale = rng.randf_range(0.88, 1.15)
+			elif role == "patrol" and anim.has_animation("Walk"):
+				anim.play("Walk")
+				anim.speed_scale = 1.0
+			elif anim.has_animation("Talk"):
+				anim.play("Talk")
+				anim.seek(rng.randf() * 3.0, true)
+		_office_coworkers.append({
+			"node": cn,
+			"anim": anim,
+			"role": role,
+			"base_rot_y": cn.rotation.y,
+			"timer": rng.randf_range(2.0, 7.5),
+			"phase": rng.randf() * TAU,
+			"wps": patrol_wps,
+			"wp_idx": 0,
+			"pause_t": 0.0,
+		})
+
+
+func _update_office_coworkers(delta: float) -> void:
+	if _office_coworkers.is_empty():
+		return
+	for i in range(_office_coworkers.size()):
+		var cw: Dictionary = _office_coworkers[i]
+		var cn := cw.get("node", null) as Node3D
+		if not is_instance_valid(cn) or not cn.visible:
+			continue
+		var anim := cw.get("anim", null) as AnimationPlayer
+		var role := str(cw.get("role", "stand"))
+		var timer := float(cw.get("timer", 0.0)) - delta
+		if role == "seated":
+			if timer <= 0.0 and is_instance_valid(anim):
+				var cur := anim.current_animation
+				var nxt := "Sit_Chair_Idle" if cur == "Sit_Typing" else "Sit_Typing"
+				if anim.has_animation(nxt):
+					anim.set_meta("base_loop_anim", nxt)
+					anim.play(nxt, 0.25)
+					anim.speed_scale = 1.0 if nxt == "Sit_Chair_Idle" else 0.92 + fposmod(float(cw.get("phase", 0.0)), 0.22)
+				timer = 4.5 if nxt == "Sit_Chair_Idle" else 9.0 + fposmod(float(cw.get("phase", 0.0)) * 2.0, 5.0)
+			cw["timer"] = timer
+		elif role == "patrol":
+			var wps: Array = cw.get("wps", [])
+			if wps.size() >= 2:
+				var pause_t := float(cw.get("pause_t", 0.0))
+				if pause_t > 0.0:
+					pause_t -= delta
+					cw["pause_t"] = pause_t
+					if is_instance_valid(anim) and anim.current_animation != "Interact" and anim.current_animation != "Idle":
+						if anim.has_animation("Interact"):
+							anim.set_meta("base_loop_anim", "Idle")
+							anim.play("Interact", 0.18)
+						elif anim.has_animation("Idle"):
+							anim.set_meta("base_loop_anim", "Idle")
+							anim.play("Idle", 0.18)
+				else:
+					var wp_idx := int(cw.get("wp_idx", 0))
+					var tgt: Vector3 = wps[wp_idx]
+					var diff := tgt - cn.position
+					diff.y = 0.0
+					var dist := diff.length()
+					var spd := 1.05
+					if dist <= spd * delta + 0.06:
+						cn.position = Vector3(tgt.x, cn.position.y, tgt.z)
+						cw["wp_idx"] = (wp_idx + 1) % wps.size()
+						cw["pause_t"] = 3.2 + fposmod(float(cw.get("phase", 0.0)), 2.5)
+					else:
+						var dir := diff / dist
+						cn.rotation.y = lerp_angle(cn.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 5.0))
+						cn.position += dir * minf(dist, spd * delta)
+						if is_instance_valid(anim) and anim.current_animation != "Walk" and anim.has_animation("Walk"):
+							anim.set_meta("base_loop_anim", "Walk")
+							anim.play("Walk", 0.20)
+		else:
+			# Standing coworker: alternate Talk / Idle / Interact and gentle conversation sway
+			var base_r := float(cw.get("base_rot_y", 0.0))
+			var ph := float(cw.get("phase", 0.0))
+			cn.rotation.y = lerp_angle(cn.rotation.y, base_r + sin(_time_acc * 0.9 + ph) * 0.16, delta * 2.2)
+			if timer <= 0.0 and is_instance_valid(anim):
+				var cur := anim.current_animation
+				var nxt := "Idle" if cur == "Talk" else "Talk"
+				if anim.has_animation(nxt):
+					anim.set_meta("base_loop_anim", nxt)
+					anim.play(nxt, 0.25)
+				timer = 4.0 + fposmod(ph, 3.0) if nxt == "Idle" else 6.5 + fposmod(ph * 1.7, 4.0)
+			cw["timer"] = timer
+		_office_coworkers[i] = cw
+
 

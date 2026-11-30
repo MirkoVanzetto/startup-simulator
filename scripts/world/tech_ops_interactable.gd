@@ -1271,8 +1271,8 @@ func _use_city_apartment_elevator() -> void:
 	if node_id == "up":
 		if is_instance_valid(TechOpsManager) and (TechOpsManager.active_vehicle in ["bike", "scooter"]) and GameManager.player_node.has_method("dismount_and_park_bike"):
 			GameManager.player_node.call("dismount_and_park_bike")
-		GameManager.player_node.global_position = TechOpsManager.CITY_ORIGIN + Vector3(26.2, 12.28, -14.2)
-		GameManager.player_node.rotation.y = 0.0
+		GameManager.player_node.global_position = TechOpsManager.CITY_ORIGIN + Vector3(29.2, 12.28, -14.5)
+		GameManager.player_node.rotation.y = PI * 0.5
 		if is_instance_valid(SoundManager):
 			SoundManager.play_ui_success()
 		if is_instance_valid(EventBus):
@@ -1282,9 +1282,9 @@ func _use_city_apartment_elevator() -> void:
 				"info"
 			)
 	else:
-		GameManager.player_node.global_position = TechOpsManager.CITY_ORIGIN + Vector3(26.5, 0.25, -13.2)
+		GameManager.player_node.global_position = TechOpsManager.CITY_ORIGIN + Vector3(29.2, 0.25, -14.5)
 
-		GameManager.player_node.rotation.y = PI
+		GameManager.player_node.rotation.y = PI * 0.5
 		if is_instance_valid(SoundManager):
 			SoundManager.play_ui_click()
 		if is_instance_valid(EventBus):

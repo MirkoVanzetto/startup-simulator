@@ -1824,6 +1824,15 @@ func _test_suite_15_v24_city2_motoshop_fuel_solid_cars_tall_alloggio_objectives(
 	if apt_down and apt_down.has_method("interact"):
 		apt_down.call("interact", player)
 	_assert(player.global_position.y < 1.0, "Apartment Elevator Down returns player to ground lobby (Y=%.2f)" % player.global_position.y)
+	var apt_core_g := main_inst.find_child("ApartmentElevatorCore_Ground", true, false) as Node3D
+	var apt_core_u := main_inst.find_child("ApartmentElevatorCore_Upper", true, false) as Node3D
+	var off_core_g := main_inst.find_child("OfficeElevatorCore_Ground", true, false) as Node3D
+	var off_core_u := main_inst.find_child("OfficeElevatorCore_Upper", true, false) as Node3D
+	_assert(apt_core_g != null and apt_core_u != null and off_core_g != null and off_core_u != null and apt_core_g.get_node_or_null("DoorL") != null and apt_core_g.get_node_or_null("DoorR") != null,
+		"Apartment & Office spawn real 3D Elevator Cores with animated DoorL/DoorR")
+	var off_cws := main_inst.find_child("CityOfficeCoworkers", true, false) as Node3D
+	_assert(off_cws != null and off_cws.get_child_count() >= 6,
+		"CityOfficeCoworkers spawns lively team incl. patrolling worker (count=%d)" % (off_cws.get_child_count() if off_cws else 0))
 
 	# 7. Interior NPCs (Pizzeria, CM Trap, 7/11, Campetto), 7/11 Market, Closed Gym, Campetto & 3 Parking Lots
 	for npc_name in [

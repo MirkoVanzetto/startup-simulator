@@ -53,6 +53,8 @@ STYLIZED_TARGETS = (
     "head-age-decr",
 )
 
+FINGER_CURL_SCALE: float = 1.25
+
 FINGER_SEG_CHAINS: List[Tuple[str, List[Tuple[str, str, float]]]] = [
     ("l", [
         ("thumb_01_l", "joint-l-finger-1-1", 0.14),
@@ -244,6 +246,47 @@ class MHBaseData:
             # Notice seg_03 weight only covers distal phalanx, while seg_01 weight covers whole finger?
             # Check cumulative influence: multiply each vertex's total angle smoothly from downstream weights!
             finger_names = ("thumb", "index", "middle", "ring", "pinky")
+
+            # 0) ADDUZIONE: avvicina indice/anulare/mignolo al medio (mano rilassata, niente dita a ventaglio)
+            palm_n = np.cross(idx_tip - wrist, pink_k - idx_k)
+            pn_len = float(np.linalg.norm(palm_n))
+            if pn_len > 1e-6:
+                palm_n /= pn_len
+                mid_k = self._joint_mean(v, f"joint-{side_c}-finger-3-1")
+                mid_t = self._joint_mean(v, f"joint-{side_c}-finger-3-4")
+                mid_dir = mid_t - mid_k
+                mid_dir -= palm_n * float(np.dot(mid_dir, palm_n))
+                mid_dir /= max(1e-6, float(np.linalg.norm(mid_dir)))
+                for fi_a, (fname_a, keep) in enumerate((("index", 0.38), ("ring", 0.40), ("pinky", 0.42), ("thumb", 0.55))):
+                    fnum = {"thumb": 1, "index": 2, "ring": 4, "pinky": 5}[fname_a]
+                    k_pt = self._joint_mean(v, f"joint-{side_c}-finger-{fnum}-1")
+                    t_pt = self._joint_mean(v, f"joint-{side_c}-finger-{fnum}-4")
+                    f_dir = t_pt - k_pt
+                    f_dir -= palm_n * float(np.dot(f_dir, palm_n))
+                    fl = float(np.linalg.norm(f_dir))
+                    if fl < 1e-6:
+                        continue
+                    f_dir /= fl
+                    ang = math.atan2(float(np.dot(np.cross(f_dir, mid_dir), palm_n)), float(np.dot(f_dir, mid_dir)))
+                    if fname_a == "thumb":
+                        # Il pollice resta aperto di ~25° dal medio: chiudiamo solo l'eccesso
+                        ang = math.copysign(max(0.0, abs(ang) - 0.62), ang)
+                    rot_ang = ang * (1.0 - keep)
+                    inf_w = np.zeros(len(v), dtype=np.float64)
+                    for rb2, _, _ in [e for e in chain if e[0].startswith(fname_a)]:
+                        inf_w += self.finger_weights.get(rb2, 0.0)
+                    inf_w = np.clip(inf_w, 0.0, 1.0)
+                    mask = inf_w > 1e-3
+                    if not np.any(mask) or abs(rot_ang) < 1e-4:
+                        continue
+                    th = rot_ang * inf_w[mask]
+                    rel = v[mask] - k_pt[None, :]
+                    ct = np.cos(th)[:, None]
+                    st = np.sin(th)[:, None]
+                    dot_k = np.sum(rel * palm_n[None, :], axis=1, keepdims=True)
+                    k_cross = np.cross(palm_n[None, :], rel)
+                    v[mask] = k_pt[None, :] + rel * ct + k_cross * st + palm_n[None, :] * dot_k * (1.0 - ct)
+
             for fi, fname in enumerate(finger_names):
                 seg_entries = [e for e in chain if e[0].startswith(fname)]
                 # Compute thumb axis pointing slightly across palm toward pinky
@@ -270,7 +313,7 @@ class MHBaseData:
                     mask = inf_w > 1e-3
                     if not np.any(mask):
                         continue
-                    th = base_ang * inf_w[mask]
+                    th = base_ang * FINGER_CURL_SCALE * inf_w[mask]
                     rel = v[mask] - j_pt[None, :]
                     ct = np.cos(th)[:, None]
                     st = np.sin(th)[:, None]
@@ -1436,7 +1479,7 @@ def assemble_archetype(mh: MHBaseData, cfg: Dict) -> CharacterMeshBuilder:
 
     shirt_v = verts.copy()
     shirt_imp = np.ones(len(verts), dtype=np.float64)
-    untucked_hem = (not suit_jacket) and (not apron) and (not skirt)
+    untucked_hem = (not suit_jacket) and (not apron) and (not skirt) and (not vest)
     shirt_bot_y = (pelvis_cut_y - 0.005) if (vest or apron or skirt) else (pelvis_cut_y - 0.015)
     if suit_jacket:
         v_open_bot_y_s = pelvis_y + 0.42 * torso_h
@@ -1464,24 +1507,24 @@ def assemble_archetype(mh: MHBaseData, cfg: Dict) -> CharacterMeshBuilder:
             )
             deep_under_vest = (
                 (~in_vest_open)
-                & (np.abs(tqc[:, 0]) < shoulder_x - 0.038)
-                & (tqc[:, 1] > j_bot_y + 0.038)
+                & (np.abs(tqc[:, 0]) < shoulder_x - 0.032)
+                & (tqc[:, 1] > j_bot_y + 0.014)
                 & (tqc[:, 1] < neck_y - 0.045)
             )
             is_shirt_q = is_shirt_q & (~deep_under_vest)
             # Recess overlapping shirt margin slightly inward so zero vest poke-through occurs
             overlap_v = (
-                (shirt_v[:, 1] > j_bot_y - 0.005)
+                (shirt_v[:, 1] > j_bot_y - 0.015)
                 & (shirt_v[:, 1] < neck_y - 0.015)
-                & (np.abs(shirt_v[:, 0]) < shoulder_x - 0.012)
+                & (np.abs(shirt_v[:, 0]) < shoulder_x + 0.015)
                 & (
                     (shirt_v[:, 2] < 0.02)
                     | (np.abs(shirt_v[:, 0]) > 0.055 * np.clip((shirt_v[:, 1] - (v_open_bot_y - 0.03)) / max(neck_y - v_open_bot_y, 0.05), 0.0, 1.0) + 0.015)
                 )
             )
             xz_r = np.maximum(np.hypot(shirt_v[:, 0], shirt_v[:, 2]), 1e-5)
-            shirt_v[overlap_v, 0] -= (shirt_v[overlap_v, 0] / xz_r[overlap_v]) * 0.0045
-            shirt_v[overlap_v, 2] -= (shirt_v[overlap_v, 2] / xz_r[overlap_v]) * 0.0045
+            shirt_v[overlap_v, 0] -= (shirt_v[overlap_v, 0] / xz_r[overlap_v]) * 0.0075
+            shirt_v[overlap_v, 2] -= (shirt_v[overlap_v, 2] / xz_r[overlap_v]) * 0.0075
         shirt_hem_snap = (
             (shirt_v[:, 1] >= shirt_bot_y - 0.028)
             & (shirt_v[:, 1] < shirt_bot_y + 0.012)
@@ -1723,18 +1766,22 @@ def assemble_archetype(mh: MHBaseData, cfg: Dict) -> CharacterMeshBuilder:
         skqc = verts[skqv].mean(axis=1)
         sk_verts = verts.copy()
         sk_used = np.unique(skqv.reshape(-1))
-        skirt_top_y = pelvis_y + 0.08
+        skirt_top_y = pelvis_y + 0.025
         skirt_bot_y = knee_y + 0.02
         skirt_span = max(skirt_top_y - skirt_bot_y, 0.25)
         for vi in sk_used:
             p = sk_verts[vi]
             th = math.atan2(p[2], p[0])
-            pleat = math.cos(th * 14.0) * 0.006 * max(0.0, (skirt_top_y - p[1]) / skirt_span)
+            t_down = max(0.0, (skirt_top_y - p[1]) / skirt_span)
+            pleat = math.cos(th * 14.0) * 0.006 * t_down
+            tuck = -0.008 * max(0.0, 1.0 - t_down * 5.0)
             rn = math.hypot(p[0], p[2])
             if rn > 1e-4:
-                sk_verts[vi, 0] += (p[0] / rn) * (0.006 + pleat)
-                sk_verts[vi, 2] += (p[2] / rn) * (0.006 + pleat)
-        sk_keep = [sk_q[k] for k in np.where((skqc[:, 1] >= skirt_bot_y) & (skqc[:, 1] <= skirt_top_y))[0]]
+                sk_verts[vi, 0] += (p[0] / rn) * (0.004 + pleat + tuck)
+                sk_verts[vi, 2] += (p[2] / rn) * (0.004 + pleat + tuck)
+            if skirt_bot_y - 0.020 <= sk_verts[vi, 1] < skirt_bot_y + 0.015:
+                sk_verts[vi, 1] = skirt_bot_y
+        sk_keep = [sk_q[k] for k in np.where((skqc[:, 1] >= skirt_bot_y - 0.008) & (skqc[:, 1] <= skirt_top_y))[0]]
         cb.add_quad_group_with_weights("pants", sk_keep, target_tris=460, verts_override=sk_verts)
     else:
         p_mask = (tqc[:, 1] >= ankle_y - 0.005) & (tqc[:, 1] <= pelvis_cut_y + 0.03)
@@ -1841,7 +1888,7 @@ def assemble_archetype(mh: MHBaseData, cfg: Dict) -> CharacterMeshBuilder:
             ], axis=0)
             if len(under_pts) > 0:
                 vn = compute_smooth_normals(vv, vt)
-                min_clear = 0.0135
+                min_clear = 0.0155
                 for vi in range(len(vv)):
                     p = vv[vi]
                     d2 = np.sum((under_pts - p[None, :]) ** 2, axis=1)
